@@ -1137,106 +1137,100 @@
         </div>
     </div>
 
-    <!-- CHOOSE AMENITIES MODAL (FOR CHECK-IN WITH OCCUPIED & RESERVED STATUS) -->
+    <!-- CHOOSE AMENITIES MODAL (WALK-IN STYLE) -->
     <div class="guest-modal guest-modal--compact fixed inset-0 z-[1060] hidden items-center justify-center is-open:flex" style="z-index: 1060 !important;" id="checkInAmenityPickerModal" aria-hidden="true">
-        <div class="guest-modal__backdrop absolute inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-xs" data-close-checkin-amenity-picker="true"></div>
-        <div class="guest-modal__content guest-modal__content--wide relative z-[1] w-full max-w-[780px] max-h-[min(90vh,820px)] flex flex-col overflow-hidden rounded-3xl bg-hp-cream dark:bg-[rgba(26,30,28,0.98)] border border-glass-border shadow-2xl p-5 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="checkInAmenityPickerTitle">
-            <button type="button" class="guest-modal__close group absolute right-4 top-4 cursor-pointer w-8 h-8 rounded-full border border-gray-300/80 bg-white/80 hover:bg-red-50 hover:border-red-300 text-gray-500 hover:text-red-600 dark:border-white/15 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:border-red-800/60 dark:hover:text-red-400 flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105 active:scale-95 z-10" data-close-checkin-amenity-picker="true" aria-label="Close amenity picker">
-                <i class="bi bi-x-lg text-xs font-bold transition-transform duration-200 group-hover:rotate-90"></i>
-            </button>
-            <div class="guest-modal__header mb-3 shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(13,44,29,0.1)] pb-3 dark:border-white/10 pr-10">
+        <div class="guest-modal__backdrop absolute inset-0 bg-black/55 dark:bg-black/75" data-close-checkin-amenity-picker="true"></div>
+        <div class="guest-modal__content guest-modal__content--wide relative z-[1] w-full max-w-[820px] max-h-[min(90vh,820px)] flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-[#1a1d1b]" role="dialog" aria-modal="true" aria-labelledby="checkInAmenityPickerTitle">
+            <div class="mb-3 shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-white/10">
                 <div>
-                    <h3 id="checkInAmenityPickerTitle" class="guest-modal__title m-0 font-display text-xl font-bold text-hp-text dark:text-[#f3f4f6]">Choose Available Amenities</h3>
-                    <p class="m-0 text-xs text-hp-text-muted">Select amenities categorized by type with real-time occupancy status</p>
+                    <h3 id="checkInAmenityPickerTitle" class="m-0 text-base font-bold text-slate-900 dark:text-white">Select Amenities</h3>
+                    <p class="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">Select available cottages, rooms, or amenities to add.</p>
                 </div>
-                <div class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300" id="checkInAmenityPickerStayBadge">
-                    Stay Schedule
+                <div class="flex items-center gap-2">
+                    <div class="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200" id="checkInAmenityPickerStayBadge">
+                        Stay Schedule
+                    </div>
+                    <button type="button" class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200" data-close-checkin-amenity-picker="true" aria-label="Close amenity picker">
+                        <i class="bi bi-x-lg text-xs"></i>
+                    </button>
                 </div>
             </div>
 
-            <!-- Filter Controls: Available, Occupied, Reserved, All + Category Dropdown -->
-            <div class="mb-3.5 shrink-0 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-glass-border bg-white/60 dark:bg-white/5 p-2 shadow-2xs">
-                <!-- Status Filter Pills -->
+            <!-- Filter Controls -->
+            <div class="mb-3 shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-white/10 dark:bg-white/[0.03]">
                 <div class="flex flex-wrap items-center gap-1.5" id="checkInAmenityStatusFilters" role="tablist">
-                    <button type="button" class="checkin-amenity-filter-pill is-active cursor-pointer rounded-lg px-2.5 sm:px-3 py-1 text-xs font-bold transition-all bg-hp-green text-white shadow-xs" data-picker-status="available">
+                    <button type="button" class="checkin-amenity-filter-pill is-active cursor-pointer rounded-md px-2.5 py-1 text-xs font-semibold transition-colors bg-[#155e3c] text-white" data-picker-status="available">
                         <span>Available</span>
-                        <span class="ms-1 rounded-full bg-white/20 px-1.5 py-0.2 text-[0.65rem]" id="checkInCountAvailable">0</span>
+                        <span class="ms-1 rounded bg-white/20 px-1.5 py-0.2 text-[10px]" id="checkInCountAvailable">0</span>
                     </button>
-                    <button type="button" class="checkin-amenity-filter-pill cursor-pointer rounded-lg px-2.5 sm:px-3 py-1 text-xs font-semibold text-hp-text transition-all bg-transparent hover:bg-black/5 dark:hover:bg-white/10" data-picker-status="occupied">
+                    <button type="button" class="checkin-amenity-filter-pill cursor-pointer rounded-md px-2.5 py-1 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-white/10" data-picker-status="occupied">
                         <span>Occupied</span>
-                        <span class="ms-1 rounded-full bg-red-500/20 text-red-700 dark:text-red-300 px-1.5 py-0.2 text-[0.65rem]" id="checkInCountOccupied">0</span>
+                        <span class="ms-1 rounded bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300 px-1.5 py-0.2 text-[10px]" id="checkInCountOccupied">0</span>
                     </button>
-                    <button type="button" class="checkin-amenity-filter-pill cursor-pointer rounded-lg px-2.5 sm:px-3 py-1 text-xs font-semibold text-hp-text transition-all bg-transparent hover:bg-black/5 dark:hover:bg-white/10" data-picker-status="reserved">
+                    <button type="button" class="checkin-amenity-filter-pill cursor-pointer rounded-md px-2.5 py-1 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-white/10" data-picker-status="reserved">
                         <span>Reserved</span>
-                        <span class="ms-1 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 px-1.5 py-0.2 text-[0.65rem]" id="checkInCountReserved">0</span>
+                        <span class="ms-1 rounded bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 px-1.5 py-0.2 text-[10px]" id="checkInCountReserved">0</span>
                     </button>
-                    <button type="button" class="checkin-amenity-filter-pill cursor-pointer rounded-lg px-2.5 sm:px-3 py-1 text-xs font-semibold text-hp-text transition-all bg-transparent hover:bg-black/5 dark:hover:bg-white/10" data-picker-status="all">
+                    <button type="button" class="checkin-amenity-filter-pill cursor-pointer rounded-md px-2.5 py-1 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-white/10" data-picker-status="all">
                         <span>All</span>
-                        <span class="ms-1 rounded-full bg-black/10 px-1.5 py-0.2 text-[0.65rem] dark:bg-white/20" id="checkInCountAll">0</span>
+                        <span class="ms-1 rounded bg-slate-200 px-1.5 py-0.2 text-[10px] dark:bg-white/20" id="checkInCountAll">0</span>
                     </button>
                 </div>
 
-                <!-- Category Filter Dropdown -->
                 <div class="flex items-center gap-2">
-                    <label for="checkInAmenityCategorySelect" class="text-xs font-bold text-hp-text-muted shrink-0">Category:</label>
-                    <select id="checkInAmenityCategorySelect" class="cursor-pointer rounded-lg border border-glass-border bg-white/90 px-2.5 py-1 text-xs font-semibold text-hp-text shadow-xs transition-colors focus:border-hp-green focus:outline-none dark:bg-[#2a2e2b] dark:text-[#f3f4f6]">
+                    <label for="checkInAmenityCategorySelect" class="text-xs font-semibold text-slate-500 shrink-0">Category:</label>
+                    <select id="checkInAmenityCategorySelect" class="h-8 cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
                         <option value="all">All Categories</option>
                     </select>
                 </div>
             </div>
 
-            <!-- Amenities List Container (Categorized & Scrollable) -->
-            <div class="flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1 space-y-4" id="checkInAmenityPickerContainer">
-                <div class="flex items-center justify-center py-10 text-sm text-hp-text-muted">
-                    <svg class="mr-2 h-5 w-5 animate-spin text-hp-green" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
-                    </svg>
+            <!-- Amenities Table Container -->
+            <div class="flex-1 min-h-0 overflow-y-auto pr-1 space-y-4" id="checkInAmenityPickerContainer">
+                <div class="flex items-center justify-center py-10 text-xs text-slate-500">
                     Checking amenity availability...
                 </div>
             </div>
 
             <!-- Modal Footer -->
-            <div class="mt-3.5 shrink-0 flex items-center justify-between border-t border-[rgba(13,44,29,0.1)] pt-3 dark:border-white/10">
-                <div class="text-xs text-hp-text-muted">
+            <div class="mt-3.5 shrink-0 flex items-center justify-between border-t border-slate-200 pt-3 dark:border-white/10">
+                <div class="text-xs text-slate-500">
                     <span id="checkInAmenityPickerSummaryText">Showing available amenities</span>
                 </div>
-                <button type="button" class="cursor-pointer rounded-xl border-0 bg-hp-green px-5 py-2 text-xs font-bold text-white transition-colors duration-150 hover:bg-hp-green-dark shadow-xs" data-close-checkin-amenity-picker="true">Done</button>
+                <button type="button" class="h-9 cursor-pointer rounded-lg border-0 bg-[#155e3c] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#114b30]" data-close-checkin-amenity-picker="true">Done</button>
             </div>
         </div>
     </div>
 
-    <!-- CHECK IN RESERVATION MODAL (CLEAN SINGLE-SECTION SCROLLABLE FLOW) -->
-    <div class="guest-modal guest-modal--add fixed inset-0 z-[1000] hidden items-center justify-center is-open:flex" id="checkInModal" aria-hidden="true">
-        <div class="guest-modal__backdrop absolute inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-xs" data-close-check-in-modal="true"></div>
-        <div class="relative z-[1] w-full max-w-[1020px] max-h-[92vh] flex flex-col overflow-hidden rounded-3xl bg-hp-cream dark:bg-[rgba(26,30,28,0.98)] border border-glass-border shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="checkInModalTitle">
-            
-            <!-- Sticky Modal Header -->
-            <div class="guest-modal__header shrink-0 flex items-center justify-between gap-3 px-6 py-3 border-b border-[rgba(13,44,29,0.1)] dark:border-white/10 bg-white/40 dark:bg-white/[0.02] !mb-0" style="margin-bottom: 0 !important;">
-                <div class="flex items-center gap-3">
-                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-hp-green/15 text-hp-green">
-                        <i class="bi bi-box-arrow-in-right text-lg"></i>
-                    </div>
+    <!-- CHECK IN RESERVATION MODAL (WALK-IN STYLE 3-TAB SIDEBAR LAYOUT) -->
+    <div class="guest-modal guest-modal--add" id="checkInModal" aria-hidden="true">
+        <div class="guest-modal__backdrop absolute inset-0 bg-black/55 dark:bg-black/75" data-close-check-in-modal="true"></div>
+        <div class="guest-modal__content walkin-fixed-modal relative z-[1] w-full max-w-[1040px] h-[700px] max-h-[92vh] flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-[#1a1d1b]" role="dialog" aria-modal="true" aria-labelledby="checkInModalTitle">
+
+            <!-- Modal Header -->
+            <div class="guest-modal__header mb-3 shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 pb-3 dark:border-white/10">
+                <div class="flex items-center gap-2.5 flex-wrap">
                     <div>
                         <div class="flex items-center gap-2 flex-wrap">
-                            <h3 id="checkInModalTitle" class="guest-modal__title m-0 font-display text-xl font-bold text-hp-text dark:text-[#f3f4f6]">Check In Reservation</h3>
-                            <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[0.68rem] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                                Online Reservation Check-In
-                            </span>
+                            <h3 id="checkInModalTitle" class="m-0 text-base font-bold text-slate-900 dark:text-white">Check In Reservation</h3>
+                            <span class="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Online Reservation</span>
                         </div>
-                        <p class="m-0 text-xs text-hp-text-muted mt-0.5">Review booking information, guest details, and complete check-in in one simple view.</p>
+                        <p class="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">Review stay schedule, amenities, guests, and fees before completing check-in.</p>
                     </div>
                 </div>
-                <button type="button" class="group cursor-pointer w-8 h-8 shrink-0 rounded-full border border-gray-300/80 bg-white/80 hover:bg-red-50 hover:border-red-300 text-gray-500 hover:text-red-600 dark:border-white/15 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:border-red-800/60 dark:hover:text-red-400 flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105 active:scale-95" data-close-check-in-modal="true" aria-label="Close check-in form" style="position: static !important;">
-                    <i class="bi bi-x-lg text-xs font-bold transition-transform duration-200 group-hover:rotate-90"></i>
+                <button type="button" class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200" data-close-check-in-modal="true" aria-label="Close check-in form">
+                    <i class="bi bi-x-lg text-xs"></i>
                 </button>
             </div>
 
-            <!-- Main Form with Single Vertical Scroll Area -->
-            <form id="checkInForm" class="guest-form !flex !flex-col !gap-0 !m-0 flex-1 min-h-0 overflow-hidden" style="display: flex !important; flex-direction: column !important; gap: 0 !important; margin: 0 !important;" action="#">
+            <form id="checkInForm" class="guest-form flex flex-col flex-1 min-h-0 overflow-hidden" action="#">
                 <input type="hidden" name="check_in_guest_mode" value="with_primary">
-                
-                <!-- Primary Guest Hidden Form Mirror Inputs (Maintained for submission compatibility) -->
+                <input type="hidden" name="check_in_reservation_date" id="checkInReservationDate">
+                <input type="hidden" name="check_in_end_date" id="checkInEndDate">
+                <input type="hidden" name="check_in_start_slot" id="checkInStartSlot" value="Daytime">
+                <input type="hidden" name="check_in_end_slot" id="checkInEndSlot" value="Daytime">
+
+                <!-- Primary Guest Hidden Form Mirror Inputs -->
                 <div id="checkInPrimaryGuestHiddenInputs" class="hidden" style="display: none !important;">
                     <input type="hidden" name="check_in_primary_guest[first_name]" id="checkInHiddenPrimaryFirstName">
                     <input type="hidden" name="check_in_primary_guest[middle_name]" id="checkInHiddenPrimaryMiddleName">
@@ -1250,414 +1244,490 @@
                     <input type="hidden" name="check_in_primary_guest[amenity_id]" id="checkInHiddenPrimaryAmenityId">
                 </div>
 
-                <!-- Hidden badges & elements kept for JS backwards compatibility -->
-                <div class="hidden" style="display: none !important;" aria-hidden="true">
-                    <span id="checkInSidebarAmenitiesBadge">0</span>
-                    <span id="checkInSidebarCompanionsBadge">0</span>
-                    <span id="checkInSidebarFeesBadge">₱0.00</span>
-                    <span id="checkInMainGuestStatus"></span>
-                    <span id="checkInStayCompactText"></span>
-                    <span id="checkInEntranceCompactText"></span>
-                    <span id="checkInPoolCompactText"></span>
+                <!-- Master Top Bar (Walk-In Style) -->
+                <div class="walkin-compact-topbar mb-3 shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-white/10 dark:bg-white/[0.03] relative z-20">
+                    <div class="flex items-center gap-2 flex-wrap min-w-0">
+                        <!-- 1. Stay Schedule -->
+                        <div class="walkin-top-popover-group" tabindex="0">
+                            <button type="button" class="walkin-pill-btn flex h-8 items-center gap-2 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors cursor-pointer hover:border-slate-400 dark:border-white/15 dark:bg-neutral-900 dark:text-slate-200" id="checkInRescheduleBtn">
+                                <i class="bi bi-calendar3 text-xs text-emerald-700 dark:text-emerald-400"></i>
+                                <span id="checkInScheduleSummaryText" class="font-semibold text-slate-800 dark:text-slate-100">Today — 1 Day</span>
+                                <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">Change</span>
+                            </button>
+                            <div class="walkin-top-popover p-3 rounded-lg border border-slate-200 bg-white dark:border-white/10 dark:bg-[#1f1f1f] shadow-xl min-w-[260px]">
+                                <div class="mb-1 flex items-center justify-between gap-2">
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Stay Schedule</span>
+                                    <span id="checkInStaySessionBadge" class="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">Scheduled</span>
+                                </div>
+                                <div class="text-xs font-bold text-slate-900 dark:text-white" id="checkInStayCompactText">Scheduled Stay</div>
+                                <div class="text-[11px] text-slate-500 mb-2" id="checkInScheduleDatesText">Check-in schedule</div>
+                                <button type="button" class="w-full h-8 px-3 rounded-lg bg-[#155e3c] hover:bg-[#114b30] text-white text-xs font-semibold transition-colors cursor-pointer" onclick="document.getElementById('checkInRescheduleBtn')?.click()">
+                                    Change Dates / Sessions
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 2. Entrance Policy -->
+                        <div class="walkin-top-popover-group" tabindex="0">
+                            <div class="walkin-pill-btn flex h-8 items-center gap-2 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors cursor-pointer hover:border-slate-400 dark:border-white/15 dark:bg-neutral-900 dark:text-slate-200">
+                                <i class="bi bi-ticket-perforated-fill text-xs text-amber-600 dark:text-amber-400"></i>
+                                <span id="checkInEntranceCompactText" class="font-semibold text-slate-800 dark:text-slate-100">Entrance: Standard Rate</span>
+                                <i class="bi bi-chevron-down text-[10px] text-slate-400 transition-transform"></i>
+                            </div>
+                            <div class="walkin-top-popover p-3 rounded-lg border border-slate-200 bg-white dark:border-white/10 dark:bg-[#1f1f1f] shadow-xl min-w-[280px]">
+                                <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-400" for="checkInEntranceOption">Entrance Fee Policy</label>
+                                <select name="entrance_option" id="checkInEntranceOption" class="h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
+                                    <option value="all_paid" selected>Standard Rate (Pay by Age)</option>
+                                    <option value="all_free">Free Entrance (Promo • ₱0.00)</option>
+                                </select>
+                                <span class="hidden" id="checkInEntranceOptionHelp"></span>
+                            </div>
+                        </div>
+
+                        <!-- 3. Pool Policy -->
+                        <div class="walkin-top-popover-group" tabindex="0">
+                            <div class="walkin-pill-btn flex h-8 items-center gap-2 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors cursor-pointer hover:border-slate-400 dark:border-white/15 dark:bg-neutral-900 dark:text-slate-200">
+                                <i class="bi bi-water text-xs text-sky-600 dark:text-sky-400"></i>
+                                <span id="checkInPoolCompactText" class="font-semibold text-slate-800 dark:text-slate-100">Pool: None</span>
+                                <i class="bi bi-chevron-down text-[10px] text-slate-400 transition-transform"></i>
+                            </div>
+                            <div class="walkin-top-popover p-3 rounded-lg border border-slate-200 bg-white dark:border-white/10 dark:bg-[#1f1f1f] shadow-xl min-w-[280px]">
+                                <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-400" for="checkInPoolOption">Pool Access Policy</label>
+                                <select name="pool_option" id="checkInPoolOption" class="h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
+                                    <option value="no_pool" selected>No Pool (Default • ₱0.00)</option>
+                                    <option value="specific">Specific (Selected Guests)</option>
+                                    <option value="all_paid">All Paid (Standard Rate)</option>
+                                    <option value="all_free">All Free (Promo • ₱0.00)</option>
+                                </select>
+                                <input type="hidden" name="check_in_include_pool" id="checkInIncludePoolLegacy" value="0">
+                                <span class="hidden" id="checkInPoolOptionHelp"></span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Scrollable Body Content -->
-                <div class="flex-1 min-h-0 overflow-y-auto px-6 pt-3 pb-5 space-y-3.5 custom-scrollbar" id="checkInScrollContent">
-
-                    <!-- SECTION 1: STAY SCHEDULE & ADMISSION POLICIES (SLIM, COMPACT & ORGANIZED) -->
-                    <div class="rounded-xl border border-glass-border bg-glass/40 dark:bg-white/[0.02] px-3.5 py-2.5 shadow-2xs">
-                        <!-- Hidden inputs for reschedule tracking -->
-                        <input type="hidden" name="check_in_reservation_date" id="checkInReservationDate">
-                        <input type="hidden" name="check_in_end_date" id="checkInEndDate">
-                        <input type="hidden" name="check_in_start_slot" id="checkInStartSlot" value="Daytime">
-                        <input type="hidden" name="check_in_end_slot" id="checkInEndSlot" value="Daytime">
-
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center">
-                            <!-- Stay Schedule Info (5 cols) -->
-                            <div class="lg:col-span-5 flex items-center justify-between gap-2 min-w-0">
+                <!-- Two-Column Body (Walk-In Style) -->
+                <div class="walkin-modal-body flex-1 min-h-0 flex flex-row gap-5 items-stretch overflow-hidden">
+                    <!-- Left Navigation Sidebar -->
+                    <aside class="walkin-modal-sidebar shrink-0 w-48 lg:w-52 h-full overflow-hidden flex flex-col justify-between pr-4 border-r border-slate-200 dark:border-white/10 pb-1">
+                        <div class="flex flex-col gap-1">
+                            <!-- 1. Amenities -->
+                            <button type="button" class="walkin-tab-btn is-active" data-checkin-target="checkInAmenitiesTab">
                                 <div class="flex items-center gap-2.5 min-w-0">
-                                    <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-hp-green/15 text-hp-green text-xs">
-                                        <i class="bi bi-calendar-check-fill"></i>
+                                    <div class="walkin-tab-icon">
+                                        <i class="bi bi-house-door"></i>
                                     </div>
-                                    <div class="min-w-0 flex-1">
-                                        <div class="flex items-center gap-1.5 flex-wrap">
-                                            <span class="text-[0.65rem] font-bold uppercase tracking-wider text-hp-text-muted">Stay Schedule:</span>
-                                            <span id="checkInScheduleSummaryText" class="font-bold text-xs text-hp-text dark:text-[#f3f4f6] truncate">
-                                                Today — 1 Day
-                                            </span>
-                                            <span id="checkInStaySessionBadge" class="rounded-md bg-hp-green/10 border border-hp-green/20 px-1.5 py-0.2 text-[0.62rem] font-bold text-hp-green">
-                                                Scheduled
-                                            </span>
-                                        </div>
-                                        <p class="m-0 text-[0.68rem] text-hp-text-muted truncate mt-0.5" id="checkInScheduleDatesText">Check-in schedule</p>
+                                    <div class="min-w-0 text-left">
+                                        <div class="walkin-tab-title truncate">Amenities</div>
+                                        <div class="walkin-tab-sub truncate">Cottages &amp; rooms</div>
                                     </div>
                                 </div>
-                                <button type="button" id="checkInRescheduleBtn" class="inline-flex items-center gap-1 rounded-lg border border-hp-green/30 bg-hp-green/10 px-2.5 py-1 text-[0.7rem] font-bold text-hp-green hover:bg-hp-green hover:text-white transition-colors cursor-pointer shrink-0 shadow-2xs" title="Reschedule stay dates or sessions">
-                                    <i class="bi bi-calendar-event"></i>
-                                    <span>Change</span>
-                                </button>
-                            </div>
+                                <span id="checkInSidebarAmenitiesBadge" class="walkin-tab-badge inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded text-[11px] font-bold shrink-0">0</span>
+                            </button>
 
-                            <!-- Policies (7 cols: 2 side-by-side compact selects) -->
-                            <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <!-- Entrance Fee Policy -->
-                                <div class="flex flex-col gap-0.5">
-                                    <label class="flex items-center gap-1 text-[0.65rem] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300" for="checkInEntranceOption">
-                                        <i class="bi bi-ticket-perforated-fill text-amber-600 text-[0.65rem]"></i>
-                                        <span>Entrance Policy</span>
-                                    </label>
-                                    <select name="entrance_option" id="checkInEntranceOption" class="w-full rounded-lg border border-glass-border bg-white dark:bg-[#232725] px-2 py-1 text-xs font-semibold text-hp-text transition-colors duration-200 focus:border-hp-green focus:outline-none dark:text-[#f3f4f6]">
-                                        <option value="all_paid" selected>Standard Rate (Pay by Age)</option>
-                                        <option value="all_free">Free Entrance (Promo • ₱0.00)</option>
-                                    </select>
-                                    <span class="hidden" id="checkInEntranceOptionHelp"></span>
-                                </div>
-
-                                <!-- Pool Access Policy -->
-                                <div class="flex flex-col gap-0.5">
-                                    <label class="flex items-center gap-1 text-[0.65rem] font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300" for="checkInPoolOption">
-                                        <i class="bi bi-water text-sky-600 text-[0.65rem]"></i>
-                                        <span>Pool Policy</span>
-                                    </label>
-                                    <select name="pool_option" id="checkInPoolOption" class="w-full rounded-lg border border-glass-border bg-white dark:bg-[#232725] px-2 py-1 text-xs font-semibold text-hp-text transition-colors duration-200 focus:border-hp-green focus:outline-none dark:text-[#f3f4f6]">
-                                        <option value="no_pool" selected>No Pool (Default • ₱0.00)</option>
-                                        <option value="specific">Specific (Selected Guests)</option>
-                                        <option value="all_paid">All Paid (Standard Rate)</option>
-                                        <option value="all_free">All Free (Promo • ₱0.00)</option>
-                                    </select>
-                                    <input type="hidden" name="check_in_include_pool" id="checkInIncludePoolLegacy" value="0">
-                                    <span class="hidden" id="checkInPoolOptionHelp"></span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- THIN SECTION DIVIDER -->
-                    <div class="border-t border-gray-300/80 dark:border-white/15 my-2" role="separator"></div>
-
-                    <!-- SECTION 2: RESERVED AMENITIES (WITH SWAP & EDIT CAPABILITY) -->
-                    <div class="rounded-2xl border border-glass-border bg-glass/60 dark:bg-white/[0.02] p-4.5 space-y-3" id="checkInAmenitiesTab">
-                        <div class="flex items-center justify-between gap-2 border-b border-glass-border pb-3">
-                            <div class="flex items-center gap-2.5">
-                                <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-hp-green/15 text-hp-green text-sm">
-                                    <i class="bi bi-house-door-fill"></i>
-                                </div>
-                                <div>
-                                    <h4 class="m-0 text-sm font-bold text-hp-text dark:text-[#f3f4f6]">Reserved Amenities</h4>
-                                    <p class="m-0 text-[0.68rem] text-hp-text-muted">Review reserved amenities or add additional units</p>
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <button type="button" id="openCheckInAddAmenityModalBtn" class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-hp-green/40 bg-hp-green/10 hover:bg-hp-green hover:text-white px-3 py-1.5 text-xs font-bold text-hp-green transition-all shadow-2xs" title="Add another room, cottage, or amenity">
-                                    <i class="bi bi-plus-circle text-xs"></i>
-                                    <span>+ Add Amenity</span>
-                                </button>
-                                <span class="inline-flex items-center gap-1 text-xs font-bold text-hp-green bg-hp-green/10 border border-hp-green/20 rounded-full px-3 py-0.5" id="checkInAmenitiesCountBadge">0 Booked</span>
-                            </div>
-                        </div>
-                        <div id="checkInAmenitiesContainer" class="selected-amenities-grid grid gap-2.5 max-h-[300px] overflow-y-auto pr-1"></div>
-                    </div>
-
-                    <!-- THIN SECTION DIVIDER -->
-                    <div class="border-t border-gray-300/80 dark:border-white/15 my-2" role="separator"></div>
-
-                    <!-- SECTION 3: MAIN GUEST (PRIMARY BOOKER) - INLINE FORM -->
-                    <div class="rounded-2xl border border-glass-border bg-glass/60 dark:bg-white/[0.02] p-4.5 space-y-3" id="checkInGuestsTab">
-                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-glass-border pb-3">
-                            <div class="flex items-center gap-2.5">
-                                <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600/15 text-emerald-600 dark:text-emerald-400 text-sm">
-                                    <i class="bi bi-person-fill-check"></i>
-                                </div>
-                                <h4 class="m-0 text-sm font-bold text-hp-text dark:text-[#f3f4f6]">Main Guest (Primary Booker)</h4>
-                            </div>
-                            <span id="checkInMainGuestReadyBadge" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
-                                <i class="bi bi-check-circle-fill text-[0.7rem]"></i>
-                                <span>Primary Guest</span>
-                            </span>
-                        </div>
-
-                        <!-- Direct Inline Inputs for Main Guest -->
-                        <div class="grid gap-3 pt-1">
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                <div class="guest-form__field-group grid gap-1">
-                                    <label class="guest-form__label text-xs font-bold text-hp-text" for="checkInMainFirstName">First name <span class="text-red-500">*</span></label>
-                                    <input type="text" id="checkInMainFirstName" placeholder="Enter first name" class="w-full rounded-xl border border-glass-border bg-white dark:bg-[#232725] px-3.5 py-2 text-xs text-hp-text transition-colors duration-200 placeholder:text-hp-text-muted/60 focus:border-hp-green focus:outline-none dark:text-[#f3f4f6]">
-                                </div>
-                                <div class="guest-form__field-group grid gap-1">
-                                    <label class="guest-form__label text-xs font-bold text-hp-text" for="checkInMainMiddleName">Middle name <span class="text-hp-text-muted font-normal text-[0.68rem]">(Optional)</span></label>
-                                    <input type="text" id="checkInMainMiddleName" placeholder="Optional" class="w-full rounded-xl border border-glass-border bg-white dark:bg-[#232725] px-3.5 py-2 text-xs text-hp-text transition-colors duration-200 placeholder:text-hp-text-muted/60 focus:border-hp-green focus:outline-none dark:text-[#f3f4f6]">
-                                </div>
-                                <div class="guest-form__field-group grid gap-1">
-                                    <label class="guest-form__label text-xs font-bold text-hp-text" for="checkInMainLastName">Last name <span class="text-red-500">*</span></label>
-                                    <input type="text" id="checkInMainLastName" placeholder="Enter last name" class="w-full rounded-xl border border-glass-border bg-white dark:bg-[#232725] px-3.5 py-2 text-xs text-hp-text transition-colors duration-200 placeholder:text-hp-text-muted/60 focus:border-hp-green focus:outline-none dark:text-[#f3f4f6]">
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                <div class="guest-form__field-group grid gap-1">
-                                    <div class="flex items-center justify-between">
-                                        <label class="guest-form__label text-xs font-bold text-hp-text" for="checkInMainAge">Age <span class="text-red-500">*</span></label>
-                                        <span id="checkInMainAgeBadge" class="hidden rounded px-1.5 py-0.2 text-[0.65rem] font-bold text-emerald-700 bg-emerald-500/10 dark:text-emerald-300">Adult Rate</span>
+                            <!-- 2. Guests -->
+                            <button type="button" class="walkin-tab-btn" data-checkin-target="checkInGuestsTab">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="walkin-tab-icon">
+                                        <i class="bi bi-people"></i>
                                     </div>
-                                    <input type="number" id="checkInMainAge" min="0" placeholder="e.g. 25" class="w-full rounded-xl border border-glass-border bg-white dark:bg-[#232725] px-3.5 py-2 text-xs text-hp-text transition-colors duration-200 placeholder:text-hp-text-muted/60 focus:border-hp-green focus:outline-none dark:text-[#f3f4f6]">
-                                </div>
-                                <div class="guest-form__field-group grid gap-1">
-                                    <label class="guest-form__label text-xs font-bold text-hp-text" for="checkInMainGender">Gender <span class="text-red-500">*</span></label>
-                                    <select id="checkInMainGender" class="w-full rounded-xl border border-glass-border bg-white dark:bg-[#232725] px-3.5 py-2 text-xs text-hp-text transition-colors duration-200 focus:border-hp-green focus:outline-none dark:text-[#f3f4f6]">
-                                        <option value="" disabled selected>Select Gender</option>
-                                        <option value="Male">Male</option>
-                                        <option value="Female">Female</option>
-                                    </select>
-                                </div>
-                                <div class="guest-form__field-group grid gap-1">
-                                    <label class="guest-form__label text-xs font-bold text-hp-text" for="checkInMainIsForeigner">Nationality <span class="text-red-500">*</span></label>
-                                    <select id="checkInMainIsForeigner" class="w-full rounded-xl border border-glass-border bg-white dark:bg-[#232725] px-3.5 py-2 text-xs text-hp-text transition-colors duration-200 focus:border-hp-green focus:outline-none dark:text-[#f3f4f6]">
-                                        <option value="0" selected>Filipino</option>
-                                        <option value="1">Foreigner</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div class="guest-form__field-group grid gap-1">
-                                    <label class="guest-form__label text-xs font-bold text-hp-text" for="checkInMainPhone">Phone Number</label>
-                                    <input type="text" id="checkInMainPhone" placeholder="09xxxxxxxxx" class="w-full rounded-xl border border-glass-border bg-white dark:bg-[#232725] px-3.5 py-2 text-xs text-hp-text transition-colors duration-200 placeholder:text-hp-text-muted/60 focus:border-hp-green focus:outline-none dark:text-[#f3f4f6]">
-                                </div>
-                                <div class="guest-form__field-group grid gap-1">
-                                    <label class="guest-form__label text-xs font-bold text-hp-text" for="checkInMainEmail">Email Address</label>
-                                    <input type="email" id="checkInMainEmail" placeholder="example@email.com" class="w-full rounded-xl border border-glass-border bg-white dark:bg-[#232725] px-3.5 py-2 text-xs text-hp-text transition-colors duration-200 placeholder:text-hp-text-muted/60 focus:border-hp-green focus:outline-none dark:text-[#f3f4f6]">
-                                </div>
-                            </div>
-
-                            <div class="guest-form__field-group hidden gap-1" id="checkInMainAmenityWrap">
-                                <label class="guest-form__label text-xs font-bold text-hp-text" for="checkInMainAmenity">Assign to Amenity</label>
-                                <select id="checkInMainAmenity" class="guest-form__select w-full rounded-xl border border-glass-border bg-white dark:bg-[#232725] px-3.5 py-2 text-xs font-semibold text-hp-text transition-colors duration-200 focus:border-hp-green focus:outline-none dark:text-[#f3f4f6]">
-                                    <option value="" selected>No amenity</option>
-                                </select>
-                            </div>
-
-                            <div id="checkInMainPoolAccessRow" class="mt-1 flex items-center justify-between rounded-xl border border-sky-500/30 bg-sky-500/10 p-3">
-                                <div class="flex items-center gap-2">
-                                    <i class="bi bi-water text-base text-sky-600 dark:text-sky-400"></i>
-                                    <div>
-                                        <p class="m-0 text-xs font-bold text-sky-900 dark:text-sky-200">Main Guest Pool Access</p>
-                                        <p class="m-0 text-[0.72rem] text-sky-700/80 dark:text-sky-300/80">Grant pool access pass for the primary guest under specific pool policy</p>
+                                    <div class="min-w-0 text-left">
+                                        <div class="walkin-tab-title truncate">Guests</div>
+                                        <div class="walkin-tab-sub truncate">Main &amp; companions</div>
                                     </div>
                                 </div>
-                                <label class="relative inline-flex cursor-pointer items-center">
-                                    <input type="checkbox" id="checkInPrimaryGuestHasPool" value="1" class="h-4 w-4 accent-hp-green cursor-pointer">
-                                </label>
-                            </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <span id="checkInMainGuestStatus" class="walkin-status-indicator inline-flex items-center justify-center w-5 h-5 rounded border border-slate-300 dark:border-white/20 bg-slate-100 dark:bg-white/10 text-slate-400 text-[11px] font-semibold shrink-0" title="Main guest required"><i class="bi bi-person text-[11px]"></i></span>
+                                    <span id="checkInSidebarCompanionsBadge" class="walkin-tab-badge inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded text-[11px] font-bold shrink-0">0</span>
+                                </div>
+                            </button>
 
-                            <!-- Privacy & Notification Preferences -->
-                            <div class="mt-2.5 rounded-xl border border-glass-border bg-hp-cream/60 dark:bg-white/[0.03] p-3.5 space-y-2.5">
-                                <div class="flex items-center justify-between gap-2">
-                                    <div class="flex items-center gap-2">
-                                        <div class="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs">
-                                            <i class="bi bi-shield-check"></i>
-                                        </div>
-                                        <div>
-                                            <p class="m-0 text-xs font-bold text-hp-text dark:text-[#f3f4f6]">Privacy & Notifications</p>
-                                            <p class="m-0 text-[0.7rem] text-hp-text-muted">Guest communication and notification preferences</p>
-                                        </div>
+                            <!-- 3. Fees & Summary -->
+                            <button type="button" class="walkin-tab-btn" data-checkin-target="checkInFeesTab">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="walkin-tab-icon">
+                                        <i class="bi bi-receipt"></i>
                                     </div>
-                                    <span class="text-[0.68rem] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">Discreet Stay Protection</span>
+                                    <div class="min-w-0 text-left">
+                                        <div class="walkin-tab-title truncate">Fees &amp; Summary</div>
+                                        <div class="walkin-tab-sub truncate">Totals &amp; checkout</div>
+                                    </div>
                                 </div>
-
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-glass-border/60">
-                                    <label class="flex items-start gap-2.5 rounded-lg border border-glass-border bg-white/70 dark:bg-[#1f2421] p-2.5 cursor-pointer hover:bg-white dark:hover:bg-[#252c28] transition-colors">
-                                        <input type="checkbox" id="checkInAllowSms" name="allow_sms" value="1" checked class="mt-0.5 h-4 w-4 accent-hp-green cursor-pointer shrink-0">
-                                        <div class="min-w-0">
-                                            <span class="block text-xs font-bold text-hp-text dark:text-[#f3f4f6]">Allow SMS Messages</span>
-                                            <span class="block text-[0.68rem] text-hp-text-muted leading-tight">Confirmations, announcements & text updates</span>
-                                        </div>
-                                    </label>
-
-                                    <label class="flex items-start gap-2.5 rounded-lg border border-glass-border bg-white/70 dark:bg-[#1f2421] p-2.5 cursor-pointer hover:bg-white dark:hover:bg-[#252c28] transition-colors">
-                                        <input type="checkbox" id="checkInAllowEmail" name="allow_email" value="1" checked class="mt-0.5 h-4 w-4 accent-hp-green cursor-pointer shrink-0">
-                                        <div class="min-w-0">
-                                            <span class="block text-xs font-bold text-hp-text dark:text-[#f3f4f6]">Allow Email Notifications</span>
-                                            <span class="block text-[0.68rem] text-hp-text-muted leading-tight">Checkout receipt emails & digital receipts</span>
-                                        </div>
-                                    </label>
-                                </div>
-                                <p class="m-0 text-[0.67rem] text-amber-700/90 dark:text-amber-400/80 italic">
-                                    <i class="bi bi-info-circle mr-1"></i>Uncheck either option if the guest requests privacy and does not want automated SMS or email receipts sent.
-                                </p>
-                            </div>
-
-                            <!-- Inline Validation Error -->
-                            <div id="checkInMainGuestModalError" class="hidden rounded-xl border border-red-300 bg-red-50 p-2.5 text-xs font-semibold text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
-                                Please fill up all required fields for the main guest (first name, last name, age, gender).
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- THIN SECTION DIVIDER -->
-                    <div class="border-t border-gray-300/80 dark:border-white/15 my-2" role="separator"></div>
-
-                    <!-- SECTION 4: COMPANIONS & ADDITIONAL GUESTS -->
-                    <div class="rounded-2xl border border-glass-border bg-glass/60 dark:bg-white/[0.02] p-4.5 space-y-3" id="checkInCompanionSection">
-                        <div class="guest-form__section-header flex flex-wrap items-center justify-between gap-2 border-b border-glass-border pb-3">
-                            <div class="flex items-center gap-2.5">
-                                <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-hp-green/15 text-hp-green text-sm">
-                                    <i class="bi bi-people-fill"></i>
-                                </div>
-                                <div class="flex items-center gap-2">
-                                    <h4 class="m-0 text-sm font-bold text-hp-text dark:text-[#f3f4f6]">Companions & Group Members</h4>
-                                    <span id="checkInCompanionCountBadge" class="rounded-full bg-hp-green/10 border border-hp-green/20 px-2.5 py-0.5 text-xs font-bold text-hp-green">0 companions</span>
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <button type="button" id="toggleCheckInCompanionFilterBtn" class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-glass-border bg-glass px-3 py-1.5 text-xs font-semibold text-hp-text hover:bg-glass-hover transition-colors" title="Toggle Search & Filters">
-                                    <i class="bi bi-funnel text-xs text-hp-green"></i>
-                                    <span>Filter</span>
-                                </button>
-                                <button type="button" class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-600/30 bg-hp-green px-4 py-1.5 text-xs font-bold text-white shadow-sm transition-all duration-200 hover:bg-hp-green-dark hover:shadow active:scale-[0.98]" id="checkInAddCompanionBtn">
-                                    <i class="bi bi-person-plus-fill text-xs"></i>
-                                    <span>+ Add Companions</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Filter toolbar -->
-                        <div id="checkInCompanionFilterToolbar" class="hidden flex-wrap items-center gap-2 rounded-xl border border-glass-border/70 bg-glass/70 p-2.5 transition-all animate-fade-in">
-                            <div class="relative flex-1 min-w-[170px]">
-                                <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-xs text-hp-text-muted/70"></i>
-                                <input type="text" id="checkInCompanionSearchInput" placeholder="Search companion name..." class="w-full rounded-xl border border-glass-border bg-white dark:bg-[#232725] py-1.5 pl-8 pr-3 text-xs text-hp-text placeholder:text-hp-text-muted/60 focus:border-hp-green focus:outline-none dark:text-[#f3f4f6]">
-                            </div>
-                            <div class="w-auto min-w-[110px]">
-                                <select id="checkInCompanionFilterGender" class="w-full rounded-xl border border-glass-border bg-white dark:bg-[#232725] px-2.5 py-1.5 text-xs font-medium text-hp-text focus:border-hp-green focus:outline-none dark:text-[#f3f4f6]">
-                                    <option value="">All Genders</option>
-                                    <option value="Male">Male</option>
-                                    <option value="Female">Female</option>
-                                </select>
-                            </div>
-                            <div class="w-auto min-w-[125px]">
-                                <select id="checkInCompanionFilterAgeGroup" class="w-full rounded-xl border border-glass-border bg-white dark:bg-[#232725] px-2.5 py-1.5 text-xs font-medium text-hp-text focus:border-hp-green focus:outline-none dark:text-[#f3f4f6]">
-                                    <option value="">All Age Groups</option>
-                                    <option value="0-12">Kids (0-12)</option>
-                                    <option value="13-17">Teens (13-17)</option>
-                                    <option value="18-59">Adults (18-59)</option>
-                                    <option value="60+">Seniors (60+)</option>
-                                </select>
-                            </div>
-                            <button type="button" id="checkInCompanionFilterResetBtn" class="hidden items-center gap-1 rounded-xl border border-glass-border bg-glass px-2.5 py-1.5 text-xs font-semibold text-hp-text-muted hover:text-red-500 hover:border-red-500/30 transition-colors cursor-pointer" title="Reset filters">
-                                <i class="bi bi-x-circle"></i>
-                                <span>Reset</span>
+                                <span id="checkInSidebarFeesBadge" class="walkin-tab-fees-badge inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold shrink-0">₱0.00</span>
                             </button>
                         </div>
 
-                        <div id="checkInCompanionList" class="guest-companion-list grid gap-2 max-h-[260px] overflow-y-auto overflow-x-hidden pr-1"></div>
-                        <div id="checkInCompanionHiddenFields"></div>
-                    </div>
-
-                    <!-- THIN SECTION DIVIDER -->
-                    <div class="border-t border-gray-300/80 dark:border-white/15 my-2" role="separator"></div>
-
-                    <!-- SECTION 5: FEES & PAYMENT BREAKDOWN -->
-                    <div class="rounded-2xl border border-glass-border bg-glass/60 dark:bg-white/[0.02] p-4.5 space-y-4" id="checkInFeesTab">
-                        <div class="flex items-center justify-between border-b border-glass-border pb-3">
-                            <div class="flex items-center gap-2.5">
-                                <div class="flex h-7 w-7 items-center justify-center rounded-lg bg-hp-green/15 text-hp-green text-sm">
-                                    <i class="bi bi-receipt"></i>
-                                </div>
-                                <h4 class="m-0 text-sm font-bold text-hp-text dark:text-[#f3f4f6]">Fees & Payment Summary</h4>
+                        <!-- Sidebar Bottom: Total + Submit -->
+                        <div class="pt-3 border-t border-slate-200 dark:border-white/10 flex flex-col gap-2">
+                            <div class="flex items-center justify-between px-0.5">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total to Pay</span>
+                                <strong class="text-base font-bold text-slate-900 dark:text-white tracking-tight" id="checkInSidebarGrandTotalText">₱0.00</strong>
                             </div>
-                            <span id="checkInEffectivePeriodBadge" class="inline-flex items-center rounded-full border border-glass-border bg-[rgba(255,152,0,0.15)] px-2.5 py-0.5 text-[0.68rem] font-bold uppercase tracking-[0.06em] text-[#e65100] dark:bg-[rgba(255,152,0,0.2)] dark:text-[#ffb74d]">—</span>
+                            <button type="submit" class="w-full h-9 cursor-pointer rounded-lg border-0 bg-[#155e3c] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#114b30] flex items-center justify-center gap-1.5" id="checkInSubmitBtn">
+                                <i class="bi bi-check2-circle text-sm"></i>
+                                <span>Check In Reservation</span>
+                            </button>
                         </div>
+                    </aside>
 
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <!-- Entrance & Pool Breakdown -->
-                            <div class="rounded-xl border border-glass-border bg-white/70 dark:bg-[#202422] p-4">
-                                <div class="text-xs font-bold text-hp-text mb-2.5 flex items-center gap-1.5">
-                                    <i class="bi bi-ticket-detailed text-hp-green"></i> Entrance & Pool Fees
-                                </div>
-                                <div class="flex flex-col gap-2 text-xs text-hp-text-muted">
-                                    <div class="flex justify-between">
-                                        <span>Adults Entrance:</span>
-                                        <strong class="text-hp-text dark:text-gray-200" id="checkInAdultSummary">0 × ₱0.00</strong>
+                    <!-- Right Content Pane -->
+                    <div class="walkin-modal-content-area flex-1 min-w-0 h-full overflow-y-auto pr-1 flex flex-col justify-between" id="checkInScrollContent">
+
+                        <!-- Pane 1: Amenities -->
+                        <div class="checkin-tab-pane flex-1 flex flex-col justify-between" id="checkInAmenitiesTab">
+                            <div class="flex-1">
+                                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <h4 class="m-0 text-sm font-bold text-slate-900 dark:text-white">Reserved Amenities</h4>
+                                        <p class="m-0 text-xs text-slate-500 dark:text-slate-400">Review reserved amenities or add additional units.</p>
                                     </div>
-                                    <div class="flex justify-between">
-                                        <span>Children Entrance:</span>
-                                        <strong class="text-hp-text dark:text-gray-200" id="checkInChildSummary">0 × ₱0.00</strong>
-                                    </div>
-                                    <div class="flex justify-between">
-                                        <span>Pool Fee:</span>
-                                        <strong class="text-hp-text dark:text-gray-200" id="checkInPoolSummary">₱0.00</strong>
-                                    </div>
-                                    <div class="flex justify-between border-t border-glass-border pt-2 font-bold">
-                                        <span class="text-hp-text dark:text-gray-100">Entrance Subtotal:</span>
-                                        <strong class="text-hp-green dark:text-emerald-400" id="checkInEntranceTotal">₱0.00</strong>
+                                    <div class="flex items-center gap-2">
+                                        <span class="inline-flex items-center rounded-full border border-emerald-500/20 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300" id="checkInAmenitiesCountBadge">0 Booked</span>
+                                        <button type="button" id="openCheckInAddAmenityModalBtn" class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-[#155e3c] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#114b30]" title="Add another room, cottage, or amenity">
+                                            <i class="bi bi-plus-lg text-xs"></i>
+                                            <span>Add Amenity</span>
+                                        </button>
                                     </div>
                                 </div>
+                                <div id="checkInAmenitiesContainer" class="selected-amenities-grid grid gap-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
                             </div>
-
-                            <!-- Online Reservation & Extras Breakdown -->
-                            <div class="rounded-xl border border-glass-border bg-white/70 dark:bg-[#202422] p-4 flex flex-col justify-between">
-                                <div>
-                                    <div class="text-xs font-bold text-hp-text mb-2.5 flex items-center gap-1.5">
-                                        <i class="bi bi-shield-check text-hp-green"></i> Online Booking & Extras
-                                    </div>
-                                    <div class="flex flex-col gap-2 text-xs text-hp-text-muted">
-                                        <div class="flex justify-between">
-                                            <span>Booking Amount:</span>
-                                            <strong class="text-hp-text dark:text-gray-200" id="checkInBookingTotalText">₱0.00</strong>
-                                        </div>
-                                        <div class="flex justify-between">
-                                            <span>Online Paid Deposit:</span>
-                                            <strong class="text-hp-green dark:text-emerald-400" id="checkInBookingPaidText">₱0.00</strong>
-                                        </div>
-                                        <div class="flex justify-between font-semibold">
-                                            <span>Remaining Balance:</span>
-                                            <strong class="text-[#e65100] dark:text-[#ffb74d]" id="checkInReservationBalance">₱0.00</strong>
-                                        </div>
-                                        <div id="checkInExtraHeadCard" class="flex justify-between border-t border-glass-border pt-2">
-                                            <span>Extra Guest Fee:</span>
-                                            <strong class="text-[#e65100] dark:text-[#ffb74d]" id="checkInExtraHeadTotal">₱0.00</strong>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="mt-3 rounded-lg bg-hp-green/5 p-2 text-[0.68rem] text-hp-text-muted">
-                                    Online remaining balance and admission fees are consolidated into total to pay.
-                                </div>
+                            <div class="pt-3 mt-auto border-t border-slate-200 dark:border-white/10 flex items-center justify-end">
+                                <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer transition-colors" data-checkin-step-to="checkInGuestsTab">
+                                    <span>Next: Guests</span>
+                                    <i class="bi bi-arrow-right"></i>
+                                </button>
                             </div>
                         </div>
 
-                        <!-- Highlighted Total Amount Callout Card -->
-                        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hp-green/30 bg-hp-green/10 p-4 dark:bg-hp-green/5">
-                            <div>
-                                <div class="text-[0.7rem] font-bold uppercase tracking-wider text-hp-text-muted">Total Amount to Pay at Check-In</div>
-                                <div class="text-2xl sm:text-3xl font-black text-hp-green dark:text-emerald-400" id="checkInGrandTotal">₱0.00</div>
+                        <!-- Pane 2: Guests (Walk-In Style: Main Guest Card + Companions) -->
+                        <div class="checkin-tab-pane hidden flex-1 flex-col justify-between" id="checkInGuestsTab">
+                            <div class="flex-1 overflow-y-auto pr-1">
+                                <!-- SECTION A: Main Guest -->
+                                <div class="mb-4">
+                                    <div class="guest-form__section-header mb-2 flex items-center justify-between">
+                                        <h4 class="m-0 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Main Guest (Primary Booker)</h4>
+                                        <span id="checkInMainGuestReadyBadge" class="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400">
+                                            <i class="bi bi-check-circle-fill text-[10px]"></i>
+                                            <span>Primary Guest</span>
+                                        </span>
+                                    </div>
+
+                                    <!-- Clickable Main Guest Card -->
+                                    <div id="checkInMainGuestCard" class="group relative cursor-pointer rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 transition-colors hover:border-slate-300 dark:border-white/10 dark:bg-white/[0.02]" role="button" tabindex="0" title="Click to fill up main guest information">
+                                        <!-- Empty State -->
+                                        <div id="checkInMainGuestEmptyState" class="flex items-center justify-between gap-3">
+                                            <div class="flex items-center gap-3 min-w-0">
+                                                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 dark:border-white/10 dark:bg-white/5">
+                                                    <i class="bi bi-person-plus text-base"></i>
+                                                </div>
+                                                <div class="min-w-0">
+                                                    <div class="flex items-center gap-2 flex-wrap">
+                                                        <span class="font-bold text-xs text-slate-900 dark:text-white">Main Guest</span>
+                                                        <span class="inline-flex items-center rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-white/15 dark:bg-white/10 dark:text-slate-300">Required</span>
+                                                    </div>
+                                                    <p class="m-0 text-xs text-slate-500 mt-0.5">Not complete yet — Click to fill up main guest information</p>
+                                                </div>
+                                            </div>
+                                            <div class="shrink-0">
+                                                <span class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors group-hover:border-slate-400 dark:border-white/15 dark:bg-white/10 dark:text-slate-200">
+                                                    <i class="bi bi-pencil-square text-xs"></i>
+                                                    <span>Fill Details</span>
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Filled State -->
+                                        <div id="checkInMainGuestFilledState" class="hidden items-center justify-between gap-3">
+                                            <div class="flex items-center gap-3 min-w-0 flex-1">
+                                                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#155e3c] text-white text-sm">
+                                                    <i class="bi bi-person-check"></i>
+                                                </div>
+                                                <div class="min-w-0 flex-1">
+                                                    <div class="flex items-center gap-2 flex-wrap">
+                                                        <span id="checkInMainGuestCardName" class="font-bold text-xs text-slate-900 dark:text-white truncate"></span>
+                                                        <span id="checkInMainGuestCardRateBadge" class="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">Adult Rate</span>
+                                                        <span id="checkInMainGuestCardNationality" class="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">Filipino</span>
+                                                    </div>
+                                                    <div class="flex items-center gap-3 text-xs text-slate-500 mt-0.5 flex-wrap">
+                                                        <span id="checkInMainGuestCardDetails"></span>
+                                                        <span id="checkInMainGuestCardContact" class="truncate"></span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="shrink-0 flex items-center gap-2">
+                                                <button type="button" class="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/10 dark:text-slate-200 transition-colors cursor-pointer" id="checkInEditMainGuestBtn">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                    <span>Edit</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="border-t border-slate-200 dark:border-white/10 my-3"></div>
+
+                                <!-- SECTION B: Companions -->
+                                <div id="checkInCompanionSection">
+                                    <div class="guest-form__section-header mb-3 flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <div class="flex items-center gap-2">
+                                                <h4 class="m-0 text-sm font-bold text-slate-900 dark:text-white">Companions</h4>
+                                                <span id="checkInCompanionCountBadge" class="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:border-white/10 dark:bg-white/10 dark:text-slate-200">0 companions</span>
+                                            </div>
+                                            <p class="m-0 text-xs text-slate-500 dark:text-slate-400">Register additional guests individually or add groups.</p>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <button type="button" id="toggleCheckInCompanionFilterBtn" class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10 transition-colors" title="Toggle Search & Filters">
+                                                <i class="bi bi-funnel text-xs"></i>
+                                                <span>Filter &amp; Search</span>
+                                            </button>
+                                            <button type="button" class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-[#155e3c] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#114b30]" id="checkInAddCompanionBtn">
+                                                <i class="bi bi-person-plus text-xs"></i>
+                                                <span>Add Companions</span>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div id="checkInCompanionFilterToolbar" class="mb-3 hidden flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-white/10 dark:bg-white/[0.03]">
+                                        <div class="relative flex-1 min-w-[170px]">
+                                            <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+                                            <input type="text" id="checkInCompanionSearchInput" placeholder="Search companion..." class="h-8 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
+                                        </div>
+                                        <div class="w-auto min-w-[110px]">
+                                            <select id="checkInCompanionFilterGender" class="h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
+                                                <option value="">All Genders</option>
+                                                <option value="Male">Male</option>
+                                                <option value="Female">Female</option>
+                                            </select>
+                                        </div>
+                                        <div class="w-auto min-w-[125px]">
+                                            <select id="checkInCompanionFilterAgeGroup" class="h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
+                                                <option value="">All Age Groups</option>
+                                                <option value="0-12">Kids (0-12)</option>
+                                                <option value="13-17">Teens (13-17)</option>
+                                                <option value="18-59">Adults (18-59)</option>
+                                                <option value="60+">Seniors (60+)</option>
+                                            </select>
+                                        </div>
+                                        <button type="button" id="checkInCompanionFilterResetBtn" class="hidden h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-600 hover:text-red-600 dark:border-white/15 dark:bg-transparent dark:text-slate-300 transition-colors cursor-pointer">
+                                            <i class="bi bi-x-circle"></i>
+                                            <span>Reset</span>
+                                        </button>
+                                    </div>
+
+                                    <div id="checkInCompanionList" class="guest-companion-list grid gap-2 max-h-[300px] overflow-y-auto overflow-x-hidden pr-1"></div>
+                                    <div id="checkInCompanionHiddenFields"></div>
+                                </div>
                             </div>
-                            <div class="text-right">
-                                <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                                    <i class="bi bi-cash-stack"></i>
-                                    <span>Consolidated Payment</span>
-                                </span>
+
+                            <div class="pt-3 mt-auto border-t border-slate-200 dark:border-white/10 flex items-center justify-between">
+                                <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer transition-colors" data-checkin-step-to="checkInAmenitiesTab">
+                                    <i class="bi bi-arrow-left"></i>
+                                    <span>Amenities</span>
+                                </button>
+                                <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer transition-colors" data-checkin-step-to="checkInFeesTab">
+                                    <span>Next: Fees &amp; Summary</span>
+                                    <i class="bi bi-arrow-right"></i>
+                                </button>
                             </div>
                         </div>
-                    </div>
 
-                </div>
+                        <!-- Pane 3: Fees & Summary -->
+                        <div class="checkin-tab-pane hidden flex-1 flex-col justify-between" id="checkInFeesTab">
+                            <div class="flex-1 space-y-4 overflow-y-auto pr-1">
+                                <div class="flex items-center justify-between border-b border-slate-200 pb-2.5 dark:border-white/10">
+                                    <div>
+                                        <h4 class="m-0 text-sm font-bold text-slate-900 dark:text-white">Fees &amp; Payment Summary</h4>
+                                        <p class="m-0 text-xs text-slate-500 dark:text-slate-400">Consolidated breakdown of online balance and admission fees.</p>
+                                    </div>
+                                    <span id="checkInEffectivePeriodBadge" class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">—</span>
+                                </div>
 
-                <!-- Sticky Bottom Action Footer -->
-                <div class="shrink-0 flex items-center justify-between gap-4 px-6 py-3.5 border-t border-[rgba(13,44,29,0.1)] dark:border-white/10 bg-hp-cream/95 dark:bg-[rgba(26,30,28,0.98)] backdrop-blur-sm z-20">
-                    <div class="flex items-baseline gap-2">
-                        <span class="text-xs font-bold uppercase tracking-wider text-hp-text-muted">Total to pay:</span>
-                        <strong class="text-lg sm:text-xl font-black text-hp-green dark:text-emerald-400 tracking-tight" id="checkInSidebarGrandTotalText">₱0.00</strong>
-                    </div>
-                    <div class="flex items-center gap-2.5">
-                        <button type="button" class="cursor-pointer rounded-xl border border-glass-border bg-glass px-4 py-2.5 text-xs font-semibold text-hp-text hover:bg-glass-hover transition-colors" data-close-check-in-modal="true">
-                            Cancel
-                        </button>
-                        <button type="submit" class="w-auto cursor-pointer rounded-xl border-0 bg-hp-green py-2.5 px-5 text-xs font-bold text-white transition-all duration-200 hover:bg-hp-green-dark shadow-md hover:shadow-lg active:scale-[0.98] flex items-center justify-center gap-2" id="checkInSubmitBtn">
-                            <i class="bi bi-check2-circle text-sm"></i>
-                            <span>Check In Reservation</span>
-                        </button>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="rounded-lg border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#202422]">
+                                        <div class="text-xs font-bold text-slate-800 dark:text-white mb-2.5 flex items-center gap-1.5">
+                                            <i class="bi bi-ticket-detailed text-emerald-700"></i> Entrance &amp; Pool Fees
+                                        </div>
+                                        <div class="flex flex-col gap-2 text-xs text-slate-500">
+                                            <div class="flex justify-between">
+                                                <span>Adults Entrance:</span>
+                                                <strong class="text-slate-800 dark:text-gray-200" id="checkInAdultSummary">0 × ₱0.00</strong>
+                                            </div>
+                                            <div class="flex justify-between">
+                                                <span>Children Entrance:</span>
+                                                <strong class="text-slate-800 dark:text-gray-200" id="checkInChildSummary">0 × ₱0.00</strong>
+                                            </div>
+                                            <div class="flex justify-between">
+                                                <span>Pool Fee:</span>
+                                                <strong class="text-slate-800 dark:text-gray-200" id="checkInPoolSummary">₱0.00</strong>
+                                            </div>
+                                            <div class="flex justify-between border-t border-slate-200 dark:border-white/10 pt-2 font-bold">
+                                                <span class="text-slate-800 dark:text-gray-100">Entrance Subtotal:</span>
+                                                <strong class="text-emerald-700 dark:text-emerald-400" id="checkInEntranceTotal">₱0.00</strong>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="rounded-lg border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#202422] flex flex-col justify-between">
+                                        <div>
+                                            <div class="text-xs font-bold text-slate-800 dark:text-white mb-2.5 flex items-center gap-1.5">
+                                                <i class="bi bi-shield-check text-emerald-700"></i> Online Booking &amp; Extras
+                                            </div>
+                                            <div class="flex flex-col gap-2 text-xs text-slate-500">
+                                                <div class="flex justify-between">
+                                                    <span>Booking Amount:</span>
+                                                    <strong class="text-slate-800 dark:text-gray-200" id="checkInBookingTotalText">₱0.00</strong>
+                                                </div>
+                                                <div class="flex justify-between">
+                                                    <span>Online Paid Deposit:</span>
+                                                    <strong class="text-emerald-700 dark:text-emerald-400" id="checkInBookingPaidText">₱0.00</strong>
+                                                </div>
+                                                <div class="flex justify-between font-semibold">
+                                                    <span>Remaining Balance:</span>
+                                                    <strong class="text-amber-700 dark:text-amber-300" id="checkInReservationBalance">₱0.00</strong>
+                                                </div>
+                                                <div id="checkInExtraHeadCard" class="flex justify-between border-t border-slate-200 dark:border-white/10 pt-2">
+                                                    <span>Extra Guest Fee:</span>
+                                                    <strong class="text-amber-700 dark:text-amber-300" id="checkInExtraHeadTotal">₱0.00</strong>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-800/40 dark:bg-emerald-950/20">
+                                    <div>
+                                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Amount to Pay at Check-In</div>
+                                        <div class="text-2xl font-bold text-emerald-800 dark:text-emerald-400" id="checkInGrandTotal">₱0.00</div>
+                                    </div>
+                                    <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-white px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                                        <i class="bi bi-cash-stack"></i>
+                                        <span>Consolidated Payment</span>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="pt-3 mt-auto border-t border-slate-200 dark:border-white/10 flex items-center justify-between">
+                                <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer transition-colors" data-checkin-step-to="checkInGuestsTab">
+                                    <i class="bi bi-arrow-left"></i>
+                                    <span>Back: Guests</span>
+                                </button>
+                                <button type="button" class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer transition-colors" data-close-check-in-modal="true">
+                                    <span>Cancel</span>
+                                </button>
+                            </div>
+                        </div>
+
                     </div>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Main Guest Modal for Online Reservation Check-In (Matches Walk-In Main Guest Modal) -->
+    <div class="guest-modal guest-modal--add" id="checkInMainGuestModal" aria-hidden="true">
+        <div class="guest-modal__backdrop absolute inset-0 bg-black/55 dark:bg-black/75" data-close-checkin-main-guest-modal="true"></div>
+        <div class="guest-modal__content relative z-[1] w-full max-w-[600px] max-h-[88vh] flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-[#1a1d1b]" role="dialog" aria-modal="true" aria-labelledby="checkInMainGuestModalTitle">
+            <div class="mb-3 shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 pb-3 dark:border-white/10">
+                <div>
+                    <h3 id="checkInMainGuestModalTitle" class="m-0 text-base font-bold text-slate-900 dark:text-white">Main Guest Information</h3>
+                    <p class="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">Verify or update primary booker contact and admission details.</p>
+                </div>
+                <button type="button" class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200" data-close-checkin-main-guest-modal="true" aria-label="Close main guest modal">
+                    <i class="bi bi-x-lg text-xs"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto pr-1 space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div class="grid gap-1">
+                        <label class="text-xs font-semibold text-slate-700 dark:text-slate-200" for="checkInMainFirstName">First name <span class="text-red-500">*</span></label>
+                        <input type="text" id="checkInMainFirstName" placeholder="Enter first name" class="h-9 w-full rounded-lg border border-slate-300 bg-white dark:bg-[#232725] px-3 text-xs text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:text-[#f3f4f6]">
+                    </div>
+                    <div class="grid gap-1">
+                        <label class="text-xs font-semibold text-slate-700 dark:text-slate-200" for="checkInMainMiddleName">Middle name <span class="text-slate-400 font-normal">(Optional)</span></label>
+                        <input type="text" id="checkInMainMiddleName" placeholder="Optional" class="h-9 w-full rounded-lg border border-slate-300 bg-white dark:bg-[#232725] px-3 text-xs text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:text-[#f3f4f6]">
+                    </div>
+                    <div class="grid gap-1">
+                        <label class="text-xs font-semibold text-slate-700 dark:text-slate-200" for="checkInMainLastName">Last name <span class="text-red-500">*</span></label>
+                        <input type="text" id="checkInMainLastName" placeholder="Enter last name" class="h-9 w-full rounded-lg border border-slate-300 bg-white dark:bg-[#232725] px-3 text-xs text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:text-[#f3f4f6]">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div class="grid gap-1">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-semibold text-slate-700 dark:text-slate-200" for="checkInMainAge">Age <span class="text-red-500">*</span></label>
+                            <span id="checkInMainAgeBadge" class="hidden rounded px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300">Adult Rate</span>
+                        </div>
+                        <input type="number" id="checkInMainAge" min="0" placeholder="e.g. 25" class="h-9 w-full rounded-lg border border-slate-300 bg-white dark:bg-[#232725] px-3 text-xs text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:text-[#f3f4f6]">
+                    </div>
+                    <div class="grid gap-1">
+                        <label class="text-xs font-semibold text-slate-700 dark:text-slate-200" for="checkInMainGender">Gender <span class="text-red-500">*</span></label>
+                        <select id="checkInMainGender" class="h-9 w-full rounded-lg border border-slate-300 bg-white dark:bg-[#232725] px-3 text-xs text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:text-[#f3f4f6]">
+                            <option value="" disabled selected>Select Gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                    </div>
+                    <div class="grid gap-1">
+                        <label class="text-xs font-semibold text-slate-700 dark:text-slate-200" for="checkInMainIsForeigner">Nationality <span class="text-red-500">*</span></label>
+                        <select id="checkInMainIsForeigner" class="h-9 w-full rounded-lg border border-slate-300 bg-white dark:bg-[#232725] px-3 text-xs text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:text-[#f3f4f6]">
+                            <option value="0" selected>Filipino</option>
+                            <option value="1">Foreigner</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div class="grid gap-1">
+                        <label class="text-xs font-semibold text-slate-700 dark:text-slate-200" for="checkInMainPhone">Phone Number</label>
+                        <input type="text" id="checkInMainPhone" placeholder="09xxxxxxxxx" class="h-9 w-full rounded-lg border border-slate-300 bg-white dark:bg-[#232725] px-3 text-xs text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:text-[#f3f4f6]">
+                    </div>
+                    <div class="grid gap-1">
+                        <label class="text-xs font-semibold text-slate-700 dark:text-slate-200" for="checkInMainEmail">Email Address</label>
+                        <input type="email" id="checkInMainEmail" placeholder="example@email.com" class="h-9 w-full rounded-lg border border-slate-300 bg-white dark:bg-[#232725] px-3 text-xs text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:text-[#f3f4f6]">
+                    </div>
+                </div>
+
+                <div class="hidden gap-1" id="checkInMainAmenityWrap">
+                    <label class="text-xs font-semibold text-slate-700 dark:text-slate-200" for="checkInMainAmenity">Assign to Amenity</label>
+                    <select id="checkInMainAmenity" class="h-9 w-full rounded-lg border border-slate-300 bg-white dark:bg-[#232725] px-3 text-xs font-semibold text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:text-[#f3f4f6]">
+                        <option value="" selected>No amenity</option>
+                    </select>
+                </div>
+
+                <div id="checkInMainPoolAccessRow" class="flex items-center justify-between rounded-lg border border-sky-200 bg-sky-50/70 p-2.5 dark:border-sky-500/30 dark:bg-sky-500/10">
+                    <div class="flex items-center gap-2">
+                        <i class="bi bi-water text-sky-600 dark:text-sky-400"></i>
+                        <div>
+                            <p class="m-0 text-xs font-bold text-sky-900 dark:text-sky-200">Main Guest Pool Access</p>
+                            <p class="m-0 text-[11px] text-sky-700/80 dark:text-sky-300/80">Grant pool access pass for the primary guest</p>
+                        </div>
+                    </div>
+                    <input type="checkbox" id="checkInPrimaryGuestHasPool" value="1" class="h-4 w-4 accent-[#155e3c] cursor-pointer">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                    <label class="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 cursor-pointer hover:bg-slate-100 dark:border-white/10 dark:bg-[#1f2421]">
+                        <input type="checkbox" id="checkInAllowSms" name="allow_sms" value="1" checked class="mt-0.5 h-3.5 w-3.5 accent-[#155e3c] cursor-pointer shrink-0">
+                        <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Allow SMS Messages</span>
+                    </label>
+                    <label class="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 cursor-pointer hover:bg-slate-100 dark:border-white/10 dark:bg-[#1f2421]">
+                        <input type="checkbox" id="checkInAllowEmail" name="allow_email" value="1" checked class="mt-0.5 h-3.5 w-3.5 accent-[#155e3c] cursor-pointer shrink-0">
+                        <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Allow Email Notifications</span>
+                    </label>
+                </div>
+
+                <div id="checkInMainGuestModalError" class="hidden rounded-lg border border-red-300 bg-red-50 p-2.5 text-xs font-semibold text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
+                    Please fill up all required fields for the main guest (first name, last name, age, gender).
+                </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-2">
+                <button type="button" class="h-9 px-4 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-slate-200 cursor-pointer" data-close-checkin-main-guest-modal="true">Close</button>
+                <button type="button" id="saveCheckInMainGuestBtn" class="h-9 px-5 rounded-lg border-0 bg-[#155e3c] text-xs font-semibold text-white hover:bg-[#114b30] cursor-pointer">Save Main Guest</button>
+            </div>
         </div>
     </div>
 
@@ -1690,22 +1760,18 @@
         </div>
     </div>
 
-    <!-- UNIFIED TWO-COLUMN COMPANION MODAL -->
+    <!-- UNIFIED TWO-COLUMN COMPANION MODAL (WALK-IN STYLE) -->
     <div class="guest-modal guest-modal--wide fixed inset-0 z-[1060] hidden items-center justify-center is-open:flex" style="z-index: 1060 !important;" id="checkInCompanionModal" aria-hidden="true">
-        <div class="guest-modal__backdrop absolute inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-sm" data-close-check-in-companion-modal="true"></div>
-        <div class="guest-modal__content guest-modal__content--companion-unified relative z-[1] w-full max-h-[min(92vh,780px)] flex flex-col overflow-hidden rounded-3xl bg-hp-cream p-5 sm:p-6 shadow-2xl dark:bg-[rgba(26,30,28,0.98)] border border-glass-border !w-[min(920px,96vw)] !max-w-[920px]" style="width: min(920px, 96vw) !important; max-width: 920px !important;" role="dialog" aria-modal="true" aria-labelledby="checkInCompanionModalTitle">
-            <button type="button" class="guest-modal__close absolute right-4 top-4 cursor-pointer border-0 bg-transparent text-2xl text-hp-text hover:opacity-75 transition-opacity" data-close-check-in-companion-modal="true" aria-label="Close modal">&times;</button>
-            
-            <div class="guest-modal__header shrink-0 mb-3 flex items-center justify-between border-b border-glass-border pb-3">
-                <div class="flex items-center gap-3">
-                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-hp-green/15 text-hp-green">
-                        <i class="bi bi-people-fill text-xl"></i>
-                    </div>
-                    <div>
-                        <h3 id="checkInCompanionModalTitle" class="guest-modal__title m-0 font-display text-lg font-bold text-hp-text dark:text-[#f3f4f6]">Add Companions</h3>
-                        <p class="m-0 text-xs text-hp-text-muted">Add companions by group and review the list before applying to check-in</p>
-                    </div>
+        <div class="guest-modal__backdrop absolute inset-0 bg-black/55 dark:bg-black/75" data-close-check-in-companion-modal="true"></div>
+        <div class="guest-modal__content guest-modal__content--companion-unified relative z-[1] w-full max-h-[min(92vh,780px)] flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-[#1a1d1b] !w-[min(920px,96vw)] !max-w-[920px]" style="width: min(920px, 96vw) !important; max-width: 920px !important;" role="dialog" aria-modal="true" aria-labelledby="checkInCompanionModalTitle">
+            <div class="mb-3 shrink-0 flex items-center justify-between border-b border-slate-200 pb-3 dark:border-white/10">
+                <div>
+                    <h3 id="checkInCompanionModalTitle" class="m-0 text-base font-bold text-slate-900 dark:text-white">Add Companions</h3>
+                    <p class="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">Add companions by group and review the list before applying to check-in.</p>
                 </div>
+                <button type="button" class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200" data-close-check-in-companion-modal="true" aria-label="Close modal">
+                    <i class="bi bi-x-lg text-xs"></i>
+                </button>
             </div>
 
             <div class="flex-1 overflow-y-auto min-h-0 pr-1 grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-start check-in-companion-layout [scrollbar-width:thin]">

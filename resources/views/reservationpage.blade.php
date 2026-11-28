@@ -659,36 +659,44 @@
 
             <div class="rp-selection-sheet__backdrop" data-close-selection></div>
 
-            <div class="rp-selection-sheet__panel">
+            <div class="rp-selection-sheet__panel !rounded-xl !border !border-slate-200 !bg-white !p-5 !shadow-xl">
 
-                <div class="rp-selection-sheet__header">
+                <div class="rp-selection-sheet__header !mb-4 !border-b !border-slate-200 !pb-3">
 
                     <div>
 
-                        <p class="rp-modal__eyebrow">Selection summary</p>
+                        <p class="rp-modal__eyebrow !text-xs !font-semibold !uppercase !tracking-wider !text-slate-500">Selection summary</p>
 
-                        <h3>Your chosen amenities</h3>
+                        <h3 class="!mt-0.5 !text-lg !font-bold !text-slate-900">Your chosen amenities</h3>
 
                     </div>
 
-                    <button type="button" class="rp-modal__close" data-close-selection>&times;</button>
+                    <button type="button" class="rp-modal__close !flex !h-8 !w-8 !items-center !justify-center !rounded-lg !border-0 !bg-slate-100 !text-slate-600 hover:!bg-slate-200" data-close-selection>&times;</button>
 
                 </div>
 
-                <div class="rp-selection-sheet__total" id="selectionTotalBox">
+                <div class="overflow-hidden rounded-lg border border-slate-200 bg-white">
+                    <ul class="m-0 max-h-64 list-none divide-y divide-slate-100 overflow-y-auto p-0 text-xs" id="selectionSummaryList"></ul>
+                </div>
 
-                    <div class="rp-selection-sheet__math" id="selectionMathText">No items selected</div>
+                <div class="mt-3 flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3" id="selectionTotalBox">
 
-                    <div class="rp-selection-sheet__total-price" id="selectionTotalPrice">&#8369;0.00</div>
+                    <div>
+                        <div class="text-xs font-bold uppercase tracking-wider text-slate-600">Total</div>
+                        <div class="text-[11px] text-slate-500" id="selectionMathText">No items selected</div>
+                    </div>
+
+                    <div class="text-lg font-bold text-slate-900" id="selectionTotalPrice">&#8369;0.00</div>
 
                 </div>
 
-                <ul class="rp-selection-sheet__list" id="selectionSummaryList"></ul>
-
-                <button type="button" id="selectionContinueBtn" class="rp-booking-form__button">
-                    <span>Proceed to Booking</span>
-                    <i class="bi bi-arrow-right ms-1"></i>
-                </button>
+                <div class="mt-4 flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
+                    <button type="button" class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50" data-close-selection>Close</button>
+                    <button type="button" id="selectionContinueBtn" class="inline-flex items-center gap-1.5 rounded-lg bg-[#143d29] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0f2f1f]">
+                        <span>Proceed to Booking</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </button>
+                </div>
 
             </div>
 
@@ -789,65 +797,58 @@
 
             <div class="rp-modal__backdrop" data-close-modal></div>
 
-            <div class="rp-modal__panel rp-modal__panel--scroll">
+            <div class="rp-modal__panel rp-modal__panel--scroll !rounded-xl !border !border-slate-200 !p-5">
 
-                <div class="rp-modal__header">
+                <div class="rp-modal__header !mb-3 !border-b !border-slate-200 !pb-2.5">
 
                     <div>
 
-                        <p class="rp-modal__eyebrow">Amenity details</p>
+                        <p class="rp-modal__eyebrow !text-xs !font-semibold !uppercase !tracking-wider !text-slate-500">Amenity details</p>
 
-                        <h2 id="modalName">Amenity name</h2>
+                        <h2 id="modalName" class="!mt-0.5 !text-xl !font-bold !text-slate-900">Amenity name</h2>
 
                     </div>
 
-                    <button type="button" class="rp-modal__close" data-close-modal>&times;</button>
+                    <button type="button" class="rp-modal__close !flex !h-8 !w-8 !items-center !justify-center !rounded-lg !border-0 !bg-slate-100 !text-slate-600 hover:!bg-slate-200" data-close-modal>&times;</button>
 
                 </div>
 
-                <div class="rp-modal__content">
+                <div class="rp-modal__content !grid !grid-cols-1 lg:!grid-cols-12 !gap-5 !items-start">
 
-                    <div class="rp-modal__left">
+                    <div class="rp-modal__left lg:!col-span-6 !space-y-3">
 
-                        <div class="rp-modal__summary">
+                        <div class="rp-modal__summary !space-y-3">
 
-                            {{-- Master Stay Schedule Block (Visible in both single & multi-amenity mode) --}}
-                            <div class="rp-modal__stay-card" id="modalStayScheduleBlock">
-                                <div class="rp-stay-card__header">
-                                    <span class="rp-stay-card__title">
-                                        <i class="bi bi-calendar2-range me-1 text-emerald-700"></i> Reservation Stay Schedule
-                                    </span>
-                                    <span class="rp-stay-card__badge" id="modalStayBadge">1 Day · Overnight</span>
+                            {{-- Master Stay Schedule List --}}
+                            <div class="overflow-hidden rounded-lg border border-slate-200 bg-white" id="modalStayScheduleBlock">
+                                <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Stay Schedule</span>
+                                    <span class="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700" id="modalStayBadge">1 Day · Overnight</span>
                                 </div>
-                                <div class="rp-stay-card__grid">
-                                    <div class="rp-stay-col rp-stay-col--in">
-                                        <span class="rp-stay-col__tag">
-                                            <i class="bi bi-box-arrow-in-right me-1"></i> CHECK-IN
+                                <ul class="m-0 list-none divide-y divide-slate-100 p-0 text-xs">
+                                    <li class="flex items-center justify-between gap-3 px-4 py-2.5">
+                                        <span class="font-medium text-slate-500">Check-in</span>
+                                        <span class="text-right">
+                                            <strong class="font-semibold text-slate-900" id="modalScheduleCheckInDate">—</strong>
+                                            <span class="ml-1 text-slate-500" id="modalScheduleCheckInTime">—</span>
                                         </span>
-                                        <strong class="rp-stay-col__date" id="modalScheduleCheckInDate">—</strong>
-                                        <span class="rp-stay-col__time" id="modalScheduleCheckInTime">—</span>
-                                    </div>
-                                    <div class="rp-stay-card__arrow" aria-hidden="true">
-                                        <i class="bi bi-arrow-right"></i>
-                                    </div>
-                                    <div class="rp-stay-col rp-stay-col--out">
-                                        <span class="rp-stay-col__tag">
-                                            <i class="bi bi-box-arrow-right me-1"></i> CHECK-OUT
+                                    </li>
+                                    <li class="flex items-center justify-between gap-3 px-4 py-2.5">
+                                        <span class="font-medium text-slate-500">Check-out</span>
+                                        <span class="text-right">
+                                            <strong class="font-semibold text-slate-900" id="modalScheduleCheckOutDate">—</strong>
+                                            <span class="ml-1 text-slate-500" id="modalScheduleCheckOutTime">—</span>
                                         </span>
-                                        <strong class="rp-stay-col__date" id="modalScheduleCheckOutDate">—</strong>
-                                        <span class="rp-stay-col__time" id="modalScheduleCheckOutTime">—</span>
-                                    </div>
-                                </div>
-                                <div class="rp-stay-card__footer">
-                                    <div class="rp-stay-card__footer-item">
-                                        <i class="bi bi-people me-1 text-emerald-700"></i>
-                                        <span id="modalScheduleCapacity">Capacity: —</span>
-                                    </div>
-                                    <div class="rp-stay-card__footer-item" id="modalScheduleRatesWrap">
-                                        <i class="bi bi-tag me-1 text-emerald-700"></i>
-                                        <span id="modalScheduleRates">—</span>
-                                    </div>
-                                </div>
+                                    </li>
+                                    <li class="flex items-center justify-between gap-3 px-4 py-2.5">
+                                        <span class="font-medium text-slate-500">Capacity</span>
+                                        <span class="font-semibold text-slate-800 text-right" id="modalScheduleCapacity">—</span>
+                                    </li>
+                                    <li class="flex items-center justify-between gap-3 px-4 py-2.5" id="modalScheduleRatesWrap">
+                                        <span class="font-medium text-slate-500">Rates</span>
+                                        <span class="font-semibold text-slate-800 text-right" id="modalScheduleRates">—</span>
+                                    </li>
+                                </ul>
                                 {{-- Hidden elements for backward compatibility --}}
                                 <span id="modalDate" style="display: none;"></span>
                                 <span id="modalSlot" style="display: none;"></span>
@@ -856,21 +857,21 @@
                                 <div id="modalRatesBlock" style="display: none;"></div>
                             </div>
 
-                            {{-- Multi-Amenity Selected Items Container --}}
-                            <div id="modalMultiAmenityContainer" class="rp-modal__multi-container" style="display: none;">
-                                <div class="rp-modal__section-header">
-                                    <h4 class="rp-modal__section-title">Selected Amenities</h4>
+                            {{-- Multi-Amenity Selected Items List --}}
+                            <div id="modalMultiAmenityContainer" class="overflow-hidden rounded-lg border border-slate-200 bg-white" style="display: none;">
+                                <div class="border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+                                    <h4 class="m-0 text-xs font-bold uppercase tracking-wider text-slate-700">Selected Amenities</h4>
                                 </div>
-                                <div id="modalMultiAmenityList" class="rp-selected-amenities-list"></div>
+                                <ul id="modalMultiAmenityList" class="m-0 list-none divide-y divide-slate-100 p-0 text-xs"></ul>
                             </div>
 
-                            <div class="rp-modal__pricebox">
+                            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
 
-                                <span id="modalPriceLabel">Price</span>
+                                <span id="modalPriceLabel" class="text-xs font-bold uppercase tracking-wider text-slate-600">Price</span>
 
-                                <strong id="modalPriceValue">&#8369;0.00</strong>
+                                <strong id="modalPriceValue" class="text-lg font-bold text-slate-900">&#8369;0.00</strong>
 
-                                <p id="modalPriceHint"></p>
+                                <p id="modalPriceHint" class="m-0 w-full text-xs text-slate-500"></p>
 
                                 <div id="modalSaleInfo" class="rp-modal__sale-info" style="display: none;">
 
@@ -882,21 +883,21 @@
 
                             </div>
 
-                            <div id="modalBenefits" class="rp-modal__benefits flex flex-wrap gap-1.5 my-2"></div>
+                            <div id="modalBenefits" class="rp-modal__benefits flex flex-wrap gap-1.5"></div>
 
                             <div id="airconChoice" class="rp-modal__aircon" style="display: none;"></div>
 
-                            <p class="rp-modal__text" id="modalDescription"></p>
+                            <p class="rp-modal__text !text-xs !leading-relaxed !text-slate-600" id="modalDescription"></p>
 
                         </div>
 
                     </div>
 
-                    <div class="rp-modal__right">
+                    <div class="rp-modal__right lg:!col-span-6">
 
-                        <form class="rp-booking-form is-hidden" id="bookingForm" novalidate>
+                        <form class="rp-booking-form is-hidden !p-4 !gap-2" id="bookingForm" novalidate>
 
-                            <h3>Guest reservation</h3>
+                            <h3 class="!text-base !mb-0.5">Guest reservation</h3>
 
                             <input type="hidden" name="check_in" id="bookingCheckIn">
 
@@ -912,53 +913,44 @@
 
                             <input type="hidden" name="total_days" id="bookingTotalDays">
 
-                            <div class="rp-name-row">
-                                <label for="bookingFirstName">
-                                    <span>First name <span class="rp-label-hint">(letters only)</span></span>
-                                    <input type="text" id="bookingFirstName" placeholder="e.g. Juan" autocomplete="given-name" pattern="^[a-zA-Z\s]+$" title="First name must contain letters only (no numbers or symbols)" required>
+                            <div class="rp-name-row !gap-2.5">
+                                <label for="bookingFirstName" class="!gap-1 !text-xs">
+                                    <span>First name</span>
+                                    <input type="text" id="bookingFirstName" class="!py-1.5 !px-3 !text-sm" placeholder="Juan" autocomplete="given-name" pattern="^[a-zA-Z\s]+$" title="First name must contain letters only (no numbers or symbols)" required>
                                 </label>
 
-                                <label for="bookingLastName">
-                                    <span>Last name <span class="rp-label-hint">(letters only)</span></span>
-                                    <input type="text" id="bookingLastName" placeholder="e.g. Dela Cruz" autocomplete="family-name" pattern="^[a-zA-Z\s]+$" title="Last name must contain letters only (no numbers or symbols)" required>
+                                <label for="bookingLastName" class="!gap-1 !text-xs">
+                                    <span>Last name</span>
+                                    <input type="text" id="bookingLastName" class="!py-1.5 !px-3 !text-sm" placeholder="Dela Cruz" autocomplete="family-name" pattern="^[a-zA-Z\s]+$" title="Last name must contain letters only (no numbers or symbols)" required>
                                 </label>
                             </div>
 
                             <input type="hidden" name="booker_name" id="bookingBookerName">
 
-                            <label for="bookingPhoneInput">
-
-                                <span>Phone <span class="rp-label-hint">(Philippine mobile &middot; +63)</span></span>
-
+                            <label for="bookingPhoneInput" class="!gap-1 !text-xs">
+                                <span>Mobile number</span>
                                 <div class="rp-phone-input-group">
-
-                                    <span class="rp-phone-prefix" title="Philippines (+63)">+63</span>
-
-                                    <input type="tel" name="phone" id="bookingPhoneInput" class="rp-phone-field !text-white placeholder:!text-white/50" placeholder="912 345 6789" maxlength="12" inputmode="numeric" autocomplete="tel-national" required>
-
+                                    <span class="rp-phone-prefix !py-1.5 !px-2.5 !text-sm" title="Philippines (+63)">+63</span>
+                                    <input type="tel" name="phone" id="bookingPhoneInput" class="rp-phone-field !py-1.5 !px-3 !text-sm !text-white placeholder:!text-white/50" placeholder="912 345 6789" maxlength="12" inputmode="numeric" autocomplete="tel-national" required>
                                 </div>
-
                             </label>
 
-                            <label for="bookingEmailInput">
-
-                                <span>Email <span class="rp-label-hint">(valid email address)</span></span>
-
-                                <input type="email" name="email" id="bookingEmailInput" placeholder="Enter email address (e.g. name@domain.com)" autocomplete="email" title="Please enter a valid email address" required>
-
+                            <label for="bookingEmailInput" class="!gap-1 !text-xs">
+                                <span>Email address</span>
+                                <input type="email" name="email" id="bookingEmailInput" class="!py-1.5 !px-3 !text-sm" placeholder="name@domain.com" autocomplete="email" title="Please enter a valid email address" required>
                             </label>
 
-                            <label for="bookingGuestCount">
+                            <div class="flex flex-col gap-1">
+                                <label for="bookingGuestCount" class="!gap-1 !text-xs">
+                                    <span>Estimated guests</span>
+                                    <input type="number" name="number_of_guests" id="bookingGuestCount" class="!py-1.5 !px-3 !text-sm" min="1" required>
+                                </label>
+                                <p id="bookingGuestCapacityWarning" class="hidden m-0 rounded-md border border-amber-300/40 bg-amber-500/20 px-2.5 py-1.5 text-[11px] font-medium leading-snug text-amber-200"></p>
+                            </div>
 
-                                <span>Number of guests <span class="rp-label-hint">(estimated guest)</span></span>
+                            <button type="submit" class="rp-booking-form__button !py-2 !mt-1 !text-sm">Proceed to Payment &rarr;</button>
 
-                                <input type="number" name="number_of_guests" id="bookingGuestCount" min="1" required>
-
-                            </label>
-
-                            <button type="submit" class="rp-booking-form__button">Proceed to Payment &rarr;</button>
-
-                            <p class="rp-booking-form__message" id="bookingNotice"></p>
+                            <p class="rp-booking-form__message !m-0" id="bookingNotice"></p>
 
                         </form>
 
@@ -975,97 +967,138 @@
 
             <div class="rp-modal__backdrop" data-close-payment-modal></div>
 
-            <div class="rp-modal__panel rp-modal__panel--payment rp-modal__panel--scroll">
+            <div class="rp-modal__panel rp-modal__panel--payment rp-modal__panel--scroll !max-w-[62rem] !rounded-xl !border !border-slate-200 !p-5">
 
-                <div class="rp-modal__header">
+                <div class="rp-modal__header !mb-4 !border-b !border-slate-200 !pb-3">
 
                     <div>
 
-                        <p class="rp-modal__eyebrow" id="pmStepEyebrow">Step 2 of 3 &middot; Select Payment Method</p>
+                        <p class="rp-modal__eyebrow !text-xs !font-semibold !uppercase !tracking-wider !text-slate-500" id="pmStepEyebrow">Step 2 of 3 &middot; Select Payment Method</p>
 
-                        <h2 id="pmStepTitle">Choose Payment Option</h2>
+                        <h2 id="pmStepTitle" class="!mt-0.5 !text-xl !font-bold !text-slate-900">Choose Payment Option</h2>
 
                     </div>
 
-                    <button type="button" class="rp-modal__close" data-close-payment-modal>&times;</button>
+                    <button type="button" class="rp-modal__close !flex !h-8 !w-8 !items-center !justify-center !rounded-lg !border-0 !bg-slate-100 !text-slate-600 hover:!bg-slate-200" data-close-payment-modal>&times;</button>
 
                 </div>
 
-                <div class="rp-modal__content rp-modal__content--stacked">
+                <div class="rp-modal__content rp-modal__content--stacked !gap-4">
 
-                    {{-- Summary Box --}}
-                    <div class="rp-pay-summary">
-
-                        <div class="rp-pay-summary__item">
-
-                            <span>Total Booking</span>
-
-                            <strong id="pmSummaryTotal">&#8369;0.00</strong>
-
-                        </div>
-
-                        <div class="rp-pay-summary__item rp-pay-summary__item--highlight">
-
-                            <span>50% Deposit Due Now</span>
-
-                            <strong id="pmSummaryDeposit">&#8369;0.00</strong>
-
-                        </div>
-
-                        <div class="rp-pay-summary__item">
-
-                            <span>Pay at Check-in</span>
-
-                            <strong id="pmSummaryBalance">&#8369;0.00</strong>
-
-                        </div>
-
+                    {{-- Summary List --}}
+                    <div class="overflow-hidden rounded-lg border border-slate-200 bg-white">
+                        <ul class="m-0 list-none divide-y divide-slate-100 p-0 text-xs">
+                            <li class="flex items-center justify-between gap-3 px-4 py-2.5">
+                                <span class="font-medium text-slate-500">Total Booking Amount</span>
+                                <strong class="font-semibold text-slate-800" id="pmSummaryTotal">&#8369;0.00</strong>
+                            </li>
+                            <li class="flex items-center justify-between gap-3 bg-emerald-50/70 px-4 py-3">
+                                <div>
+                                    <div class="font-bold text-emerald-900">50% Downpayment (Pay Now)</div>
+                                    <div class="text-[11px] text-emerald-700">Required now to confirm your reservation</div>
+                                </div>
+                                <strong class="text-base font-bold text-emerald-800" id="pmSummaryDeposit">&#8369;0.00</strong>
+                            </li>
+                            <li class="flex items-center justify-between gap-3 px-4 py-2.5">
+                                <span class="font-medium text-slate-500">Remaining 50% Balance (Pay at Check-in)</span>
+                                <strong class="font-semibold text-slate-800" id="pmSummaryBalance">&#8369;0.00</strong>
+                            </li>
+                        </ul>
                     </div>
 
                     {{-- STEP 2 VIEW: Method Selector --}}
                     <div id="pmStepSelect">
 
-                        <p class="rp-modal__hint">Select your preferred payment gateway method below:</p>
+                        <p class="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-600">Select Payment Method</p>
 
-                        <div class="rp-pay-tabs" role="tablist">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" role="tablist">
 
-                            <button type="button" class="rp-pay-tab is-active" data-pm-tab="gcash">
-
-                                <span class="rp-pay-tab__badge">GCash</span>
-
-                                <span>GCash E-Wallet</span>
-
+                            <button type="button" class="group is-active flex w-full items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-left transition-colors hover:bg-slate-50 [&.is-active]:border-[#143d29] [&.is-active]:bg-emerald-50/60" data-pm-tab="gcash">
+                                <div class="flex items-center gap-3">
+                                    <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white group-[.is-active]:border-[#143d29] group-[.is-active]:bg-[#143d29]">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+                                    </span>
+                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#007DFE] text-white shadow-xs" aria-hidden="true">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 32 32" fill="none">
+                                            <path d="M15.6 22.8c-3.8 0-6.8-3-6.8-6.8s3-6.8 6.8-6.8c2 0 3.8.8 5 2.2l-2 1.9c-.7-.8-1.8-1.3-3-1.3-2.3 0-4.1 1.8-4.1 4s1.8 4 4.1 4c1.9 0 3.3-1 3.7-2.6h-3.7v-2.4h6.6v1.4c0 3.8-2.6 6.4-6.6 6.4z" fill="#ffffff"/>
+                                            <path d="M22.2 8.2a6.2 6.2 0 0 1 2.5 2.5" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+                                            <path d="M23.8 5.8a9 9 0 0 1 3.6 3.6" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+                                        </svg>
+                                    </span>
+                                    <div>
+                                        <div class="text-sm font-semibold text-slate-800">GCash E-Wallet</div>
+                                        <div class="text-xs text-slate-500">Pay via GCash app or mobile number</div>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-medium text-slate-400 group-[.is-active]:text-emerald-700">E-Wallet</span>
                             </button>
 
-                            <button type="button" class="rp-pay-tab" data-pm-tab="paymaya">
-
-                                <span class="rp-pay-tab__badge rp-pay-tab__badge--maya">Maya</span>
-
-                                <span>PayMaya / Maya</span>
-
+                            <button type="button" class="group flex w-full items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-left transition-colors hover:bg-slate-50 [&.is-active]:border-[#143d29] [&.is-active]:bg-emerald-50/60" data-pm-tab="paymaya">
+                                <div class="flex items-center gap-3">
+                                    <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white group-[.is-active]:border-[#143d29] group-[.is-active]:bg-[#143d29]">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+                                    </span>
+                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0f172a] shadow-xs" aria-hidden="true">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-7" viewBox="0 0 40 24" fill="none">
+                                            <text x="20" y="15.5" text-anchor="middle" fill="#00D632" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="800" letter-spacing="-0.4">maya</text>
+                                        </svg>
+                                    </span>
+                                    <div>
+                                        <div class="text-sm font-semibold text-slate-800">PayMaya / Maya</div>
+                                        <div class="text-xs text-slate-500">Pay using Maya wallet or Maya QR</div>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-medium text-slate-400 group-[.is-active]:text-emerald-700">E-Wallet</span>
                             </button>
 
-                            <button type="button" class="rp-pay-tab" data-pm-tab="card">
-
-                                <span class="rp-pay-tab__badge rp-pay-tab__badge--card">Card</span>
-
-                                <span>Credit / Debit Card</span>
-
+                            <button type="button" class="group flex w-full items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-left transition-colors hover:bg-slate-50 [&.is-active]:border-[#143d29] [&.is-active]:bg-emerald-50/60" data-pm-tab="card">
+                                <div class="flex items-center gap-3">
+                                    <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white group-[.is-active]:border-[#143d29] group-[.is-active]:bg-[#143d29]">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+                                    </span>
+                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-white shadow-xs" aria-hidden="true">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <rect x="2" y="5" width="20" height="14" rx="2" />
+                                            <line x1="2" y1="10" x2="22" y2="10" />
+                                        </svg>
+                                    </span>
+                                    <div>
+                                        <div class="text-sm font-semibold text-slate-800">Credit / Debit Card</div>
+                                        <div class="text-xs text-slate-500">Visa, Mastercard, and local cards</div>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-medium text-slate-400 group-[.is-active]:text-emerald-700">Card</span>
                             </button>
 
-                            <button type="button" class="rp-pay-tab" data-pm-tab="qrph">
-
-                                <span class="rp-pay-tab__badge rp-pay-tab__badge--qr">QR</span>
-
-                                <span>QR Ph Scan</span>
-
+                            <button type="button" class="group flex w-full items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-left transition-colors hover:bg-slate-50 [&.is-active]:border-[#143d29] [&.is-active]:bg-emerald-50/60" data-pm-tab="qrph">
+                                <div class="flex items-center gap-3">
+                                    <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white group-[.is-active]:border-[#143d29] group-[.is-active]:bg-[#143d29]">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-white"></span>
+                                    </span>
+                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-600 text-white shadow-xs" aria-hidden="true">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <rect x="3" y="3" width="7" height="7" rx="1" />
+                                            <rect x="14" y="3" width="7" height="7" rx="1" />
+                                            <rect x="3" y="14" width="7" height="7" rx="1" />
+                                            <path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h3" />
+                                        </svg>
+                                    </span>
+                                    <div>
+                                        <div class="text-sm font-semibold text-slate-800">QR Ph Scan</div>
+                                        <div class="text-xs text-slate-500">Scan with any supported banking app</div>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-medium text-slate-400 group-[.is-active]:text-emerald-700">QR Code</span>
                             </button>
 
                         </div>
 
-                        <button type="button" class="rp-booking-form__button rp-booking-form__button--primary" id="pmProceedToStep3Btn" style="margin-top: 1.25rem;">
-                            Proceed to Payment &rarr;
-                        </button>
+                        <div class="mt-4 flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
+                            <button type="button" class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50" data-close-payment-modal>Cancel</button>
+                            <button type="button" class="rounded-lg bg-[#143d29] px-5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#0f2f1f]" id="pmProceedToStep3Btn">
+                                Proceed to Payment &rarr;
+                            </button>
+                        </div>
 
                     </div>
 

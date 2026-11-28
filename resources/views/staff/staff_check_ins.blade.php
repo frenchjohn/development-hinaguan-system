@@ -749,7 +749,7 @@
 						<section class="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-sm)] relative">
 
 							{{-- Section Header --}}
-							<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border)] pb-4 mb-4">
+							<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border)] pb-3 mb-2.5">
 								<div class="flex items-center gap-2.5">
 									<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
 										<i class="bi bi-person-check-fill text-sm"></i>
@@ -762,20 +762,10 @@
 										</p>
 									</div>
 								</div>
-								<div class="flex flex-wrap items-center gap-2">
-									<button type="button" id="scanQrBtn" onclick="if (typeof window.openScanQrModal === 'function') { window.openScanQrModal(); } else { const m = document.getElementById('scanQrModal'); if (m) { m.classList.remove('hidden'); m.classList.add('is-open'); m.setAttribute('aria-hidden', 'false'); m.style.display = 'flex'; } }" class="h-9 px-3.5 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border)] bg-gray-50 dark:bg-neutral-900/40 text-xs font-semibold text-[var(--ink)] hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400 active:scale-95 transition-all shadow-2xs" title="Scan reservation QR Code" aria-label="QR Code">
-										<i class="bi bi-qr-code-scan text-xs"></i>
-										<span>QR Code</span>
-									</button>
-									<button type="button" class="h-9 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-emerald-600 bg-emerald-600 px-3.5 text-xs font-semibold text-white shadow-2xs transition-all hover:bg-emerald-700 active:scale-95" data-open-add-guest-modal="true">
-										<i class="bi bi-person-plus-fill text-xs"></i>
-										<span>Walk-in Checkin</span>
-									</button>
-								</div>
 							</div>
 
-							{{-- Filter Bar: Search, Quick Filters & Reset --}}
-							<div class="resv-control-strip mb-4 flex flex-wrap items-center justify-between gap-2.5">
+							{{-- Filter Bar: Search & Quick Actions --}}
+							<div class="resv-control-strip mb-2.5 flex flex-wrap items-center justify-between gap-2.5">
 								<div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
 									{{-- Search Input --}}
 									<div class="relative flex-1 min-w-[200px] max-w-xs">
@@ -790,176 +780,71 @@
 
 									{{-- Hidden toggle element so scripts referencing it don't break --}}
 									<button type="button" id="resvFilterToggle" class="hidden" aria-hidden="true" tabindex="-1"></button>
-									<span id="resvActiveFilterCount" class="hidden"></span>
 									<i id="resvFilterChevron" class="hidden"></i>
 
-									{{-- Dedicated Sort Dropdown --}}
-									<div class="relative inline-block" id="resvSortDropdownContainer">
-										<button
-											type="button"
-											id="resvQuickSortPill"
-											class="h-9 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border)] bg-gray-50 dark:bg-neutral-900/40 px-3 text-xs text-[var(--ink)] hover:border-emerald-500 transition-all shadow-2xs select-none"
-											title="Sort reservations"
-											aria-haspopup="true"
-											aria-expanded="false"
-										>
-											<i class="bi bi-arrow-down-up text-emerald-600 dark:text-emerald-400 text-xs"></i>
-											<span class="text-[var(--ink-muted)] text-[11px]">Sort:</span>
-											<span id="resvCurrentSortLabel" class="font-bold text-xs text-[var(--ink)]">Nearest to Checkout</span>
-											<i class="bi bi-chevron-down text-[10px] text-[var(--ink-muted)] transition-transform duration-200" id="resvSortDropdownChevron"></i>
-										</button>
-
-										{{-- Sort Choices Dropdown Menu --}}
-										<div
-											id="resvSortDropdownMenu"
-											class="hidden absolute left-0 top-full mt-1.5 z-[100] w-64 sm:w-72 rounded-2xl border border-[var(--border)] bg-white dark:bg-neutral-900 p-1.5 shadow-2xl backdrop-blur-md animate-fade-in"
-											role="menu"
-											aria-orientation="vertical"
-										>
-											<div class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)] border-b border-[var(--border)] mb-1 flex items-center justify-between">
-												<span>Sort Reservations</span>
-												<i class="bi bi-arrow-down-up text-[10px] text-emerald-600 dark:text-emerald-400"></i>
-											</div>
-											<div class="space-y-0.5 max-h-[165px] overflow-y-auto pr-1" id="resvSortDropdownOptions">
-												<button type="button" class="resv-sort-option w-full flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium text-[var(--ink)] hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors text-left cursor-pointer" data-sort-val="nearest_checkout">
-													<span>Nearest to Checkout</span>
-													<i class="bi bi-check2 text-emerald-600 dark:text-emerald-400 font-bold hidden sort-check"></i>
-												</button>
-												<button type="button" class="resv-sort-option w-full flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium text-[var(--ink)] hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors text-left cursor-pointer" data-sort-val="latest_checkout">
-													<span>Latest Checkout</span>
-													<i class="bi bi-check2 text-emerald-600 dark:text-emerald-400 font-bold hidden sort-check"></i>
-												</button>
-												<button type="button" class="resv-sort-option w-full flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium text-[var(--ink)] hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors text-left cursor-pointer" data-sort-val="checkin_newest">
-													<span>Check-in: Newest First</span>
-													<i class="bi bi-check2 text-emerald-600 dark:text-emerald-400 font-bold hidden sort-check"></i>
-												</button>
-												<button type="button" class="resv-sort-option w-full flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium text-[var(--ink)] hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors text-left cursor-pointer" data-sort-val="checkin_oldest">
-													<span>Check-in: Oldest First</span>
-													<i class="bi bi-check2 text-emerald-600 dark:text-emerald-400 font-bold hidden sort-check"></i>
-												</button>
-												<button type="button" class="resv-sort-option w-full flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium text-[var(--ink)] hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors text-left cursor-pointer" data-sort-val="id_desc">
-													<span>Reservation # (High to Low)</span>
-													<i class="bi bi-check2 text-emerald-600 dark:text-emerald-400 font-bold hidden sort-check"></i>
-												</button>
-												<button type="button" class="resv-sort-option w-full flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium text-[var(--ink)] hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors text-left cursor-pointer" data-sort-val="id_asc">
-													<span>Reservation # (Low to High)</span>
-													<i class="bi bi-check2 text-emerald-600 dark:text-emerald-400 font-bold hidden sort-check"></i>
-												</button>
-												<button type="button" class="resv-sort-option w-full flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium text-[var(--ink)] hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors text-left cursor-pointer" data-sort-val="guest_name">
-													<span>Main Guest (A - Z)</span>
-													<i class="bi bi-check2 text-emerald-600 dark:text-emerald-400 font-bold hidden sort-check"></i>
-												</button>
-												<button type="button" class="resv-sort-option w-full flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium text-[var(--ink)] hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors text-left cursor-pointer" data-sort-val="guest_count">
-													<span>Guest Count (High to Low)</span>
-													<i class="bi bi-check2 text-emerald-600 dark:text-emerald-400 font-bold hidden sort-check"></i>
-												</button>
-											</div>
-										</div>
-									</div>
-
-									{{-- Quick Amenity Filter: All, With Amenities, Visit Only --}}
-									<div class="h-9 inline-flex items-center gap-1 rounded-xl border border-[var(--border)] bg-gray-50 dark:bg-neutral-900/40 p-1 text-xs" id="resvAmenityFilterGroup" title="Filter by amenity inclusion">
-										<span class="text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)] px-1.5 hidden lg:inline"><i class="bi bi-houses me-1 text-emerald-600 dark:text-emerald-400"></i>Stay:</span>
-										<button type="button" class="resv-amenity-filter active rounded-lg px-2.5 py-1 text-xs font-bold text-[var(--ink)] transition-all cursor-pointer bg-white dark:bg-neutral-800 shadow-2xs" data-amenity-filter="all">All</button>
-										<button type="button" class="resv-amenity-filter rounded-lg px-2.5 py-1 text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] transition-all cursor-pointer" data-amenity-filter="with_amenities">With Amenities</button>
-										<button type="button" class="resv-amenity-filter rounded-lg px-2.5 py-1 text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] transition-all cursor-pointer" data-amenity-filter="visit_only">Visit Only</button>
-									</div>
-
-									{{-- Quick Status Filter Chips --}}
-									<div class="h-9 hidden sm:inline-flex items-center gap-1 rounded-xl border border-[var(--border)] bg-gray-50 dark:bg-neutral-900/40 p-1 text-xs">
-										<button type="button" class="resv-quick-filter active rounded-lg px-2.5 py-1 text-xs font-bold text-[var(--ink)] transition-all cursor-pointer bg-white dark:bg-neutral-800 shadow-2xs" data-status-filter="all">All</button>
-										<button type="button" class="resv-quick-filter rounded-lg px-2.5 py-1 text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] transition-all cursor-pointer" data-status-filter="due">Due Checkout</button>
-										<button type="button" class="resv-quick-filter rounded-lg px-2.5 py-1 text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] transition-all cursor-pointer" data-status-filter="near">&le; 2h Left</button>
-									</div>
+									<button type="button" class="hidden h-9 items-center justify-center gap-1.5 px-3.5 rounded-xl border border-[var(--border)] bg-white dark:bg-neutral-900 text-xs font-semibold text-[var(--ink-muted)] hover:border-rose-400 hover:text-rose-600 dark:hover:text-rose-400 transition-all cursor-pointer" id="resvFiltersClear">
+										<i class="bi bi-x-circle text-xs"></i>
+										<span>Clear</span>
+									</button>
 								</div>
-
-								<button type="button" id="resvFiltersClear" class="h-9 flex items-center justify-center gap-1.5 px-3.5 rounded-xl border border-[var(--border)] bg-gray-50 dark:bg-neutral-900/40 text-xs font-semibold text-[var(--ink-muted)] hover:border-rose-400 hover:text-rose-600 transition-all cursor-pointer shadow-2xs" title="Reset all filters and sorting">
-									<i class="bi bi-x-circle text-xs"></i>
-									<span>Reset Filters</span>
-								</button>
+								<div class="flex flex-wrap items-center gap-2">
+									<button type="button" id="scanQrBtn" onclick="if (typeof window.openScanQrModal === 'function') { window.openScanQrModal(); } else { const m = document.getElementById('scanQrModal'); if (m) { m.classList.remove('hidden'); m.classList.add('is-open'); m.setAttribute('aria-hidden', 'false'); m.style.display = 'flex'; } }" class="h-9 px-3.5 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border)] bg-gray-50 dark:bg-neutral-900/40 text-xs font-semibold text-[var(--ink)] hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400 active:scale-95 transition-all shadow-2xs" title="Scan reservation QR Code" aria-label="QR Code">
+										<i class="bi bi-qr-code-scan text-xs"></i>
+										<span>QR Code</span>
+									</button>
+									<button type="button" class="h-9 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-emerald-600 bg-emerald-600 px-3.5 text-xs font-semibold text-white shadow-2xs transition-all hover:bg-emerald-700 active:scale-95" data-open-add-guest-modal="true">
+										<i class="bi bi-person-plus-fill text-xs"></i>
+										<span>Walk-in Checkin</span>
+									</button>
+								</div>
 							</div>
 
-							{{-- Filter Panel (Permanently Open) --}}
-							<div class="guest-toolbar resv-filter-panel mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 items-stretch gap-3 rounded-xl border border-[var(--border)] bg-gray-50/70 dark:bg-neutral-900/40 p-4 shadow-2xs" id="resvFilterPanel">
-								{{-- 1. Sort Order --}}
-								<div class="rounded-xl border border-[var(--border)] bg-white dark:bg-neutral-900 p-3 shadow-2xs flex flex-col justify-between gap-1.5 focus-within:border-emerald-500 transition-colors">
-									<label for="resvSortSelect" class="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
-										<i class="bi bi-sort-down text-emerald-600 dark:text-emerald-400"></i>
-										<span>Sort Order</span>
-									</label>
-									<select id="resvSortSelect" class="w-full appearance-none rounded-lg border border-[var(--border)] bg-gray-50 dark:bg-neutral-800 px-3 py-1.5 text-xs font-semibold text-[var(--ink)] outline-none focus:border-emerald-500 cursor-pointer transition-colors">
-										<option value="nearest_checkout" selected>Nearest to Checkout (Default)</option>
+							{{-- Filter Panel (Matches Staff Reservations 5-column layout) --}}
+							<div class="guest-toolbar resv-filter-panel mb-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 items-end gap-2.5 rounded-xl border border-[var(--border)] bg-gray-50/70 dark:bg-neutral-900/40 p-3.5 shadow-2xs" id="resvFilterPanel">
+								<label class="grid gap-1.5 text-xs font-semibold text-[var(--ink)] min-w-0">
+									<span>Sort by</span>
+									<select id="resvSortSelect" class="h-9 w-full appearance-none rounded-xl border border-[var(--border)] bg-white dark:bg-neutral-900 px-3 text-xs text-[var(--ink)] outline-none focus:border-emerald-500 cursor-pointer transition-colors">
+										<option value="nearest_checkout" selected>Nearest to Checkout</option>
 										<option value="latest_checkout">Latest Checkout</option>
 										<option value="checkin_newest">Check-in: Newest First</option>
 										<option value="checkin_oldest">Check-in: Oldest First</option>
-										<option value="id_desc">Reservation # (High to Low)</option>
-										<option value="id_asc">Reservation # (Low to High)</option>
-										<option value="guest_name">Main Guest (A - Z)</option>
-										<option value="guest_count">Guest Count (High to Low)</option>
+										<option value="id_desc">Reservation # (High-Low)</option>
+										<option value="id_asc">Reservation # (Low-High)</option>
+										<option value="guest_name">Main Guest (A-Z)</option>
+										<option value="guest_count">Guest Count (High-Low)</option>
 									</select>
-									<span class="text-[10px] text-[var(--ink-muted)]">Active sort criterion for reservations</span>
-								</div>
-
-								{{-- 2. Reservation Type --}}
-								<div class="rounded-xl border border-[var(--border)] bg-white dark:bg-neutral-900 p-3 shadow-2xs flex flex-col justify-between gap-1.5 focus-within:border-emerald-500 transition-colors">
-									<label for="resvTypeFilter" class="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
-										<i class="bi bi-tag text-emerald-600 dark:text-emerald-400"></i>
-										<span>Reservation Type</span>
-									</label>
-									<select id="resvTypeFilter" class="w-full appearance-none rounded-lg border border-[var(--border)] bg-gray-50 dark:bg-neutral-800 px-3 py-1.5 text-xs font-medium text-[var(--ink)] outline-none focus:border-emerald-500 cursor-pointer transition-colors">
-										<option value="all">All Types (Walk-in &amp; Online)</option>
+								</label>
+								<label class="grid gap-1.5 text-xs font-semibold text-[var(--ink)] min-w-0">
+									<span>Type</span>
+									<select id="resvTypeFilter" class="h-9 w-full appearance-none rounded-xl border border-[var(--border)] bg-white dark:bg-neutral-900 px-3 text-xs text-[var(--ink)] outline-none focus:border-emerald-500 cursor-pointer transition-colors">
+										<option value="all">All Types</option>
 										<option value="walk_in">Walk-in only</option>
 										<option value="online">Online only</option>
 									</select>
-									<span class="text-[10px] text-[var(--ink-muted)]">Filter by booking channel</span>
-								</div>
-
-								{{-- 3. Amenities & Visit --}}
-								<div class="rounded-xl border border-[var(--border)] bg-white dark:bg-neutral-900 p-3 shadow-2xs flex flex-col justify-between gap-1.5 focus-within:border-emerald-500 transition-colors">
-									<label for="resvAmenityFilter" class="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
-										<i class="bi bi-houses text-emerald-600 dark:text-emerald-400"></i>
-										<span>Amenities &amp; Visit</span>
-									</label>
-									<select id="resvAmenityFilter" class="w-full appearance-none rounded-lg border border-[var(--border)] bg-gray-50 dark:bg-neutral-800 px-3 py-1.5 text-xs font-medium text-[var(--ink)] outline-none focus:border-emerald-500 cursor-pointer transition-colors">
-										<option value="all" selected>All (With Amenities &amp; Visit)</option>
-										<option value="with_amenities">With Amenities only</option>
-										<option value="visit_only">Visit Only (No Amenities)</option>
+								</label>
+								<label class="grid gap-1.5 text-xs font-semibold text-[var(--ink)] min-w-0">
+									<span>Amenities</span>
+									<select id="resvAmenityFilter" class="h-9 w-full appearance-none rounded-xl border border-[var(--border)] bg-white dark:bg-neutral-900 px-3 text-xs text-[var(--ink)] outline-none focus:border-emerald-500 cursor-pointer transition-colors">
+										<option value="all" selected>All Stays</option>
+										<option value="with_amenities">With Amenities</option>
+										<option value="visit_only">Visit Only</option>
 									</select>
-									<span class="text-[10px] text-[var(--ink-muted)]">Filter by booked amenities</span>
-								</div>
-
-								{{-- 4. Checkout Status --}}
-								<div class="rounded-xl border border-[var(--border)] bg-white dark:bg-neutral-900 p-3 shadow-2xs flex flex-col justify-between gap-1.5 focus-within:border-emerald-500 transition-colors">
-									<label for="resvStatusFilter" class="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
-										<i class="bi bi-clock-history text-emerald-600 dark:text-emerald-400"></i>
-										<span>Checkout Status</span>
-									</label>
-									<select id="resvStatusFilter" class="w-full appearance-none rounded-lg border border-[var(--border)] bg-gray-50 dark:bg-neutral-800 px-3 py-1.5 text-xs font-medium text-[var(--ink)] outline-none focus:border-emerald-500 cursor-pointer transition-colors">
+								</label>
+								<label class="grid gap-1.5 text-xs font-semibold text-[var(--ink)] min-w-0">
+									<span>Checkout status</span>
+									<select id="resvStatusFilter" class="h-9 w-full appearance-none rounded-xl border border-[var(--border)] bg-white dark:bg-neutral-900 px-3 text-xs text-[var(--ink)] outline-none focus:border-emerald-500 cursor-pointer transition-colors">
 										<option value="all">All Statuses</option>
-										<option value="due">Time to checkout (Due / Overdue)</option>
-										<option value="near">Near checkout (&le; 2 hours left)</option>
-										<option value="normal">Active / Regular stay</option>
+										<option value="due">Due / Overdue</option>
+										<option value="near">&le; 2h Left</option>
+										<option value="normal">Active / Regular</option>
 									</select>
-									<span class="text-[10px] text-[var(--ink-muted)]">Filter by remaining duration</span>
-								</div>
-
-								{{-- 5. Check-in Date Range & Reset --}}
-								<div class="rounded-xl border border-[var(--border)] bg-white dark:bg-neutral-900 p-3 shadow-2xs flex flex-col justify-between gap-1.5 focus-within:border-emerald-500 transition-colors">
-									<div class="flex items-center justify-between">
-										<span class="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
-											<i class="bi bi-calendar-range text-emerald-600 dark:text-emerald-400"></i>
-											<span>Check-in Date</span>
-										</span>
-										<button type="button" id="resvPanelResetBtn" class="cursor-pointer text-[10px] font-bold text-rose-600 hover:underline">Reset</button>
-									</div>
-									<div class="grid grid-cols-2 gap-1.5">
-										<input type="date" id="resvDateFrom" class="w-full rounded-lg border border-[var(--border)] bg-gray-50 dark:bg-neutral-800 px-2 py-1 text-[11px] font-medium text-[var(--ink)] outline-none focus:border-emerald-500 transition-colors" title="From Date">
-										<input type="date" id="resvDateTo" class="w-full rounded-lg border border-[var(--border)] bg-gray-50 dark:bg-neutral-800 px-2 py-1 text-[11px] font-medium text-[var(--ink)] outline-none focus:border-emerald-500 transition-colors" title="To Date">
-									</div>
-									<div class="flex justify-between text-[10px] text-[var(--ink-muted)]">
-										<span>From</span>
-										<span>To</span>
-									</div>
+								</label>
+								<div class="grid gap-1.5 text-xs font-semibold text-[var(--ink)] min-w-0">
+									<span>Check-in date</span>
+									<button type="button" id="resvDateRangeBtn" class="h-9 w-full flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-white dark:bg-neutral-900 px-3 text-xs font-normal text-[var(--ink)] hover:border-emerald-500 transition-colors cursor-pointer">
+										<span id="resvDateRangeLabel" class="truncate">Any date</span>
+										<i class="bi bi-calendar3 text-xs text-[var(--ink-muted)] shrink-0"></i>
+									</button>
 								</div>
 							</div>
 
@@ -1217,19 +1102,17 @@
 	</script>
 
 	<div class="guest-modal guest-modal--add" id="addGuestModal" aria-hidden="true">
-		<div class="guest-modal__backdrop absolute inset-0 bg-black/50 dark:bg-black/75" data-close-add-modal="true"></div>
-		<div class="guest-modal__content walkin-fixed-modal relative z-[1] w-full max-w-[1060px] h-[720px] max-h-[92vh] flex flex-col overflow-hidden rounded-2xl bg-glass p-5 sm:p-6 shadow-glass dark:bg-[rgba(30,30,30,0.95)]" role="dialog" aria-modal="true" aria-labelledby="addGuestModalTitle">
+		<div class="guest-modal__backdrop absolute inset-0 bg-black/55 dark:bg-black/75" data-close-add-modal="true"></div>
+		<div class="guest-modal__content walkin-fixed-modal relative z-[1] w-full max-w-[1040px] h-[700px] max-h-[92vh] flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-[#1a1d1b]" role="dialog" aria-modal="true" aria-labelledby="addGuestModalTitle">
 			
 			<!-- Modal Header at Top -->
-			<div class="guest-modal__header mb-2.5 shrink-0 flex items-center justify-between gap-3 border-b border-[rgba(13,44,29,0.1)] pb-2.5 dark:border-white/10">
-				<div class="flex items-center gap-2.5">
-					<h3 id="addGuestModalTitle" class="guest-modal__title m-0 font-display text-xl text-hp-text">Add Walk-In Reservation</h3>
-					<span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-						Walk-In Check-In
-					</span>
+			<div class="guest-modal__header mb-3 shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 pb-3 dark:border-white/10">
+				<div>
+					<h3 id="addGuestModalTitle" class="m-0 text-base font-bold text-slate-900 dark:text-white">Add Walk-In Reservation</h3>
+					<p class="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">Configure stay schedule, select amenities, and register walk-in guests.</p>
 				</div>
-				<button type="button" class="guest-modal__close group cursor-pointer w-8 h-8 rounded-full border border-gray-300/80 bg-white/80 hover:bg-red-50 hover:border-red-300 text-gray-500 hover:text-red-600 dark:border-white/15 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:border-red-800/60 dark:hover:text-red-400 flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105 active:scale-95" data-close-add-modal="true" aria-label="Close add guest form">
-					<i class="bi bi-x-lg text-xs font-bold transition-transform duration-200 group-hover:rotate-90"></i>
+				<button type="button" class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200" data-close-add-modal="true" aria-label="Close add guest form">
+					<i class="bi bi-x-lg text-xs"></i>
 				</button>
 			</div>
 
@@ -1249,7 +1132,7 @@
 				<input type="hidden" name="total_amount" id="totalAmountInput" value="0">
 
 				@if ($errors->any())
-					<div class="mb-2 shrink-0 rounded-xl border border-red-300 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
+					<div class="mb-2.5 shrink-0 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
 						<ul class="m-0 list-disc pl-5">
 							@foreach ($errors->all() as $error)
 								<li>{{ $error }}</li>
@@ -1258,117 +1141,111 @@
 					</div>
 				@endif
 				@if (session('success'))
-					<div class="mb-2 shrink-0 rounded-xl border border-hp-green/30 bg-hp-green/10 px-4 py-2 text-xs font-semibold text-hp-green-dark dark:border-hp-green/20 dark:text-[#4ade80]">
+					<div class="mb-2.5 shrink-0 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:border-emerald-800/30 dark:bg-emerald-950/30 dark:text-emerald-300">
 						{{ session('success') }}
 					</div>
 				@endif
 
-				<!-- Master Compact Top Bar with Hover-to-Expand Popovers -->
-				<div class="walkin-compact-topbar mb-3 shrink-0 flex flex-wrap items-center justify-between gap-2 p-1.5 px-3 rounded-xl border border-glass-border bg-hp-cream/70 dark:bg-white/5 relative z-20">
+				<!-- Master Top Bar -->
+				<div class="walkin-compact-topbar mb-3 shrink-0 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-white/10 dark:bg-white/[0.03] relative z-20">
 					<div class="flex items-center gap-2 flex-wrap min-w-0">
-						<!-- 1. Stay Schedule & Duration Pill -->
+						<!-- 1. Stay Schedule & Duration -->
 						<div class="walkin-top-popover-group" tabindex="0">
-							<button type="button" class="walkin-pill-btn flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-glass-border bg-white/80 dark:bg-white/5 text-xs font-semibold text-hp-text transition-all cursor-pointer hover:border-hp-green hover:bg-white dark:hover:bg-white/10" id="walkInOpenCalendarBtn">
-								<div class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-hp-green/15 text-hp-green">
-									<i class="bi bi-clock-history text-xs"></i>
-								</div>
-								<span id="walkInStayCompactText" class="font-bold text-hp-text dark:text-[#f3f4f6]">Sep 6 ({{ ($currentPeriod ?? '') === 'nighttime' ? 'Nighttime' : 'Daytime' }})</span>
-								<span class="rounded bg-hp-green/10 px-1.5 py-0.5 text-[0.65rem] font-bold text-hp-green">Change</span>
+							<button type="button" class="walkin-pill-btn flex h-8 items-center gap-2 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors cursor-pointer hover:border-slate-400 dark:border-white/15 dark:bg-neutral-900 dark:text-slate-200" id="walkInOpenCalendarBtn">
+								<i class="bi bi-calendar3 text-xs text-emerald-700 dark:text-emerald-400"></i>
+								<span id="walkInStayCompactText" class="font-semibold text-slate-800 dark:text-slate-100">Today ({{ ($currentPeriod ?? '') === 'nighttime' ? 'Nighttime' : 'Daytime' }})</span>
+								<span class="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">Change</span>
 							</button>
-							<div class="walkin-top-popover p-3 rounded-xl border border-glass-border bg-white/95 dark:bg-[#1f1f1f] shadow-xl min-w-[260px]">
+							<div class="walkin-top-popover p-3 rounded-lg border border-slate-200 bg-white dark:border-white/10 dark:bg-[#1f1f1f] shadow-xl min-w-[260px]">
 								<div class="mb-1 flex items-center justify-between">
-									<span class="text-[0.68rem] font-bold uppercase tracking-wider text-hp-text-muted">Stay Schedule & Duration</span>
-									<span class="rounded bg-hp-green/10 px-1.5 py-0.5 text-[0.62rem] font-bold text-hp-green">Starts Today</span>
+									<span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Stay Schedule & Duration</span>
+									<span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-white/10 dark:text-slate-300">Starts Today</span>
 								</div>
-								<div class="text-xs font-bold text-hp-text dark:text-[#f3f4f6]" id="walkInScheduleSummaryText">Today ({{ ($currentPeriod ?? '') === 'nighttime' ? 'Nighttime' : 'Daytime' }}) — 1 Day</div>
-								<div class="text-[0.68rem] text-hp-text-muted mb-2" id="walkInScheduleDatesText">{{ now()->format('M d, Y') }} ({{ ($currentPeriod ?? '') === 'nighttime' ? 'Nighttime' : 'Daytime' }})</div>
-								<button type="button" class="w-full py-1.5 px-3 rounded-lg bg-hp-green hover:bg-hp-green-dark text-white text-xs font-bold transition-colors cursor-pointer" onclick="document.getElementById('walkInOpenCalendarBtn')?.click()">
+								<div class="text-xs font-bold text-slate-900 dark:text-white" id="walkInScheduleSummaryText">Today ({{ ($currentPeriod ?? '') === 'nighttime' ? 'Nighttime' : 'Daytime' }}) — 1 Day</div>
+								<div class="text-[11px] text-slate-500 mb-2" id="walkInScheduleDatesText">{{ now()->format('M d, Y') }} ({{ ($currentPeriod ?? '') === 'nighttime' ? 'Nighttime' : 'Daytime' }})</div>
+								<button type="button" class="w-full h-8 px-3 rounded-lg bg-[#155e3c] hover:bg-[#114b30] text-white text-xs font-semibold transition-colors cursor-pointer" onclick="document.getElementById('walkInOpenCalendarBtn')?.click()">
 									Change Check-Out Date / Session
 								</button>
 							</div>
 						</div>
 
-						<!-- 2. Entrance Fee Policy Pill -->
+						<!-- 2. Entrance Fee Policy -->
 						<div class="walkin-top-popover-group" tabindex="0">
-							<div class="walkin-pill-btn flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-glass-border bg-white/80 dark:bg-white/5 text-xs font-semibold text-hp-text transition-all cursor-pointer hover:border-amber-500 hover:bg-white dark:hover:bg-white/10">
-								<div class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-amber-500/15 text-amber-600">
-									<i class="bi bi-ticket-perforated-fill text-xs"></i>
-								</div>
-								<span id="walkInEntranceCompactText" class="font-bold text-hp-text dark:text-[#f3f4f6]">Entrance: Standard Rate</span>
-								<i class="bi bi-chevron-down text-[0.65rem] text-hp-text-muted transition-transform"></i>
+							<div class="walkin-pill-btn flex h-8 items-center gap-2 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors cursor-pointer hover:border-slate-400 dark:border-white/15 dark:bg-neutral-900 dark:text-slate-200">
+								<i class="bi bi-ticket-perforated-fill text-xs text-amber-600 dark:text-amber-400"></i>
+								<span id="walkInEntranceCompactText" class="font-semibold text-slate-800 dark:text-slate-100">Entrance: Standard Rate</span>
+								<i class="bi bi-chevron-down text-[10px] text-slate-400 transition-transform"></i>
 							</div>
-							<div class="walkin-top-popover p-3 rounded-xl border border-glass-border bg-white/95 dark:bg-[#1f1f1f] shadow-xl min-w-[280px]">
-								<label class="mb-1.5 block text-[0.68rem] font-bold uppercase tracking-wider text-hp-text-muted" for="walkInEntranceOption">
+							<div class="walkin-top-popover p-3 rounded-lg border border-slate-200 bg-white dark:border-white/10 dark:bg-[#1f1f1f] shadow-xl min-w-[280px]">
+								<label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-400" for="walkInEntranceOption">
 									Entrance Fee Policy
 								</label>
-								<select name="entrance_option" id="walkInEntranceOption" class="w-full rounded-lg border border-glass-border bg-glass px-2.5 py-1.5 text-xs font-semibold text-hp-text transition-colors duration-200 focus:border-hp-green focus:outline-none dark:bg-white/5 dark:text-[#f3f4f6]">
+								<select name="entrance_option" id="walkInEntranceOption" class="h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
 									<option value="all_paid" selected>All Pay Entrance Fee (Standard Rate)</option>
 									<option value="specific">Specific Pay (Pick Free Guests)</option>
 									<option value="all_free">All Free Entrance (Promo • ₱0.00)</option>
 								</select>
-								<p class="mt-1.5 m-0 text-[0.68rem] text-hp-text-muted" id="walkInEntranceOptionHelp">All guests pay standard entrance based on age.</p>
+								<p class="mt-1.5 m-0 text-[11px] text-slate-500" id="walkInEntranceOptionHelp">All guests pay standard entrance based on age.</p>
 							</div>
 						</div>
 
-						<!-- 3. Pool Access Policy Pill -->
+						<!-- 3. Pool Access Policy -->
 						<div class="walkin-top-popover-group" tabindex="0">
-							<div class="walkin-pill-btn flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-glass-border bg-white/80 dark:bg-white/5 text-xs font-semibold text-hp-text transition-all cursor-pointer hover:border-sky-500 hover:bg-white dark:hover:bg-white/10">
-								<div class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-sky-500/15 text-sky-600">
-									<i class="bi bi-water text-xs"></i>
-								</div>
-								<span id="walkInPoolCompactText" class="font-bold text-hp-text dark:text-[#f3f4f6]">Pool: None</span>
-								<i class="bi bi-chevron-down text-[0.65rem] text-hp-text-muted transition-transform"></i>
+							<div class="walkin-pill-btn flex h-8 items-center gap-2 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors cursor-pointer hover:border-slate-400 dark:border-white/15 dark:bg-neutral-900 dark:text-slate-200">
+								<i class="bi bi-water text-xs text-sky-600 dark:text-sky-400"></i>
+								<span id="walkInPoolCompactText" class="font-semibold text-slate-800 dark:text-slate-100">Pool: None</span>
+								<i class="bi bi-chevron-down text-[10px] text-slate-400 transition-transform"></i>
 							</div>
-							<div class="walkin-top-popover p-3 rounded-xl border border-glass-border bg-white/95 dark:bg-[#1f1f1f] shadow-xl min-w-[280px]">
-								<label class="mb-1.5 block text-[0.68rem] font-bold uppercase tracking-wider text-hp-text-muted" for="walkInPoolOption">
+							<div class="walkin-top-popover p-3 rounded-lg border border-slate-200 bg-white dark:border-white/10 dark:bg-[#1f1f1f] shadow-xl min-w-[280px]">
+								<label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-400" for="walkInPoolOption">
 									Pool Access Policy
 								</label>
-								<select name="pool_option" id="walkInPoolOption" class="w-full rounded-lg border border-glass-border bg-glass px-2.5 py-1.5 text-xs font-semibold text-hp-text transition-colors duration-200 focus:border-hp-green focus:outline-none dark:bg-white/5 dark:text-[#f3f4f6]">
+								<select name="pool_option" id="walkInPoolOption" class="h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
 									<option value="no_pool" selected>No Pool Access (Default • ₱0.00)</option>
 									<option value="specific">Specific Pool Access (Select Guests)</option>
 									<option value="all_paid">All Pool Access (Standard Rate)</option>
 									<option value="all_free">All Pool Access Free (Promo • ₱0.00)</option>
 								</select>
 								<input type="hidden" name="include_pool" id="include_pool_legacy" value="0">
-								<p class="mt-1.5 m-0 text-[0.68rem] text-hp-text-muted" id="walkInPoolOptionHelp">No pool fee will be charged for any guest.</p>
+								<p class="mt-1.5 m-0 text-[11px] text-slate-500" id="walkInPoolOptionHelp">No pool fee will be charged for any guest.</p>
 							</div>
 						</div>
 					</div>
 				</div>
 
-				<!-- Walk-In Modal Body: Horizontal Two-Column Layout (Fixed Embedded Sidemenu on Left, Scrollable Content on Right) -->
+				<!-- Walk-In Modal Body: Two-Column Layout -->
 				<div class="walkin-modal-body flex-1 min-h-0 flex flex-row gap-5 items-stretch overflow-hidden">
-					<!-- Embedded Left Sidemenu (Fixed, no nested container box) -->
-					<aside class="walkin-modal-sidebar shrink-0 w-52 lg:w-56 h-full overflow-hidden flex flex-col justify-between pr-4 border-r border-[rgba(13,44,29,0.1)] dark:border-white/10 pb-1">
-						<div class="flex flex-col gap-1.5">
+					<!-- Left Navigation Sidebar -->
+					<aside class="walkin-modal-sidebar shrink-0 w-48 lg:w-52 h-full overflow-hidden flex flex-col justify-between pr-4 border-r border-slate-200 dark:border-white/10 pb-1">
+						<div class="flex flex-col gap-1">
 							<!-- 1. Amenities -->
 							<button type="button" class="walkin-tab-btn is-active" data-walkin-target="amenitiesTab">
 								<div class="flex items-center gap-2.5 min-w-0">
 									<div class="walkin-tab-icon">
-										<i class="bi bi-house-door-fill"></i>
+										<i class="bi bi-house-door"></i>
 									</div>
 									<div class="min-w-0 text-left">
 										<div class="walkin-tab-title truncate">Amenities</div>
-										<div class="walkin-tab-sub truncate">Cottages & rooms</div>
+										<div class="walkin-tab-sub truncate">Cottages &amp; rooms</div>
 									</div>
 								</div>
-								<span id="walkInSidebarAmenitiesBadge" class="walkin-tab-badge inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full text-xs font-bold shrink-0">0</span>
+								<span id="walkInSidebarAmenitiesBadge" class="walkin-tab-badge inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded text-[11px] font-bold shrink-0">0</span>
 							</button>
 
-							<!-- 2. Guests (Merged Main Guest & Companions) -->
+							<!-- 2. Guests -->
 							<button type="button" class="walkin-tab-btn" data-walkin-target="guestsTab">
 								<div class="flex items-center gap-2.5 min-w-0">
 									<div class="walkin-tab-icon">
-										<i class="bi bi-people-fill"></i>
+										<i class="bi bi-people"></i>
 									</div>
 									<div class="min-w-0 text-left">
 										<div class="walkin-tab-title truncate">Guests</div>
-										<div class="walkin-tab-sub truncate">Main guest & companions</div>
+										<div class="walkin-tab-sub truncate">Main &amp; companions</div>
 									</div>
 								</div>
 								<div class="flex items-center gap-1 shrink-0">
-									<span id="walkInMainGuestStatus" class="walkin-status-indicator inline-flex items-center justify-center w-5 h-5 rounded-full border border-gray-300 dark:border-white/20 bg-gray-100 dark:bg-white/10 text-gray-400 dark:text-gray-400 text-xs font-semibold shrink-0" title="Main guest required"><i class="bi bi-person text-[0.7rem]"></i></span>
-									<span id="walkInSidebarCompanionsBadge" class="walkin-tab-badge inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full text-xs font-bold shrink-0">0</span>
+									<span id="walkInMainGuestStatus" class="walkin-status-indicator inline-flex items-center justify-center w-5 h-5 rounded border border-slate-300 dark:border-white/20 bg-slate-100 dark:bg-white/10 text-slate-400 text-[11px] font-semibold shrink-0" title="Main guest required"><i class="bi bi-person text-[11px]"></i></span>
+									<span id="walkInSidebarCompanionsBadge" class="walkin-tab-badge inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded text-[11px] font-bold shrink-0">0</span>
 								</div>
 							</button>
 
@@ -1379,48 +1256,46 @@
 										<i class="bi bi-receipt"></i>
 									</div>
 									<div class="min-w-0 text-left">
-										<div class="walkin-tab-title truncate">Fees & Summary</div>
-										<div class="walkin-tab-sub truncate">Totals & checkout</div>
+										<div class="walkin-tab-title truncate">Fees &amp; Summary</div>
+										<div class="walkin-tab-sub truncate">Totals &amp; checkout</div>
 									</div>
 								</div>
-								<span id="walkInSidebarFeesBadge" class="walkin-tab-fees-badge inline-flex items-center px-1.5 py-0.5 rounded-md text-xs font-bold shrink-0">₱0.00</span>
+								<span id="walkInSidebarFeesBadge" class="walkin-tab-fees-badge inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold shrink-0">₱0.00</span>
 							</button>
 						</div>
 
-						<!-- Sidebar Bottom: Total directly above Check In Walk-In button -->
-						<div class="pt-3 border-t border-[rgba(13,44,29,0.1)] dark:border-white/10 flex flex-col gap-2">
-							<div class="flex items-center justify-between px-1">
-								<span class="text-[0.7rem] font-bold uppercase tracking-wider text-hp-text-muted">Total:</span>
-								<strong class="text-base font-black text-hp-green dark:text-emerald-400 tracking-tight" id="walkInSidebarGrandTotalText">₱0.00</strong>
+						<!-- Sidebar Bottom: Total + Submit -->
+						<div class="pt-3 border-t border-slate-200 dark:border-white/10 flex flex-col gap-2">
+							<div class="flex items-center justify-between px-0.5">
+								<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total</span>
+								<strong class="text-base font-bold text-slate-900 dark:text-white tracking-tight" id="walkInSidebarGrandTotalText">₱0.00</strong>
 							</div>
-							<button type="submit" class="w-full cursor-pointer rounded-xl border-0 bg-hp-green py-2.5 px-3 text-xs font-bold text-white transition-all duration-200 hover:bg-hp-green-dark shadow-md hover:shadow-lg active:scale-[0.98] flex items-center justify-center gap-1.5" id="sidebarCheckInBtn">
+							<button type="submit" class="w-full h-9 cursor-pointer rounded-lg border-0 bg-[#155e3c] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#114b30] flex items-center justify-center gap-1.5" id="sidebarCheckInBtn">
 								<i class="bi bi-check2-circle text-sm"></i>
 								<span>Check In Walk-In</span>
 							</button>
 						</div>
 					</aside>
 
-					<!-- Scrollable Right Content Pane (Each section fits the exact same modal size) -->
+					<!-- Right Content Pane -->
 					<div class="walkin-modal-content-area flex-1 min-w-0 h-full overflow-y-auto pr-1 flex flex-col justify-between">
 						<!-- Pane 1: Amenities -->
 						<div class="walkin-tab-pane flex-1 flex flex-col justify-between" id="amenitiesTab">
 							<div class="flex-1" id="amenitySection">
 								<div class="guest-form__section-header mb-3 flex flex-wrap items-center justify-between gap-2">
 									<div>
-										<h4 class="guest-form__section-title m-0 text-base font-bold text-hp-text dark:text-[#f3f4f6]">Amenities</h4>
-										<p class="m-0 text-xs text-hp-text-muted">Add available amenities and customize individual stay schedules</p>
+										<h4 class="m-0 text-sm font-bold text-slate-900 dark:text-white">Amenities</h4>
+										<p class="m-0 text-xs text-slate-500 dark:text-slate-400">Add available amenities and customize individual stay schedules.</p>
 									</div>
-									<button type="button" class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-600/30 bg-hp-green px-4 py-2 text-xs font-bold text-white shadow-md transition-all duration-200 hover:bg-hp-green-dark hover:shadow-lg active:scale-[0.98]" id="chooseAmenitiesBtn">
-										<svg class="h-4 w-4 shrink-0 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-											<path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-										</svg>
+									<button type="button" class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-[#155e3c] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#114b30]" id="chooseAmenitiesBtn">
+										<i class="bi bi-plus-lg text-xs"></i>
 										<span>Select Amenities</span>
 									</button>
 								</div>
 								<!-- Selected Amenities Container -->
-								<div id="selectedAmenitiesContainer" class="selected-amenities-grid grid gap-3 max-h-[380px] overflow-y-auto pr-1">
-									<div class="flex flex-col items-center justify-center p-8 text-center text-hp-text-muted rounded-xl border border-dashed border-glass-border" id="noAmenitiesNotice">
-										<i class="bi bi-house-door text-3xl mb-1 opacity-50"></i>
+								<div id="selectedAmenitiesContainer" class="w-full max-h-[380px] overflow-y-auto pr-1">
+									<div class="flex flex-col items-center justify-center p-8 text-center text-slate-500 rounded-lg border border-dashed border-slate-300 bg-slate-50/50 dark:border-white/15 dark:bg-white/[0.02]" id="noAmenitiesNotice">
+										<i class="bi bi-house-door text-2xl mb-1 text-slate-400"></i>
 										<span class="text-xs">No amenities selected yet. Click "Select Amenities" to add rooms or cottages.</span>
 									</div>
 								</div>
@@ -1428,8 +1303,8 @@
 								<div id="amenitiesHiddenInputs"></div>
 							</div>
 							<!-- Tab Footer -->
-							<div class="pt-3 mt-auto border-t border-[rgba(13,44,29,0.08)] dark:border-white/10 flex items-center justify-end">
-								<button type="button" class="walkin-step-btn inline-flex items-center gap-1.5 rounded-xl border border-glass-border bg-white px-5 py-2.5 text-xs font-bold text-neutral-800 shadow-xs hover:bg-gray-50 hover:border-hp-green/40 hover:text-hp-green dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-100 cursor-pointer transition-all active:scale-[0.98]" data-step-to="guestsTab">
+							<div class="pt-3 mt-auto border-t border-slate-200 dark:border-white/10 flex items-center justify-end">
+								<button type="button" class="walkin-step-btn inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer transition-colors" data-step-to="guestsTab">
 									<span>Next: Guests</span>
 									<i class="bi bi-arrow-right"></i>
 								</button>
@@ -1444,34 +1319,32 @@
 								<input type="checkbox" name="primary_guest[is_free_entrance]" id="primary_is_free_entrance" class="hidden" value="1" form="addGuestForm">
 								<input type="checkbox" name="primary_guest[has_pool_access]" id="primary_has_pool_access" class="hidden" value="1" form="addGuestForm">
 
-								<!-- SECTION A: Main Guest at first -->
+								<!-- SECTION A: Main Guest -->
 								<div class="mb-4">
 									<div class="guest-form__section-header mb-2 flex items-center justify-between">
-										<div>
-											<h4 class="guest-form__section-title m-0 text-sm font-bold uppercase tracking-wider text-hp-text-muted dark:text-gray-400">Main Guest (Primary Booker)</h4>
-										</div>
+										<h4 class="m-0 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Main Guest (Primary Booker)</h4>
 									</div>
 
-									<!-- Clickable Main Guest Card (Minimal, not alarming) -->
-									<div id="mainGuestCard" class="group relative cursor-pointer rounded-2xl border border-dashed border-gray-300/80 dark:border-white/15 bg-white/40 dark:bg-white/[0.02] p-3.5 transition-all duration-200 hover:border-hp-green/50 hover:bg-hp-green/[0.02] shadow-xs" role="button" tabindex="0" title="Click to fill up main guest information">
-										<!-- Empty State (Minimal, not alarming) -->
+									<!-- Clickable Main Guest Card -->
+									<div id="mainGuestCard" class="group relative cursor-pointer rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 transition-colors hover:border-slate-300 dark:border-white/10 dark:bg-white/[0.02]" role="button" tabindex="0" title="Click to fill up main guest information">
+										<!-- Empty State -->
 										<div id="mainGuestEmptyState" class="flex items-center justify-between gap-3">
 											<div class="flex items-center gap-3 min-w-0">
-												<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-hp-green/10 text-hp-green font-medium">
-													<i class="bi bi-person-plus text-lg"></i>
+												<div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 dark:border-white/10 dark:bg-white/5">
+													<i class="bi bi-person-plus text-base"></i>
 												</div>
 												<div class="min-w-0">
 													<div class="flex items-center gap-2 flex-wrap">
-														<span class="font-bold text-sm text-hp-text dark:text-[#f3f4f6]">Main Guest</span>
-														<span id="mainGuestCardRequiredBadge" class="inline-flex items-center rounded-md bg-gray-100 dark:bg-white/10 border border-gray-200 dark:border-white/15 px-2 py-0.5 text-[0.68rem] font-medium text-gray-600 dark:text-gray-300">
+														<span class="font-bold text-xs text-slate-900 dark:text-white">Main Guest</span>
+														<span id="mainGuestCardRequiredBadge" class="inline-flex items-center rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-white/15 dark:bg-white/10 dark:text-slate-300">
 															Required
 														</span>
 													</div>
-													<p class="m-0 text-xs text-hp-text-muted mt-0.5">Not added yet — Click to fill up main guest information</p>
+													<p class="m-0 text-xs text-slate-500 mt-0.5">Not added yet — Click to fill up main guest information</p>
 												</div>
 											</div>
 											<div class="shrink-0">
-												<span class="inline-flex items-center gap-1.5 rounded-xl border border-glass-border bg-white/80 dark:bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-hp-text transition-colors group-hover:border-hp-green group-hover:text-hp-green">
+												<span class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors group-hover:border-slate-400 dark:border-white/15 dark:bg-white/10 dark:text-slate-200">
 													<i class="bi bi-plus-lg text-xs"></i>
 													<span>Add Main Guest</span>
 												</span>
@@ -1481,32 +1354,29 @@
 										<!-- Filled State (Initially Hidden) -->
 										<div id="mainGuestFilledState" class="hidden items-center justify-between gap-3">
 											<div class="flex items-center gap-3 min-w-0 flex-1">
-												<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white font-bold text-base shadow-sm">
-													<i class="bi bi-person-check-fill"></i>
+												<div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#155e3c] text-white text-sm">
+													<i class="bi bi-person-check"></i>
 												</div>
 												<div class="min-w-0 flex-1">
 													<div class="flex items-center gap-2 flex-wrap">
-														<span id="mainGuestCardName" class="font-bold text-sm text-hp-text dark:text-[#f3f4f6] truncate"></span>
-														<span id="mainGuestCardRateBadge" class="rounded px-1.5 py-0.5 text-[0.68rem] font-bold text-emerald-700 bg-emerald-500/10 dark:text-emerald-300">Adult Rate</span>
-														<span id="mainGuestCardNationality" class="rounded px-1.5 py-0.5 text-[0.68rem] font-medium text-hp-text-muted bg-glass dark:bg-white/5 border border-glass-border">Filipino</span>
-														<span id="mainGuestCardAmenity" class="hidden rounded px-1.5 py-0.5 text-[0.68rem] font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-500/15 border border-emerald-500/30"></span>
+														<span id="mainGuestCardName" class="font-bold text-xs text-slate-900 dark:text-white truncate"></span>
+														<span id="mainGuestCardRateBadge" class="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">Adult Rate</span>
+														<span id="mainGuestCardNationality" class="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">Filipino</span>
+														<span id="mainGuestCardAmenity" class="hidden rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-300"></span>
 													</div>
-													<div class="flex items-center gap-3 text-xs text-hp-text-muted mt-0.5 flex-wrap">
+													<div class="flex items-center gap-3 text-xs text-slate-500 mt-0.5 flex-wrap">
 														<span id="mainGuestCardDetails"></span>
 														<span id="mainGuestCardContact" class="truncate"></span>
 													</div>
 												</div>
 											</div>
 											<div class="shrink-0 flex items-center gap-2">
-												<!-- Specific Entrance & Pool Toggles directly on the Guest List -->
+												<!-- Specific Entrance & Pool Toggles -->
 												<div id="mainGuestCardTogglesWrap" class="flex items-center gap-1.5">
 													<span id="mainGuestCardEntranceBadgeWrap"></span>
 													<span id="mainGuestCardPoolBadgeWrap"></span>
 												</div>
-												<span class="inline-flex items-center gap-1 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-													<i class="bi bi-check-circle-fill text-xs"></i> Complete
-												</span>
-												<button type="button" class="inline-flex items-center gap-1 rounded-xl border border-glass-border bg-white/80 dark:bg-white/10 px-2.5 py-1 text-xs font-semibold text-hp-text hover:border-hp-green hover:text-hp-green transition-colors" id="editMainGuestBtn">
+												<button type="button" class="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-white/10 dark:text-slate-200 transition-colors cursor-pointer" id="editMainGuestBtn">
 													<i class="bi bi-pencil-square"></i>
 													<span>Edit</span>
 												</button>
@@ -1515,46 +1385,43 @@
 									</div>
 								</div>
 
-								<!-- Subtle Divider -->
-								<div class="border-t border-[rgba(13,44,29,0.08)] dark:border-white/10 my-3"></div>
+								<div class="border-t border-slate-200 dark:border-white/10 my-3"></div>
 
-								<!-- SECTION B: Companion List Below Main Guest -->
+								<!-- SECTION B: Companion List -->
 								<div id="companionSection">
 									<div class="guest-form__section-header mb-3 flex flex-wrap items-center justify-between gap-2">
 										<div>
 											<div class="flex items-center gap-2">
-												<h4 class="guest-form__section-title m-0 text-base font-bold text-hp-text dark:text-[#f3f4f6]">Companions</h4>
-												<span id="walkInCompanionCountBadge" class="rounded-full bg-hp-green/10 px-2 py-0.5 text-xs font-bold text-hp-green">0 companions</span>
+												<h4 class="m-0 text-sm font-bold text-slate-900 dark:text-white">Companions</h4>
+												<span id="walkInCompanionCountBadge" class="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:border-white/10 dark:bg-white/10 dark:text-slate-200">0 companions</span>
 											</div>
-											<p class="m-0 text-xs text-hp-text-muted">Register additional guests individually or quickly add groups</p>
+											<p class="m-0 text-xs text-slate-500 dark:text-slate-400">Register additional guests individually or add groups.</p>
 										</div>
 										<div class="flex items-center gap-2">
-											<button type="button" id="toggleCompanionFilterBtn" class="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-glass-border bg-glass px-3 py-1.5 text-xs font-semibold text-hp-text hover:bg-glass-hover transition-colors" title="Toggle Search & Filters">
-												<i class="bi bi-funnel text-xs text-hp-green"></i>
-												<span>Filter & Search</span>
+											<button type="button" id="toggleCompanionFilterBtn" class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10 transition-colors" title="Toggle Search & Filters">
+												<i class="bi bi-funnel text-xs"></i>
+												<span>Filter &amp; Search</span>
 											</button>
-											<button type="button" class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-600/30 bg-hp-green px-4 py-2 text-xs font-bold text-white shadow-md transition-all duration-200 hover:bg-hp-green-dark hover:shadow-lg active:scale-[0.98]" id="addCompanionBtn">
-												<svg class="h-4 w-4 shrink-0 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-													<path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
-												</svg>
-												<span>+ Add Companions</span>
+											<button type="button" class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-[#155e3c] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#114b30]" id="addCompanionBtn">
+												<i class="bi bi-person-plus text-xs"></i>
+												<span>Add Companions</span>
 											</button>
 										</div>
 									</div>
-									<div id="companionFilterToolbar" class="mb-3 hidden flex-wrap items-center gap-2 rounded-xl border border-glass-border/70 bg-glass/70 p-2.5 transition-all animate-fade-in">
+									<div id="companionFilterToolbar" class="mb-3 hidden flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-white/10 dark:bg-white/[0.03]">
 										<div class="relative flex-1 min-w-[170px]">
-											<i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-xs text-hp-text-muted/70"></i>
-											<input type="text" id="companionSearchInput" placeholder="Search single companion..." class="w-full rounded-xl border border-glass-border bg-glass py-1.5 pl-8 pr-3 text-xs text-hp-text placeholder:text-hp-text-muted/60 focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
+											<i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+											<input type="text" id="companionSearchInput" placeholder="Search single companion..." class="h-8 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
 										</div>
 										<div class="w-auto min-w-[110px]">
-											<select id="companionFilterGender" class="w-full rounded-xl border border-glass-border bg-glass px-2.5 py-1.5 text-xs font-medium text-hp-text focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
+											<select id="companionFilterGender" class="h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
 												<option value="">All Genders</option>
 												<option value="Male">Male</option>
 												<option value="Female">Female</option>
 											</select>
 										</div>
 										<div class="w-auto min-w-[125px]">
-											<select id="companionFilterAgeGroup" class="w-full rounded-xl border border-glass-border bg-glass px-2.5 py-1.5 text-xs font-medium text-hp-text focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
+											<select id="companionFilterAgeGroup" class="h-8 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
 												<option value="">All Age Groups</option>
 												<option value="0-12">Kids (0-12)</option>
 												<option value="13-17">Teens (13-17)</option>
@@ -1562,7 +1429,7 @@
 												<option value="60+">Seniors (60+)</option>
 											</select>
 										</div>
-										<button type="button" id="companionFilterResetBtn" class="hidden items-center gap-1 rounded-xl border border-glass-border bg-glass px-2.5 py-1.5 text-xs font-semibold text-hp-text-muted hover:text-red-500 hover:border-red-500/30 transition-colors cursor-pointer" title="Reset filters">
+										<button type="button" id="companionFilterResetBtn" class="hidden h-8 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-600 hover:text-red-600 dark:border-white/15 dark:bg-transparent dark:text-slate-300 transition-colors cursor-pointer" title="Reset filters">
 											<i class="bi bi-x-circle"></i>
 											<span>Reset</span>
 										</button>
@@ -1572,13 +1439,13 @@
 								</div>
 							</div>
 							<!-- Tab Footer -->
-							<div class="pt-3 mt-auto border-t border-[rgba(13,44,29,0.08)] dark:border-white/10 flex items-center justify-between">
-								<button type="button" class="walkin-step-btn inline-flex items-center gap-1.5 rounded-xl border border-glass-border bg-glass px-4 py-2.5 text-xs font-semibold text-hp-text hover:bg-glass-hover cursor-pointer transition-all" data-step-to="amenitiesTab">
+							<div class="pt-3 mt-auto border-t border-slate-200 dark:border-white/10 flex items-center justify-between">
+								<button type="button" class="walkin-step-btn inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer transition-colors" data-step-to="amenitiesTab">
 									<i class="bi bi-arrow-left"></i>
 									<span>Amenities</span>
 								</button>
-								<button type="button" class="walkin-step-btn inline-flex items-center gap-1.5 rounded-xl border border-glass-border bg-white px-5 py-2.5 text-xs font-bold text-neutral-800 shadow-xs hover:bg-gray-50 hover:border-hp-green/40 hover:text-hp-green dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-100 cursor-pointer transition-all active:scale-[0.98]" data-step-to="feesTab">
-									<span>Next: Fees & Summary</span>
+								<button type="button" class="walkin-step-btn inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer transition-colors" data-step-to="feesTab">
+									<span>Next: Fees &amp; Summary</span>
 									<i class="bi bi-arrow-right"></i>
 								</button>
 							</div>
@@ -1589,69 +1456,65 @@
 							<div class="flex-1">
 								<div class="guest-form__section-header mb-3 flex items-center justify-between">
 									<div>
-										<h4 class="guest-form__section-title m-0 text-base font-bold text-hp-text dark:text-[#f3f4f6]">Fees & Summary</h4>
-										<p class="m-0 text-xs text-hp-text-muted">Review entrance fees, pool access, amenities subtotal, and extra charges</p>
+										<h4 class="m-0 text-sm font-bold text-slate-900 dark:text-white">Fees &amp; Summary</h4>
+										<p class="m-0 text-xs text-slate-500 dark:text-slate-400">Review entrance fees, pool access, amenities subtotal, and extra charges.</p>
 									</div>
 								</div>
 
-								<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+								<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-4">
 									<!-- Entrance & Pool Breakdown -->
-									<div class="rounded-xl border border-glass-border bg-glass p-4">
-										<div class="text-xs font-bold text-hp-text mb-2.5 flex items-center gap-1.5">
-											<i class="bi bi-ticket-detailed text-hp-green"></i> Entrance & Pool Fees
-										</div>
-										<div class="flex flex-col gap-2 text-xs text-hp-text-muted">
+									<div class="rounded-lg border border-slate-200 bg-slate-50/60 p-4 dark:border-white/10 dark:bg-white/[0.02]">
+										<div class="text-xs font-bold text-slate-900 dark:text-white mb-2.5">Entrance &amp; Pool Fees</div>
+										<div class="flex flex-col gap-2 text-xs text-slate-600 dark:text-slate-300">
 											<div class="flex justify-between">
 												<span>Adult Entrance:</span>
-												<strong class="text-hp-text" id="adultEntranceFee">₱0.00</strong>
+												<strong class="text-slate-900 dark:text-white" id="adultEntranceFee">₱0.00</strong>
 											</div>
 											<div class="flex justify-between">
 												<span>Child Entrance:</span>
-												<strong class="text-hp-text" id="childEntranceFee">₱0.00</strong>
+												<strong class="text-slate-900 dark:text-white" id="childEntranceFee">₱0.00</strong>
 											</div>
 											<div class="flex justify-between">
 												<span>Pool Fee:</span>
-												<strong class="text-hp-text" id="poolFee">₱0.00</strong>
+												<strong class="text-slate-900 dark:text-white" id="poolFee">₱0.00</strong>
 											</div>
-											<div class="flex justify-between border-t border-glass-border pt-2 font-bold">
-												<span class="text-hp-text">Entrance Subtotal:</span>
-												<strong class="text-hp-green" id="totalEntranceFee">₱0.00</strong>
+											<div class="flex justify-between border-t border-slate-200 dark:border-white/10 pt-2 font-bold">
+												<span class="text-slate-900 dark:text-white">Entrance Subtotal:</span>
+												<strong class="text-[#155e3c] dark:text-emerald-400" id="totalEntranceFee">₱0.00</strong>
 											</div>
 										</div>
 									</div>
 
 									<!-- Amenities & Extra Head Breakdown -->
-									<div class="rounded-xl border border-glass-border bg-glass p-4 flex flex-col justify-between">
+									<div class="rounded-lg border border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between dark:border-white/10 dark:bg-white/[0.02]">
 										<div>
-											<div class="text-xs font-bold text-hp-text mb-2.5 flex items-center gap-1.5">
-												<i class="bi bi-house-door text-hp-green"></i> Amenities & Extras
-											</div>
-											<div class="flex flex-col gap-2 text-xs text-hp-text-muted">
+											<div class="text-xs font-bold text-slate-900 dark:text-white mb-2.5">Amenities &amp; Extras</div>
+											<div class="flex flex-col gap-2 text-xs text-slate-600 dark:text-slate-300">
 												<div class="flex justify-between">
 													<span>Amenities Subtotal:</span>
-													<strong class="text-hp-text" id="walkInAmenitiesSubtotal">₱0.00</strong>
+													<strong class="text-slate-900 dark:text-white" id="walkInAmenitiesSubtotal">₱0.00</strong>
 												</div>
 												<div id="walkInExtraHeadFeeSummaryWrap" class="flex justify-between" style="display: none;">
 													<span>Extra Head Fee:</span>
-													<strong class="text-hp-text" id="walkInExtraHeadSubtotal">₱0.00</strong>
+													<strong class="text-slate-900 dark:text-white" id="walkInExtraHeadSubtotal">₱0.00</strong>
 												</div>
 											</div>
 										</div>
-										<div class="mt-3 rounded-lg bg-hp-green/5 p-2.5 text-[0.7rem] text-hp-text-muted">
-											Policy & stay range can be adjusted anytime at the top bar.
+										<div class="mt-3 rounded border border-slate-200 bg-white p-2.5 text-[11px] text-slate-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-400">
+											Policy &amp; stay range can be adjusted anytime at the top bar.
 										</div>
 									</div>
 								</div>
 							</div>
 
-							<!-- Overall Total Banner & Actions -->
-							<div class="mt-auto flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hp-green/30 bg-hp-green/10 p-4 dark:bg-hp-green/5">
+							<!-- Overall Total Bar & Actions -->
+							<div class="mt-auto flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 dark:border-white/10 dark:bg-white/[0.03]">
 								<div>
-									<div class="text-xs font-bold uppercase tracking-wider text-hp-text-muted">Grand Total Amount</div>
-									<div class="text-2xl font-black text-hp-green" id="reservationTotal">₱0.00</div>
+									<div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Grand Total Amount</div>
+									<div class="text-xl font-bold text-slate-900 dark:text-white" id="reservationTotal">₱0.00</div>
 								</div>
 								<div class="guest-form__actions flex flex-wrap gap-2">
-									<button type="button" class="walkin-step-btn inline-flex items-center gap-1.5 rounded-xl border border-glass-border bg-glass px-4 py-2.5 text-xs font-semibold text-hp-text hover:bg-glass-hover cursor-pointer transition-all" data-step-to="guestsTab">
+									<button type="button" class="walkin-step-btn inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10 cursor-pointer transition-colors" data-step-to="guestsTab">
 										<i class="bi bi-arrow-left"></i>
 										<span>Guests</span>
 									</button>
@@ -1665,146 +1528,130 @@
 	</div>
 
 				<!-- Walk-In Main Guest Fill Up Modal -->
-				<div class="guest-modal guest-modal--compact" id="walkInMainGuestModal" aria-hidden="true" style="z-index: 1250 !important;">
-					<div class="guest-modal__backdrop absolute inset-0 bg-black/50 dark:bg-black/75" data-close-main-guest-modal="true"></div>
-					<div class="guest-modal__content relative z-[1] w-full max-w-[620px] max-h-[min(90vh,780px)] overflow-y-auto rounded-2xl bg-hp-cream p-6 shadow-2xl dark:bg-[rgba(26,30,28,0.98)] border border-glass-border" role="dialog" aria-modal="true" aria-labelledby="walkInMainGuestModalTitle">
-						<button type="button" class="guest-modal__close group absolute right-4 top-4 cursor-pointer w-8 h-8 rounded-full border border-gray-300/80 bg-white/80 hover:bg-red-50 hover:border-red-300 text-gray-500 hover:text-red-600 dark:border-white/15 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:border-red-800/60 dark:hover:text-red-400 flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105 active:scale-95 z-10" data-close-main-guest-modal="true" aria-label="Close form">
-							<i class="bi bi-x-lg text-xs font-bold transition-transform duration-200 group-hover:rotate-90"></i>
-						</button>
-
+				<div class="guest-modal guest-modal--compact fixed inset-0 hidden items-center justify-center p-4" id="walkInMainGuestModal" aria-hidden="true" style="z-index: 1250 !important;">
+					<div class="guest-modal__backdrop absolute inset-0 bg-black/55 dark:bg-black/75" data-close-main-guest-modal="true"></div>
+					<div class="guest-modal__content relative z-[1] flex w-full max-w-[640px] max-h-[90vh] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-[#1a1d1b]" style="padding: 0 !important;" role="dialog" aria-modal="true" aria-labelledby="walkInMainGuestModalTitle">
 						<!-- MODAL HEADER -->
-						<div class="guest-modal__header mb-4 flex items-center justify-between border-b border-glass-border pb-3">
-							<div class="flex items-center gap-3">
-								<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-hp-green/15 text-hp-green">
-									<i class="bi bi-person-fill text-xl"></i>
-								</div>
-								<div>
-									<h3 id="walkInMainGuestModalTitle" class="guest-modal__title m-0 font-display text-lg font-bold text-hp-text dark:text-[#f3f4f6]">Main Guest Information</h3>
-									<p class="m-0 text-xs text-hp-text-muted">Fill out the primary booker / walk-in contact information</p>
-								</div>
+						<div class="flex shrink-0 items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-white/10">
+							<div>
+								<h3 id="walkInMainGuestModalTitle" class="m-0 text-base font-bold text-slate-900 dark:text-white">Main Guest Information</h3>
+								<p class="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">Fill out the primary booker / walk-in contact information.</p>
 							</div>
+							<button type="button" class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200" data-close-main-guest-modal="true" aria-label="Close form">
+								<i class="bi bi-x-lg text-xs"></i>
+							</button>
 						</div>
 
 						<!-- MODAL BODY -->
-						<div id="primaryGuestFormFields" class="grid gap-3">
-							<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-								<div class="guest-form__field-group grid gap-1">
-									<label class="guest-form__label text-xs font-bold text-hp-text" for="primary_first_name">First name <span class="text-red-500">*</span></label>
-									<input type="text" form="addGuestForm" name="primary_guest[first_name]" id="primary_first_name" placeholder="Enter first name" class="guest-form__input w-full rounded-xl border border-glass-border bg-glass px-3.5 py-2.5 text-sm text-hp-text transition-colors duration-200 placeholder:text-hp-text-muted/60 focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-								</div>
-								<div class="guest-form__field-group grid gap-1">
-									<label class="guest-form__label text-xs font-bold text-hp-text" for="primary_middle_name">Middle name <span class="text-hp-text-muted font-normal text-[0.7rem]">(Optional)</span></label>
-									<input type="text" form="addGuestForm" name="primary_guest[middle_name]" id="primary_middle_name" placeholder="Optional" class="guest-form__input w-full rounded-xl border border-glass-border bg-glass px-3.5 py-2.5 text-sm text-hp-text transition-colors duration-200 placeholder:text-hp-text-muted/60 focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-								</div>
-								<div class="guest-form__field-group grid gap-1">
-									<label class="guest-form__label text-xs font-bold text-hp-text" for="primary_last_name">Last name <span class="text-red-500">*</span></label>
-									<input type="text" form="addGuestForm" name="primary_guest[last_name]" id="primary_last_name" placeholder="Enter last name" class="guest-form__input w-full rounded-xl border border-glass-border bg-glass px-3.5 py-2.5 text-sm text-hp-text transition-colors duration-200 placeholder:text-hp-text-muted/60 focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-								</div>
-							</div>
-
-							<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-								<div class="guest-form__field-group grid gap-1">
-									<div class="flex items-center justify-between">
-										<label class="guest-form__label text-xs font-bold text-hp-text" for="primary_age">Age <span class="text-red-500">*</span></label>
-										<span id="primaryAgeBadge" class="rounded px-1.5 py-0.5 text-[0.68rem] font-bold text-emerald-700 bg-emerald-500/10 dark:text-emerald-300">Adult Rate</span>
+						<div class="flex-1 overflow-y-auto px-6 py-4">
+							<div id="primaryGuestFormFields" class="space-y-3.5">
+								<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+									<div class="grid gap-1">
+										<label class="text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap" for="primary_first_name">First name <span class="text-red-500">*</span></label>
+										<input type="text" form="addGuestForm" name="primary_guest[first_name]" id="primary_first_name" placeholder="Enter first name" class="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
 									</div>
-									<input type="number" form="addGuestForm" name="primary_guest[age]" id="primary_age" min="0" placeholder="Age in years" class="guest-form__input w-full rounded-xl border border-glass-border bg-glass px-3.5 py-2.5 text-sm text-hp-text transition-colors duration-200 placeholder:text-hp-text-muted/60 focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
+									<div class="grid gap-1">
+										<label class="text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap" for="primary_middle_name">Middle name <span class="text-slate-400 font-normal">(optional)</span></label>
+										<input type="text" form="addGuestForm" name="primary_guest[middle_name]" id="primary_middle_name" placeholder="Optional" class="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
+									</div>
+									<div class="grid gap-1">
+										<label class="text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap" for="primary_last_name">Last name <span class="text-red-500">*</span></label>
+										<input type="text" form="addGuestForm" name="primary_guest[last_name]" id="primary_last_name" placeholder="Enter last name" class="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
+									</div>
 								</div>
-								<div class="guest-form__field-group grid gap-1">
-									<label class="guest-form__label text-xs font-bold text-hp-text" for="primary_gender">Gender <span class="text-red-500">*</span></label>
-									<select form="addGuestForm" name="primary_guest[gender]" id="primary_gender" class="guest-form__select w-full rounded-xl border border-glass-border bg-glass px-3.5 py-2.5 text-sm text-hp-text transition-colors duration-200 focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-										<option value="" disabled selected>Select gender</option>
-										<option value="Male">Male</option>
-										<option value="Female">Female</option>
+
+								<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+									<div class="grid gap-1">
+										<div class="flex h-5 items-center justify-between gap-1">
+											<label class="text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap" for="primary_age">Age <span class="text-red-500">*</span></label>
+											<span id="primaryAgeBadge" class="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 dark:border-white/10 dark:bg-white/10 dark:text-slate-200">Adult Rate</span>
+										</div>
+										<input type="number" form="addGuestForm" name="primary_guest[age]" id="primary_age" min="0" placeholder="Age in years" class="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
+									</div>
+									<div class="grid gap-1">
+										<div class="flex h-5 items-center">
+											<label class="text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap" for="primary_gender">Gender <span class="text-red-500">*</span></label>
+										</div>
+										<select form="addGuestForm" name="primary_guest[gender]" id="primary_gender" class="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
+											<option value="" disabled selected>Select gender</option>
+											<option value="Male">Male</option>
+											<option value="Female">Female</option>
+										</select>
+									</div>
+									<div class="grid gap-1">
+										<div class="flex h-5 items-center">
+											<label class="text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap" for="primaryGuestIsForeigner">Nationality <span class="text-red-500">*</span></label>
+										</div>
+										<select form="addGuestForm" name="primary_guest[is_foreigner]" id="primaryGuestIsForeigner" class="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
+											<option value="0" selected>Filipino</option>
+											<option value="1">Foreigner</option>
+										</select>
+									</div>
+								</div>
+
+								<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+									<div class="grid gap-1">
+										<label class="text-xs font-semibold text-slate-700 dark:text-slate-200" for="primary_phone">Phone Number <span class="text-red-500">*</span></label>
+										<input type="text" form="addGuestForm" name="primary_guest[phone]" id="primary_phone" placeholder="09xxxxxxxxx" class="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
+									</div>
+									<div class="grid gap-1">
+										<label class="text-xs font-semibold text-slate-700 dark:text-slate-200" for="primary_email">Email Address <span class="text-red-500">*</span></label>
+										<input type="email" form="addGuestForm" name="primary_guest[email]" id="primary_email" placeholder="example@email.com" class="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
+									</div>
+								</div>
+
+								<div class="grid gap-1" id="walkInPrimaryAmenityWrap" style="display: none;">
+									<label class="text-xs font-semibold text-slate-700 dark:text-slate-200" for="primary_amenity_id">Assign to Amenity</label>
+									<select form="addGuestForm" name="primary_guest[amenity_id]" id="primary_amenity_id" class="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
+										<option value="" selected>No amenity</option>
 									</select>
 								</div>
-								<div class="guest-form__field-group grid gap-1">
-									<label class="guest-form__label text-xs font-bold text-hp-text" for="primaryGuestIsForeigner">Nationality <span class="text-red-500">*</span></label>
-									<select form="addGuestForm" name="primary_guest[is_foreigner]" id="primaryGuestIsForeigner" class="guest-form__select w-full rounded-xl border border-glass-border bg-glass px-3.5 py-2.5 text-sm text-hp-text transition-colors duration-200 focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-										<option value="0" selected>Filipino</option>
-										<option value="1">Foreigner</option>
-									</select>
-								</div>
-							</div>
 
-							<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-								<div class="guest-form__field-group grid gap-1">
-									<label class="guest-form__label text-xs font-bold text-hp-text" for="primary_phone">Phone Number <span class="text-red-500">*</span></label>
-									<input type="text" form="addGuestForm" name="primary_guest[phone]" id="primary_phone" placeholder="09xxxxxxxxx" class="guest-form__input w-full rounded-xl border border-glass-border bg-glass px-3.5 py-2.5 text-sm text-hp-text transition-colors duration-200 placeholder:text-hp-text-muted/60 focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
+								<div id="walkInPrimaryPoolAccessRow" class="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-white/10 dark:bg-white/[0.03]">
+									<div class="min-w-0 pr-3">
+										<p class="m-0 text-xs font-semibold text-slate-900 dark:text-white">Main Guest Pool Access</p>
+										<p class="m-0 text-[11px] text-slate-500 dark:text-slate-400" id="walkInPrimaryPoolHint">Include pool pass for the main guest (standard rate applies if no amenity benefit).</p>
+									</div>
+									<input type="checkbox" id="walkInModalPrimaryHasPool" class="h-4 w-4 accent-[#155e3c] cursor-pointer shrink-0">
 								</div>
-								<div class="guest-form__field-group grid gap-1">
-									<label class="guest-form__label text-xs font-bold text-hp-text" for="primary_email">Email Address <span class="text-red-500">*</span></label>
-									<input type="email" form="addGuestForm" name="primary_guest[email]" id="primary_email" placeholder="example@email.com" class="guest-form__input w-full rounded-xl border border-glass-border bg-glass px-3.5 py-2.5 text-sm text-hp-text transition-colors duration-200 placeholder:text-hp-text-muted/60 focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-								</div>
-							</div>
 
-							<div class="guest-form__field-group grid gap-1" id="walkInPrimaryAmenityWrap" style="display: none;">
-								<label class="guest-form__label text-xs font-bold text-hp-text" for="primary_amenity_id">Assign to Amenity</label>
-								<select form="addGuestForm" name="primary_guest[amenity_id]" id="primary_amenity_id" class="guest-form__select w-full rounded-xl border border-glass-border bg-glass px-3.5 py-2.5 text-sm text-hp-text transition-colors duration-200 focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-									<option value="" selected>No amenity</option>
-								</select>
-							</div>
-
-							<div id="walkInPrimaryPoolAccessRow" class="mt-2 flex items-center justify-between rounded-xl border border-sky-500/30 bg-sky-500/10 p-3">
-								<div class="flex items-center gap-2">
-									<i class="bi bi-water text-base text-sky-600 dark:text-sky-400"></i>
+								<!-- Walk-In Privacy & Notification Preferences -->
+								<div class="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5 dark:border-white/10 dark:bg-white/[0.02]">
 									<div>
-										<p class="m-0 text-xs font-bold text-sky-900 dark:text-sky-200">Main Guest Pool Access</p>
-										<p class="m-0 text-[0.72rem] text-sky-700/80 dark:text-sky-300/80" id="walkInPrimaryPoolHint">Include pool pass for the main guest (Standard rate applies if no amenity pool benefit)</p>
+										<p class="m-0 text-xs font-bold text-slate-900 dark:text-white">Privacy &amp; Notifications</p>
+										<p class="m-0 text-[11px] text-slate-500 dark:text-slate-400">Choose whether automated SMS and email receipts are sent to this guest.</p>
+									</div>
+
+									<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+										<label class="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-2.5 cursor-pointer hover:border-slate-300 dark:border-white/10 dark:bg-neutral-900 transition-colors">
+											<input type="checkbox" id="walkInAllowSms" name="allow_sms" value="1" checked form="addGuestForm" class="mt-0.5 h-4 w-4 accent-[#155e3c] cursor-pointer shrink-0">
+											<div class="min-w-0">
+												<span class="block text-xs font-semibold text-slate-900 dark:text-white">Allow SMS Messages</span>
+												<span class="block text-[11px] text-slate-500 dark:text-slate-400 leading-tight">SMS alerts &amp; confirmations</span>
+											</div>
+										</label>
+
+										<label class="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-white p-2.5 cursor-pointer hover:border-slate-300 dark:border-white/10 dark:bg-neutral-900 transition-colors">
+											<input type="checkbox" id="walkInAllowEmail" name="allow_email" value="1" checked form="addGuestForm" class="mt-0.5 h-4 w-4 accent-[#155e3c] cursor-pointer shrink-0">
+											<div class="min-w-0">
+												<span class="block text-xs font-semibold text-slate-900 dark:text-white">Allow Email Notifications</span>
+												<span class="block text-[11px] text-slate-500 dark:text-slate-400 leading-tight">Checkout receipts &amp; updates</span>
+											</div>
+										</label>
 									</div>
 								</div>
-								<label class="relative inline-flex cursor-pointer items-center">
-									<input type="checkbox" id="walkInModalPrimaryHasPool" class="h-4 w-4 accent-hp-green cursor-pointer">
-								</label>
 							</div>
 
-							<!-- Walk-In Privacy & Notification Preferences -->
-							<div class="mt-2.5 rounded-xl border border-glass-border bg-hp-cream/60 dark:bg-white/[0.03] p-3.5 space-y-2.5">
-								<div class="flex items-center justify-between gap-2">
-									<div class="flex items-center gap-2">
-										<div class="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-xs">
-											<i class="bi bi-shield-check"></i>
-										</div>
-										<div>
-											<p class="m-0 text-xs font-bold text-hp-text dark:text-[#f3f4f6]">Privacy & Notifications</p>
-											<p class="m-0 text-[0.7rem] text-hp-text-muted">Guest communication & notifications preference</p>
-										</div>
-									</div>
-									<span class="text-[0.68rem] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">Discreet Stay Protection</span>
-								</div>
-
-								<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-glass-border/60">
-									<label class="flex items-start gap-2.5 rounded-lg border border-glass-border bg-white/70 dark:bg-[#1f2421] p-2.5 cursor-pointer hover:bg-white dark:hover:bg-[#252c28] transition-colors">
-										<input type="checkbox" id="walkInAllowSms" name="allow_sms" value="1" checked form="addGuestForm" class="mt-0.5 h-4 w-4 accent-hp-green cursor-pointer shrink-0">
-										<div class="min-w-0">
-											<span class="block text-xs font-bold text-hp-text dark:text-[#f3f4f6]">Allow SMS Messages</span>
-											<span class="block text-[0.68rem] text-hp-text-muted leading-tight">SMS alerts, confirmations & park notices</span>
-										</div>
-									</label>
-
-									<label class="flex items-start gap-2.5 rounded-lg border border-glass-border bg-white/70 dark:bg-[#1f2421] p-2.5 cursor-pointer hover:bg-white dark:hover:bg-[#252c28] transition-colors">
-										<input type="checkbox" id="walkInAllowEmail" name="allow_email" value="1" checked form="addGuestForm" class="mt-0.5 h-4 w-4 accent-hp-green cursor-pointer shrink-0">
-										<div class="min-w-0">
-											<span class="block text-xs font-bold text-hp-text dark:text-[#f3f4f6]">Allow Email Notifications</span>
-											<span class="block text-[0.68rem] text-hp-text-muted leading-tight">Checkout receipt emails & notifications</span>
-										</div>
-									</label>
-								</div>
-								<p class="m-0 text-[0.67rem] text-amber-700/90 dark:text-amber-400/80 italic">
-									<i class="bi bi-info-circle mr-1"></i>Uncheck either option if the guest requests privacy and does not want automated SMS or email receipts sent.
-								</p>
+							<!-- Validation error message in modal -->
+							<div id="mainGuestModalError" class="hidden mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
+								Please enter all required fields.
 							</div>
-						</div>
-
-						<!-- Validation error message in modal -->
-						<div id="mainGuestModalError" class="hidden mt-3 rounded-xl border border-red-300 bg-red-50 p-2.5 text-xs font-semibold text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400">
-							Please enter all required fields.
 						</div>
 
 						<!-- MODAL FOOTER -->
-						<div class="mt-4 flex items-center justify-end gap-2 border-t border-glass-border pt-3">
-							<button type="button" class="cursor-pointer rounded-xl border border-glass-border bg-glass px-4 py-2 text-xs font-semibold text-hp-text hover:bg-glass-hover transition-colors" data-close-main-guest-modal="true">Cancel</button>
-							<button type="button" class="cursor-pointer rounded-xl border-0 bg-hp-green px-5 py-2 text-xs font-bold text-white hover:bg-hp-green-dark shadow-md transition-all active:scale-95" id="saveMainGuestBtn">Save Main Guest</button>
+						<div class="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3.5 dark:border-white/10 dark:bg-white/[0.03]">
+							<button type="button" class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10" data-close-main-guest-modal="true">Cancel</button>
+							<button type="button" class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#155e3c] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#114b30]" id="saveMainGuestBtn">Save Main Guest</button>
 						</div>
 					</div>
 				</div>
@@ -1998,383 +1845,276 @@
 
 				<!-- Choose Amenities Modal -->
 				<div class="guest-modal guest-modal--compact" id="amenityModal" aria-hidden="true" style="z-index: 1250 !important;">
-					<div class="guest-modal__backdrop absolute inset-0 bg-black/50 dark:bg-black/75" data-close-amenity-modal="true"></div>
-					<div class="guest-modal__content guest-modal__content--wide relative z-[1] w-full max-w-[760px] max-h-[min(88vh,800px)] flex flex-col overflow-hidden rounded-2xl bg-glass p-6 shadow-glass dark:bg-[rgba(30,30,30,0.98)]" role="dialog" aria-modal="true" aria-labelledby="amenityModalTitle">
-						<button type="button" class="guest-modal__close group absolute right-3.5 top-3.5 cursor-pointer w-8 h-8 rounded-full border border-gray-300/80 bg-white/80 hover:bg-red-50 hover:border-red-300 text-gray-500 hover:text-red-600 dark:border-white/15 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:border-red-800/60 dark:hover:text-red-400 flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105 active:scale-95 z-10" data-close-amenity-modal="true" aria-label="Close amenity selection">
-							<i class="bi bi-x-lg text-xs font-bold transition-transform duration-200 group-hover:rotate-90"></i>
-						</button>
-						<div class="guest-modal__header mb-3 shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(13,44,29,0.1)] pb-3 dark:border-white/10 pr-10">
+					<div class="guest-modal__backdrop absolute inset-0 bg-black/55 dark:bg-black/75" data-close-amenity-modal="true"></div>
+					<div class="guest-modal__content guest-modal__content--wide relative z-[1] w-full max-w-4xl max-h-[min(88vh,760px)] flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-[#1a1d1b]" role="dialog" aria-modal="true" aria-labelledby="amenityModalTitle">
+						<div class="mb-3 shrink-0 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 dark:border-white/10">
 							<div>
-								<h3 id="amenityModalTitle" class="guest-modal__title m-0 font-display text-xl text-hp-text">Choose Available Amenities</h3>
-								<p class="m-0 text-xs text-hp-text-muted">Select amenities categorized by type and check real-time availability</p>
+								<h3 id="amenityModalTitle" class="m-0 text-base font-bold text-slate-900 dark:text-white">Choose Available Amenities</h3>
+								<p class="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">Select rooms or cottages and review availability for this stay.</p>
 							</div>
-							<div class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300" id="amenityModalStayBadge">
-								Today Stay
+							<div class="flex items-center gap-2">
+								<span class="rounded-md border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:border-white/10 dark:bg-white/10 dark:text-slate-200" id="amenityModalStayBadge">
+									Today Stay
+								</span>
+								<button type="button" class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200" data-close-amenity-modal="true" aria-label="Close amenity selection">
+									<i class="bi bi-x-lg text-xs"></i>
+								</button>
 							</div>
 						</div>
 
-						<!-- Filter Controls: Availability Status Pills & Category Dropdown -->
-						<div class="mb-3.5 shrink-0 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-glass-border bg-hp-cream/60 p-2 dark:bg-white/5">
-							<!-- Availability Status Filter Pills -->
-							<div class="flex items-center gap-1.5" id="walkInAmenityStatusFilters" role="tablist">
-								<button type="button" class="walkin-filter-pill is-active cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition-all bg-hp-green text-white shadow-xs" data-filter-status="available">
+						<!-- Filter Controls -->
+						<div class="mb-3 shrink-0 flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-white/10 dark:bg-white/[0.03]">
+							<div class="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5 dark:border-white/10 dark:bg-neutral-900" id="walkInAmenityStatusFilters" role="tablist">
+								<button type="button" class="walkin-filter-pill is-active cursor-pointer rounded-md px-2.5 py-1 text-xs font-semibold transition-colors bg-[#155e3c] text-white" data-filter-status="available">
 									<span>Available</span>
-									<span class="ms-1 rounded-full bg-white/20 px-1.5 py-0.2 text-[0.65rem]" id="walkInCountAvailable">0</span>
+									<span class="ms-1 text-[11px] opacity-85" id="walkInCountAvailable">0</span>
 								</button>
-								<button type="button" class="walkin-filter-pill cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold text-hp-text transition-all bg-transparent hover:bg-black/5 dark:hover:bg-white/10" data-filter-status="occupied">
+								<button type="button" class="walkin-filter-pill cursor-pointer rounded-md px-2.5 py-1 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10" data-filter-status="occupied">
 									<span>Occupied</span>
-									<span class="ms-1 rounded-full bg-black/10 px-1.5 py-0.2 text-[0.65rem] dark:bg-white/20" id="walkInCountOccupied">0</span>
+									<span class="ms-1 text-[11px] opacity-75" id="walkInCountOccupied">0</span>
 								</button>
-								<button type="button" class="walkin-filter-pill cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold text-hp-text transition-all bg-transparent hover:bg-black/5 dark:hover:bg-white/10" data-filter-status="all">
+								<button type="button" class="walkin-filter-pill cursor-pointer rounded-md px-2.5 py-1 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/10" data-filter-status="all">
 									<span>All</span>
-									<span class="ms-1 rounded-full bg-black/10 px-1.5 py-0.2 text-[0.65rem] dark:bg-white/20" id="walkInCountAll">0</span>
+									<span class="ms-1 text-[11px] opacity-75" id="walkInCountAll">0</span>
 								</button>
 							</div>
 
-							<!-- Category Filter Dropdown -->
 							<div class="flex items-center gap-2">
-								<label for="walkInAmenityCategorySelect" class="text-xs font-bold text-hp-text-muted shrink-0">Category:</label>
-								<select id="walkInAmenityCategorySelect" class="cursor-pointer rounded-lg border border-glass-border bg-white/90 px-3 py-1.5 text-xs font-semibold text-hp-text shadow-xs transition-colors focus:border-hp-green focus:outline-none dark:bg-[#2a2e2b] dark:text-[#f3f4f6]">
+								<label for="walkInAmenityCategorySelect" class="text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0">Category:</label>
+								<select id="walkInAmenityCategorySelect" class="h-8 cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
 									<option value="all">All Categories</option>
 								</select>
 							</div>
 						</div>
 
-						<!-- Amenities List Container (Grouped by Category & Scrollable) -->
-						<div class="guest-form__amenities flex-1 min-h-0 overflow-y-auto pr-1 space-y-4" id="amenitiesContainer">
-							<div class="flex items-center justify-center py-8 text-sm text-hp-text-muted">
-								<svg class="mr-2 h-5 w-5 animate-spin text-hp-green" fill="none" viewBox="0 0 24 24">
-									<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-									<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
-								</svg>
+						<!-- Amenities Table Container -->
+						<div class="flex-1 min-h-0 overflow-y-auto rounded-lg border border-slate-200 dark:border-white/10 custom-scrollbar" id="amenitiesContainer">
+							<div class="flex items-center justify-center py-10 text-xs text-slate-500">
+								<span class="mr-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-[#155e3c]"></span>
 								Checking amenity availability...
 							</div>
 						</div>
 
 						<!-- Modal Footer -->
-						<div class="mt-3.5 shrink-0 flex items-center justify-between border-t border-[rgba(13,44,29,0.1)] pt-3 dark:border-white/10">
-							<div class="text-xs text-hp-text-muted">
+						<div class="mt-3 shrink-0 flex items-center justify-between border-t border-slate-200 pt-3 dark:border-white/10">
+							<div class="text-xs text-slate-500 dark:text-slate-400">
 								<span id="walkInAmenityFilterSummaryText">Showing available amenities</span>
 							</div>
-							<button type="button" class="guest-form__button cursor-pointer rounded-xl border-0 bg-hp-green px-5 py-2 text-xs font-bold text-white transition-colors duration-150 hover:bg-hp-green-dark" data-close-amenity-modal="true">Done</button>
+							<button type="button" class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#155e3c] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#114b30]" data-close-amenity-modal="true">Done</button>
 						</div>
 					</div>
 				</div>
 
 				<!-- TWO COLUMN COMPANION MODAL (WALK-IN) -->
-				<div class="guest-modal guest-modal--wide" id="companionModal" aria-hidden="true" style="z-index: 1250 !important;">
-					<div class="guest-modal__backdrop absolute inset-0 bg-black/50 dark:bg-black/75" data-close-companion-modal="true"></div>
-					<div class="guest-modal__content guest-modal__content--companion-unified relative z-[1] w-full max-h-[min(92vh,740px)] overflow-hidden flex flex-col rounded-3xl bg-hp-cream p-4 sm:p-5 shadow-2xl dark:bg-[rgba(26,30,28,0.98)] border border-glass-border" style="width: min(880px, 95vw) !important; max-width: 880px !important;" role="dialog" aria-modal="true" aria-labelledby="companionModalTitle">
-						<button type="button" class="guest-modal__close group absolute right-4 top-4 cursor-pointer w-8 h-8 rounded-full border border-gray-300/80 bg-white/80 hover:bg-red-50 hover:border-red-300 text-gray-500 hover:text-red-600 dark:border-white/15 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:border-red-800/60 dark:hover:text-red-400 flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105 active:scale-95 z-10" data-close-companion-modal="true" aria-label="Close companion form">
-							<i class="bi bi-x-lg text-xs font-bold transition-transform duration-200 group-hover:rotate-90"></i>
-						</button>
-						
+				<div class="guest-modal guest-modal--add guest-modal--wide fixed inset-0 hidden items-center justify-center p-4" id="companionModal" aria-hidden="true" style="z-index: 1250 !important;">
+					<div class="guest-modal__backdrop absolute inset-0 bg-black/50 backdrop-blur-[2px]" data-close-companion-modal="true"></div>
+					<div class="guest-modal__content guest-modal__content--wide relative z-[1] flex w-full max-w-[920px] max-h-[90vh] flex-col overflow-hidden rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#161917] shadow-2xl" style="padding: 0 !important;" role="dialog" aria-modal="true" aria-labelledby="companionModalTitle">
 						<!-- MODAL HEADER -->
-						<div class="guest-modal__header shrink-0 mb-3 flex items-center justify-between border-b border-glass-border pb-2.5">
+						<div class="flex shrink-0 items-center justify-between border-b border-neutral-200 dark:border-neutral-800 px-6 py-4">
 							<div class="flex items-center gap-2.5">
-								<div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-hp-green/15 text-hp-green">
-									<i class="bi bi-people-fill text-lg"></i>
-								</div>
-								<div>
-									<h3 id="companionModalTitle" class="guest-modal__title m-0 font-display text-base sm:text-lg font-bold text-hp-text dark:text-[#f3f4f6]">Add Companions</h3>
-									<p class="m-0 text-xs text-hp-text-muted">Add companions by group and review the list before applying to check-in</p>
-								</div>
+								<h3 id="companionModalTitle" class="m-0 font-display text-lg font-bold text-neutral-900 dark:text-white">Add Companions</h3>
+								<span class="inline-flex items-center rounded-md bg-emerald-800 px-2 py-0.5 font-mono text-xs font-bold text-white">Walk-In</span>
 							</div>
+							<button type="button" class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-xl text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-800 dark:hover:text-white" data-close-companion-modal="true" aria-label="Close companion form">&times;</button>
 						</div>
 
-						<!-- TWO COLUMN LAYOUT: CREATOR (LEFT) & PREVIEW (RIGHT) -->
-						<div class="flex-1 overflow-y-auto min-h-0 pr-1 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start [scrollbar-width:thin]">
-							
-							<!-- LEFT SIDE: COMPANION CREATOR (6 cols) -->
-							<div class="lg:col-span-6 flex flex-col gap-2.5">
-
-								<!-- Single Companion Form -->
-								<form id="walkInCompanionForm" class="guest-form--tab-content hidden" data-companion-content="single" action="#" aria-hidden="true">
-									<div class="rounded-2xl border border-glass-border bg-glass/60 dark:bg-white/5 p-3 sm:p-3.5 grid gap-2.5">
-										<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-											<div class="guest-form__field-group grid gap-1">
-												<label class="guest-form__label text-xs font-semibold text-hp-text" for="companion_first_name">First Name <span class="text-red-500">*</span></label>
-												<input type="text" name="first_name" id="companion_first_name" required placeholder="First name" class="guest-form__input w-full rounded-xl border border-glass-border bg-glass px-3 py-1.5 text-xs text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-											</div>
-											<div class="guest-form__field-group grid gap-1">
-												<label class="guest-form__label text-xs font-semibold text-hp-text" for="companion_middle_name">Middle Name</label>
-												<input type="text" name="middle_name" id="companion_middle_name" placeholder="Middle name" class="guest-form__input w-full rounded-xl border border-glass-border bg-glass px-3 py-1.5 text-xs text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-											</div>
-											<div class="guest-form__field-group grid gap-1">
-												<label class="guest-form__label text-xs font-semibold text-hp-text" for="companion_last_name">Last Name <span class="text-red-500">*</span></label>
-												<input type="text" name="last_name" id="companion_last_name" required placeholder="Last name" class="guest-form__input w-full rounded-xl border border-glass-border bg-glass px-3 py-1.5 text-xs text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-											</div>
+						<!-- SCROLLABLE TWO COLUMN BODY -->
+						<div class="flex-1 overflow-y-auto px-6 py-5">
+							<div class="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+								<!-- LEFT SIDE: COMPANION GROUP FORM -->
+								<div class="lg:col-span-6 min-w-0">
+									<!-- Single Companion Form (kept hidden for JS compatibility) -->
+									<form id="walkInCompanionForm" class="guest-form--tab-content hidden" data-companion-content="single" action="#" aria-hidden="true">
+										<input type="text" name="first_name" id="companion_first_name">
+										<input type="text" name="middle_name" id="companion_middle_name">
+										<input type="text" name="last_name" id="companion_last_name">
+										<input type="number" name="age" id="companion_age">
+										<input type="hidden" name="age_type" id="companion_age_type" value="adult">
+										<span id="companionAgeComputedBadge" class="hidden">Adult</span>
+										<select name="gender" id="companion_gender"><option value="Male" selected>Male</option><option value="Female">Female</option></select>
+										<select name="is_foreigner" id="companionIsForeigner"><option value="0" selected>Filipino</option><option value="1">Foreigner</option></select>
+										<input type="text" name="phone" id="companion_phone">
+										<input type="email" name="email" id="companion_email">
+										<div id="walkInSingleCompanionAmenityWrap" style="display: none;"><select name="amenity_id" id="walkInCompanionAmenity"><option value="" selected>No amenity</option></select></div>
+										<div id="singleCompanionAccessRow">
+											<div id="singleCompanionFreeEntranceWrap" style="display: none;"><input type="checkbox" name="is_free_entrance" id="companion_is_free_entrance" value="1"></div>
+											<div id="singleCompanionPoolWrap"><span id="singleCompanionPoolSubtext"></span><span id="singleCompanionPoolBenefitBadge" class="hidden"></span><input type="checkbox" name="has_pool_access" id="companion_has_pool_access" value="1"></div>
 										</div>
+									</form>
 
-										<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-											<div class="guest-form__field-group grid gap-1">
-												<div class="flex items-center justify-between">
-													<label class="guest-form__label text-xs font-semibold text-hp-text" for="companion_age">Age <span class="text-red-500">*</span></label>
-													<span id="companionAgeComputedBadge" class="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.2 text-[0.65rem] font-bold text-emerald-700 dark:text-emerald-300">Adult</span>
-												</div>
-												<input type="number" name="age" id="companion_age" min="0" max="130" required placeholder="Age" class="guest-form__input w-full rounded-xl border border-glass-border bg-glass px-3 py-1.5 text-xs text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-												<input type="hidden" name="age_type" id="companion_age_type" value="adult">
-											</div>
-											<div class="guest-form__field-group grid gap-1">
-												<label class="guest-form__label text-xs font-semibold text-hp-text" for="companion_gender">Gender <span class="text-red-500">*</span></label>
-												<select name="gender" id="companion_gender" required class="guest-form__select w-full rounded-xl border border-glass-border bg-glass px-3 py-1.5 text-xs font-semibold text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-													<option value="Male" selected>Male</option>
-													<option value="Female">Female</option>
-												</select>
-											</div>
-											<div class="guest-form__field-group grid gap-1">
-												<label class="guest-form__label text-xs font-semibold text-hp-text" for="companionIsForeigner">Nationality <span class="text-red-500">*</span></label>
-												<select name="is_foreigner" id="companionIsForeigner" class="guest-form__select w-full rounded-xl border border-glass-border bg-glass px-3 py-1.5 text-xs font-semibold text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-													<option value="0" selected>Filipino</option>
-													<option value="1">Foreigner</option>
-												</select>
-											</div>
-										</div>
-
-										<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-											<div class="guest-form__field-group grid gap-1">
-												<label class="guest-form__label text-xs font-semibold text-hp-text" for="companion_phone">Phone</label>
-												<input type="text" name="phone" id="companion_phone" placeholder="Optional phone" class="guest-form__input w-full rounded-xl border border-glass-border bg-glass px-3 py-1.5 text-xs text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-											</div>
-											<div class="guest-form__field-group grid gap-1">
-												<label class="guest-form__label text-xs font-semibold text-hp-text" for="companion_email">Email</label>
-												<input type="email" name="email" id="companion_email" placeholder="Optional email" class="guest-form__input w-full rounded-xl border border-glass-border bg-glass px-3 py-1.5 text-xs text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-											</div>
-										</div>
-
-										<div class="guest-form__field-group grid gap-1" id="walkInSingleCompanionAmenityWrap" style="display: none;">
-											<label class="guest-form__label text-xs font-semibold text-hp-text" for="walkInCompanionAmenity">Assign to Amenity</label>
-											<select name="amenity_id" id="walkInCompanionAmenity" class="guest-form__select w-full rounded-xl border border-glass-border bg-glass px-3 py-1.5 text-xs font-semibold text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-												<option value="" selected>No amenity</option>
-											</select>
-										</div>
-
-										<div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="singleCompanionAccessRow">
-											<div class="flex items-center justify-between rounded-xl border border-amber-500/30 bg-amber-500/5 p-2 dark:border-amber-500/20" id="singleCompanionFreeEntranceWrap" style="display: none;">
-												<div class="flex items-center gap-2 min-w-0">
-													<i class="bi bi-ticket-perforated-fill text-amber-600 text-sm shrink-0"></i>
-													<div class="min-w-0">
-														<p class="m-0 text-xs font-bold text-amber-900 dark:text-amber-200 truncate">Free Entrance</p>
-														<p class="m-0 text-[0.65rem] text-hp-text-muted truncate">Waive fee (Promo/PWD)</p>
-													</div>
-												</div>
-												<label class="relative inline-flex cursor-pointer items-center shrink-0">
-													<input type="checkbox" name="is_free_entrance" id="companion_is_free_entrance" value="1" class="h-4 w-4 accent-hp-green rounded cursor-pointer">
-												</label>
-											</div>
-
-											<div class="flex items-center justify-between rounded-xl border border-sky-500/30 bg-sky-500/5 p-2 dark:border-sky-500/20" id="singleCompanionPoolWrap">
-												<div class="flex items-center gap-2 min-w-0">
-													<i class="bi bi-water text-sm text-sky-600 dark:text-sky-400 shrink-0"></i>
-													<div class="min-w-0">
-														<p class="m-0 text-xs font-bold text-sky-900 dark:text-sky-200 truncate">Pool Pass</p>
-														<p class="m-0 text-[0.65rem] text-hp-text-muted truncate" id="singleCompanionPoolSubtext">Grant pool access</p>
-													</div>
-												</div>
-												<div class="flex items-center gap-2 shrink-0">
-													<span id="singleCompanionPoolBenefitBadge" class="hidden text-[0.68rem] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-md">Free Benefit</span>
-													<label class="relative inline-flex cursor-pointer items-center shrink-0">
-														<input type="checkbox" name="has_pool_access" id="companion_has_pool_access" value="1" class="h-4 w-4 accent-hp-green rounded cursor-pointer">
-													</label>
-												</div>
-											</div>
-										</div>
-									</div>
-
-									<div class="guest-form__actions flex flex-wrap justify-end pt-1">
-										<button type="submit" class="guest-form__button inline-flex items-center gap-2 cursor-pointer rounded-xl border-0 bg-hp-green px-5 py-2 text-xs font-bold text-white transition-all duration-200 hover:bg-hp-green-dark shadow-sm active:scale-[0.98]">
-											<i class="bi bi-person-plus-fill"></i>
-											<span>Add Single Companion</span>
-										</button>
-									</div>
-								</form>
-
-								<!-- Bulk Companion Form -->
-								<form id="walkInBulkCompanionForm" class="guest-form--tab-content guest-form--tab-content--active grid gap-2.5" data-companion-content="bulk" action="#">
-									<div class="rounded-2xl border border-glass-border bg-glass/60 dark:bg-white/5 p-3 sm:p-3.5 grid gap-2.5">
-										<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-											<div class="guest-form__field-group grid gap-1">
-												<label class="guest-form__label text-xs font-semibold text-hp-text">Gender</label>
-												<div class="flex overflow-hidden rounded-xl border border-glass-border bg-glass">
-													<label class="flex-1 text-center cursor-pointer">
+									<!-- Bulk Companion Form -->
+									<form id="walkInBulkCompanionForm" class="guest-form--tab-content guest-form--tab-content--active space-y-4" data-companion-content="bulk" action="#">
+										<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+											<div>
+												<label class="mb-1.5 block text-xs font-semibold text-neutral-700 dark:text-neutral-300">Gender</label>
+												<div class="grid grid-cols-2 overflow-hidden rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900">
+													<label class="cursor-pointer text-center border-r border-neutral-300 dark:border-neutral-700">
 														<input type="radio" name="gender" value="Male" checked class="peer sr-only">
-														<span class="block py-1.5 text-xs font-semibold transition-colors peer-checked:bg-hp-green peer-checked:text-white border-r border-glass-border">Male</span>
+														<span class="block py-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300 transition-colors peer-checked:bg-emerald-800 peer-checked:text-white">Male</span>
 													</label>
-													<label class="flex-1 text-center cursor-pointer">
+													<label class="cursor-pointer text-center">
 														<input type="radio" name="gender" value="Female" class="peer sr-only">
-														<span class="block py-1.5 text-xs font-semibold transition-colors peer-checked:bg-hp-green peer-checked:text-white">Female</span>
+														<span class="block py-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300 transition-colors peer-checked:bg-emerald-800 peer-checked:text-white">Female</span>
 													</label>
 												</div>
 											</div>
-											<div class="guest-form__field-group grid gap-1">
-												<label class="guest-form__label text-xs font-semibold text-hp-text">Nationality</label>
-												<div class="flex overflow-hidden rounded-xl border border-glass-border bg-glass">
-													<label class="flex-1 text-center cursor-pointer">
+											<div>
+												<label class="mb-1.5 block text-xs font-semibold text-neutral-700 dark:text-neutral-300">Nationality</label>
+												<div class="grid grid-cols-2 overflow-hidden rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900">
+													<label class="cursor-pointer text-center border-r border-neutral-300 dark:border-neutral-700">
 														<input type="radio" name="is_foreigner" value="0" checked class="peer sr-only">
-														<span class="block py-1.5 text-xs font-semibold transition-colors peer-checked:bg-hp-green peer-checked:text-white border-r border-glass-border">Filipino</span>
+														<span class="block py-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300 transition-colors peer-checked:bg-emerald-800 peer-checked:text-white">Filipino</span>
 													</label>
-													<label class="flex-1 text-center cursor-pointer">
+													<label class="cursor-pointer text-center">
 														<input type="radio" name="is_foreigner" value="1" class="peer sr-only">
-														<span class="block py-1.5 text-xs font-semibold transition-colors peer-checked:bg-hp-green peer-checked:text-white">Foreigner</span>
+														<span class="block py-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300 transition-colors peer-checked:bg-emerald-800 peer-checked:text-white">Foreigner</span>
 													</label>
 												</div>
 											</div>
 										</div>
 
-										<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-											<div class="guest-form__field-group grid gap-1">
-												<label class="guest-form__label text-xs font-semibold text-hp-text">Age Group</label>
-												<div class="grid grid-cols-2 overflow-hidden rounded-xl border border-glass-border bg-glass text-center">
-													<label class="cursor-pointer border-b border-r border-glass-border">
+										<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+											<div>
+												<label class="mb-1.5 block text-xs font-semibold text-neutral-700 dark:text-neutral-300">Age Group</label>
+												<div class="grid grid-cols-2 overflow-hidden rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-center">
+													<label class="cursor-pointer border-b border-r border-neutral-300 dark:border-neutral-700">
 														<input type="radio" name="age_group" value="0-12" class="peer sr-only">
-														<span class="block py-1 text-xs font-semibold transition-colors peer-checked:bg-hp-green peer-checked:text-white">Kids (0-12)</span>
+														<span class="block px-1.5 py-1.5 text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 transition-colors peer-checked:bg-emerald-800 peer-checked:text-white">Kids (0-12)</span>
 													</label>
-													<label class="cursor-pointer border-b border-glass-border">
+													<label class="cursor-pointer border-b border-neutral-300 dark:border-neutral-700">
 														<input type="radio" name="age_group" value="13-17" class="peer sr-only">
-														<span class="block py-1 text-xs font-semibold transition-colors peer-checked:bg-hp-green peer-checked:text-white">Teens (13-17)</span>
+														<span class="block px-1.5 py-1.5 text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 transition-colors peer-checked:bg-emerald-800 peer-checked:text-white">Teens (13-17)</span>
 													</label>
-													<label class="cursor-pointer border-r border-glass-border">
+													<label class="cursor-pointer border-r border-neutral-300 dark:border-neutral-700">
 														<input type="radio" name="age_group" value="18-59" checked class="peer sr-only">
-														<span class="block py-1 text-xs font-semibold transition-colors peer-checked:bg-hp-green peer-checked:text-white">Adults (18-59)</span>
+														<span class="block px-1.5 py-1.5 text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 transition-colors peer-checked:bg-emerald-800 peer-checked:text-white">Adults (18-59)</span>
 													</label>
 													<label class="cursor-pointer">
 														<input type="radio" name="age_group" value="60+" class="peer sr-only">
-														<span class="block py-1 text-xs font-semibold transition-colors peer-checked:bg-hp-green peer-checked:text-white">Seniors (60+)</span>
+														<span class="block px-1.5 py-1.5 text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 transition-colors peer-checked:bg-emerald-800 peer-checked:text-white">Seniors (60+)</span>
 													</label>
 												</div>
 											</div>
 
-											<div class="guest-form__field-group grid gap-1">
-												<label class="guest-form__label text-xs font-semibold text-hp-text">Group Quantity</label>
-												<div class="flex items-center gap-1.5 rounded-xl border border-glass-border bg-glass p-1">
-													<button type="button" id="walkInBulkQtyMinusBtn" class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-black/5 dark:bg-white/10 text-base font-extrabold text-hp-text transition-colors hover:bg-black/10">−</button>
-													<input type="number" name="quantity" id="bulk_companion_quantity" value="1" min="1" max="500" class="no-spinners m-0 w-full flex-1 border-0 bg-transparent text-center font-display text-base font-bold text-hp-green-dark dark:text-hp-green focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none">
-													<button type="button" id="walkInBulkQtyPlusBtn" class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-black/5 dark:bg-white/10 text-base font-extrabold text-hp-text transition-colors hover:bg-black/10">+</button>
+											<div>
+												<label class="mb-1.5 block text-xs font-semibold text-neutral-700 dark:text-neutral-300" for="bulk_companion_quantity">Quantity</label>
+												<div class="flex h-10 items-center rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 px-1">
+													<button type="button" id="walkInBulkQtyMinusBtn" class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-white dark:bg-neutral-800 text-sm font-bold text-neutral-700 dark:text-neutral-200 shadow-2xs hover:bg-neutral-100">−</button>
+													<input type="number" name="quantity" id="bulk_companion_quantity" value="1" min="1" max="500" class="no-spinners m-0 w-full flex-1 border-0 bg-transparent text-center font-mono text-sm font-bold text-neutral-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none">
+													<button type="button" id="walkInBulkQtyPlusBtn" class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-white dark:bg-neutral-800 text-sm font-bold text-neutral-700 dark:text-neutral-200 shadow-2xs hover:bg-neutral-100">+</button>
 												</div>
 											</div>
 										</div>
 
-										<div class="guest-form__field-group grid gap-1" id="walkInBulkCompanionAmenityWrap" style="display: none;">
-											<label class="guest-form__label text-xs font-semibold text-hp-text" for="walkInBulkCompanionAmenity">Assign to Amenity</label>
-											<select name="amenity_id" id="walkInBulkCompanionAmenity" class="guest-form__select w-full rounded-xl border border-glass-border bg-glass px-3 py-1.5 text-xs font-semibold text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
+										<div id="walkInBulkCompanionAmenityWrap" style="display: none;">
+											<div class="mb-1.5 flex items-center justify-between">
+												<label class="text-xs font-semibold text-neutral-700 dark:text-neutral-300 m-0" for="walkInBulkCompanionAmenity">Assign to Amenity</label>
+												<span class="text-[11px] text-neutral-400">Optional</span>
+											</div>
+											<select name="amenity_id" id="walkInBulkCompanionAmenity" class="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 px-3 py-2 text-xs font-semibold text-neutral-900 dark:text-white focus:border-emerald-700 focus:outline-none">
 												<option value="" selected>No amenity</option>
 											</select>
 										</div>
 
 										<div class="grid grid-cols-1 gap-2" id="bulkCompanionAccessRow">
 											<!-- Free Entrance Compact Stepper Card -->
-											<div class="rounded-xl border border-amber-500/30 bg-amber-500/5 dark:bg-amber-500/10 p-2 flex flex-col justify-between gap-1 transition-all" id="bulkCompanionFreeEntranceWrap" style="display: none;">
+											<div class="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/50 p-3 flex flex-col justify-between gap-1.5" id="bulkCompanionFreeEntranceWrap" style="display: none;">
 												<div class="flex items-center justify-between gap-1">
-													<label class="text-[0.7rem] font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1 cursor-pointer m-0 select-none truncate" for="bulk_companion_free_quantity">
+													<label class="text-xs font-semibold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5 cursor-pointer m-0 select-none truncate" for="bulk_companion_free_quantity">
 														<i class="bi bi-ticket-perforated-fill text-amber-600"></i> Free Entrance
 													</label>
-													<span class="text-[0.65rem] font-bold text-amber-800 dark:text-amber-300 shrink-0" id="bulkFreeQtyHint">0 of 1</span>
+													<span class="text-[11px] font-semibold text-neutral-500 shrink-0" id="bulkFreeQtyHint">0 of 1</span>
 												</div>
-												<div class="flex items-center gap-1 rounded-lg border border-amber-500/20 bg-white/90 dark:bg-black/20 p-0.5 shadow-2xs">
-													<button type="button" id="walkInBulkFreeMinusBtn" class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-black/5 dark:bg-white/10 text-xs font-extrabold text-amber-900 dark:text-amber-200 hover:bg-black/10 active:scale-95 transition-all" title="Decrease free entrance">−</button>
-													<input type="number" name="free_entrance_quantity" id="bulk_companion_free_quantity" min="0" max="1" value="0" class="no-spinners m-0 w-full flex-1 border-0 bg-transparent text-center font-display text-xs font-bold text-amber-950 dark:text-amber-100 focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none">
-													<button type="button" id="walkInBulkFreePlusBtn" class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-black/5 dark:bg-white/10 text-xs font-extrabold text-amber-900 dark:text-amber-200 hover:bg-black/10 active:scale-95 transition-all" title="Increase free entrance">+</button>
+												<div class="flex h-9 items-center gap-1 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 px-1">
+													<button type="button" id="walkInBulkFreeMinusBtn" class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-neutral-100 dark:bg-neutral-800 text-xs font-bold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200">−</button>
+													<input type="number" name="free_entrance_quantity" id="bulk_companion_free_quantity" min="0" max="1" value="0" class="no-spinners m-0 w-full flex-1 border-0 bg-transparent text-center font-mono text-xs font-bold text-neutral-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none">
+													<button type="button" id="walkInBulkFreePlusBtn" class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-neutral-100 dark:bg-neutral-800 text-xs font-bold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-200">+</button>
 												</div>
 											</div>
 
 											<!-- Pool Access Checkbox Card -->
-											<div class="flex items-center justify-between rounded-xl border border-sky-500/30 bg-sky-500/5 p-2.5 dark:border-sky-500/20" id="bulkCompanionPoolWrap">
-												<div class="flex items-center gap-2 min-w-0">
-													<i class="bi bi-water text-base text-sky-600 dark:text-sky-400 shrink-0"></i>
-													<div class="min-w-0">
-														<p class="m-0 text-xs font-bold text-sky-900 dark:text-sky-200 truncate">Pool Access Pass</p>
-														<p class="m-0 text-[0.68rem] text-hp-text-muted truncate" id="bulkCompanionPoolSubtext">Grant pool access for these companions</p>
-													</div>
+											<div class="flex items-center justify-between rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/50 px-3.5 py-2.5" id="bulkCompanionPoolWrap">
+												<div class="min-w-0 pr-3">
+													<p class="m-0 text-xs font-semibold text-neutral-900 dark:text-white truncate">Pool Access Pass</p>
+													<p class="m-0 text-[11px] text-neutral-500 truncate" id="bulkCompanionPoolSubtext">Grant pool access for these companions</p>
 												</div>
 												<div class="flex items-center gap-2 shrink-0">
-													<span id="bulkCompanionPoolBenefitBadge" class="hidden text-[0.68rem] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-md">Free Benefit</span>
-													<label class="relative inline-flex cursor-pointer items-center shrink-0">
-														<input type="checkbox" name="bulk_has_pool_access" id="bulk_companion_has_pool" value="1" class="h-4 w-4 accent-hp-green rounded cursor-pointer">
-													</label>
+													<span id="bulkCompanionPoolBenefitBadge" class="hidden rounded bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">Free Benefit</span>
+													<input type="checkbox" name="bulk_has_pool_access" id="bulk_companion_has_pool" value="1" class="h-4 w-4 accent-emerald-700 rounded cursor-pointer">
 												</div>
 												<input type="hidden" name="pool_access_quantity" id="bulk_companion_pool_quantity" value="0">
 											</div>
 										</div>
-									</div>
-									<div class="guest-form__actions flex flex-wrap justify-end pt-1">
-										<button type="submit" class="guest-form__button inline-flex items-center gap-2 cursor-pointer rounded-xl border-0 bg-hp-green px-5 py-2 text-xs font-bold text-white transition-all duration-200 hover:bg-hp-green-dark shadow-sm active:scale-[0.98]">
-											<i class="bi bi-people-fill"></i>
-											<span>Add Companions</span>
-										</button>
-									</div>
-								</form>
-							</div>
 
-							<!-- RIGHT SIDE: COMPANION PREVIEW (6 cols) -->
-							<div class="lg:col-span-6 flex flex-col gap-2.5">
-								<div class="rounded-2xl border border-glass-border bg-hp-cream/70 dark:bg-white/5 p-3 sm:p-3.5 shadow-xs flex flex-col" id="modalCompanionPreviewSection">
-									<div class="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-glass-border/40 pb-2">
-										<div class="flex items-center gap-2">
-											<i class="bi bi-person-lines-fill text-hp-green text-base"></i>
-											<h4 class="m-0 text-sm font-bold text-hp-text dark:text-[#f3f4f6]">Staged Companions</h4>
-										</div>
-										<div class="flex items-center gap-2">
-											<span id="modalCompanionPreviewCountBadge" class="rounded-full bg-hp-green/15 px-2.5 py-0.5 text-xs font-bold text-hp-green">0 companions</span>
-											<button type="button" id="toggleModalCompanionFilterBtn" class="flex h-7 items-center gap-1.5 px-2.5 rounded-lg border border-glass-border bg-glass text-xs font-semibold text-hp-text hover:bg-glass-hover hover:border-glass-border-strong transition-colors cursor-pointer" title="Toggle Search & Filter">
-												<i class="bi bi-funnel text-xs text-hp-green"></i>
-												<span class="text-[0.72rem]">Filter</span>
-											</button>
-											<button type="button" id="modalCompanionClearAllBtn" class="hidden text-xs font-semibold text-red-500 hover:text-red-700 transition-colors cursor-pointer">
-												Clear
+										<div class="flex justify-end pt-1">
+											<button type="submit" class="inline-flex h-9 items-center gap-1.5 cursor-pointer rounded-lg border-0 bg-emerald-800 px-4 text-xs font-semibold text-white transition-colors hover:bg-emerald-900">
+												<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+												<span>Add Companions</span>
 											</button>
 										</div>
-									</div>
+									</form>
+								</div>
 
-									<!-- Modal Staged Search & Filter Toolbar (Default is hidden) -->
-									<div id="modalCompanionFilterToolbar" class="mb-2 hidden flex-wrap items-center gap-1.5 rounded-xl border border-glass-border/70 bg-glass/70 p-2 transition-all animate-fade-in">
-										<!-- Search single companion by name -->
-										<div class="relative flex-1 min-w-[130px]">
-											<i class="bi bi-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[0.65rem] text-hp-text-muted/70"></i>
-											<input type="text" id="modalCompanionSearchInput" placeholder="Search single name..." class="w-full rounded-lg border border-glass-border bg-glass py-1 pl-7 pr-2 text-[0.72rem] text-hp-text placeholder:text-hp-text-muted/60 focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-										</div>
-										
-										<!-- Filter bulk: Gender -->
-										<div class="w-auto min-w-[90px]">
-											<select id="modalCompanionFilterGender" class="w-full rounded-lg border border-glass-border bg-glass px-2 py-1 text-[0.72rem] font-medium text-hp-text focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-												<option value="">Gender</option>
-												<option value="Male">Male</option>
-												<option value="Female">Female</option>
-											</select>
-										</div>
-
-										<!-- Filter bulk: Age Group -->
-										<div class="w-auto min-w-[100px]">
-											<select id="modalCompanionFilterAgeGroup" class="w-full rounded-lg border border-glass-border bg-glass px-2 py-1 text-[0.72rem] font-medium text-hp-text focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-												<option value="">Age Group</option>
-												<option value="0-12">Kids (0-12)</option>
-												<option value="13-17">Teens (13-17)</option>
-												<option value="18-59">Adults (18-59)</option>
-												<option value="60+">Seniors (60+)</option>
-											</select>
+								<!-- RIGHT SIDE: STAGED COMPANIONS -->
+								<div class="lg:col-span-6 min-w-0 space-y-4">
+									<div class="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-900/40 p-4" id="modalCompanionPreviewSection">
+										<div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 dark:border-neutral-800 pb-2.5">
+											<h4 class="m-0 text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">Staged Companions</h4>
+											<div class="flex items-center gap-2">
+												<span id="modalCompanionPreviewCountBadge" class="rounded-md bg-neutral-200/70 dark:bg-neutral-800 px-2 py-0.5 text-[11px] font-semibold text-neutral-700 dark:text-neutral-300">0 companions</span>
+												<button type="button" id="toggleModalCompanionFilterBtn" class="inline-flex h-7 items-center gap-1 px-2.5 rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-[11px] font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 transition-colors cursor-pointer" title="Toggle Search & Filter">
+													<i class="bi bi-funnel text-[11px]"></i>
+													<span>Filter</span>
+												</button>
+												<button type="button" id="modalCompanionClearAllBtn" class="hidden text-xs font-semibold text-red-600 hover:text-red-700 cursor-pointer border-0 bg-transparent p-0">Clear</button>
+											</div>
 										</div>
 
-										<button type="button" id="modalCompanionFilterResetBtn" class="hidden items-center gap-1 rounded-lg border border-glass-border bg-glass px-2 py-1 text-[0.68rem] font-semibold text-hp-text-muted hover:text-red-500 hover:border-red-500/30 transition-colors cursor-pointer" title="Reset filters">
-											<i class="bi bi-x-circle"></i>
-										</button>
-									</div>
+										<!-- Modal Staged Search & Filter Toolbar (Default is hidden) -->
+										<div id="modalCompanionFilterToolbar" class="mb-2.5 hidden flex-wrap items-center gap-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-2">
+											<div class="relative flex-1 min-w-[130px]">
+												<i class="bi bi-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-neutral-400"></i>
+												<input type="text" id="modalCompanionSearchInput" placeholder="Search single name..." class="h-7 w-full rounded-md border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 pl-7 pr-2 text-[11px] text-neutral-900 dark:text-white focus:border-emerald-700 focus:outline-none">
+											</div>
+											<div class="w-auto min-w-[90px]">
+												<select id="modalCompanionFilterGender" class="h-7 w-full rounded-md border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 px-2 text-[11px] font-medium text-neutral-800 dark:text-white focus:border-emerald-700 focus:outline-none">
+													<option value="">Gender</option>
+													<option value="Male">Male</option>
+													<option value="Female">Female</option>
+												</select>
+											</div>
+											<div class="w-auto min-w-[100px]">
+												<select id="modalCompanionFilterAgeGroup" class="h-7 w-full rounded-md border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 px-2 text-[11px] font-medium text-neutral-800 dark:text-white focus:border-emerald-700 focus:outline-none">
+													<option value="">Age Group</option>
+													<option value="0-12">Kids (0-12)</option>
+													<option value="13-17">Teens (13-17)</option>
+													<option value="18-59">Adults (18-59)</option>
+													<option value="60+">Seniors (60+)</option>
+												</select>
+											</div>
+											<button type="button" id="modalCompanionFilterResetBtn" class="hidden items-center gap-1 rounded-md border border-neutral-300 bg-white px-2 py-1 text-[11px] font-semibold text-neutral-600 hover:text-red-600 cursor-pointer" title="Reset filters">
+												<i class="bi bi-x-circle"></i>
+											</button>
+										</div>
 
-									<!-- Scrollable Staged List Container -->
-									<div id="modalCompanionPreviewList" class="grid gap-2 max-h-[220px] sm:max-h-[250px] overflow-y-auto pr-1.5 [scrollbar-width:thin]">
-										<!-- Populated dynamically via JS -->
+										<!-- Scrollable Staged List Container -->
+										<div id="modalCompanionPreviewList" class="grid gap-2 max-h-[280px] overflow-y-auto pr-1 [scrollbar-width:thin]">
+											<!-- Populated dynamically via JS -->
+										</div>
 									</div>
 								</div>
 							</div>
 						</div>
 
-						<!-- MODAL FOOTER ACTIONS -->
-						<div class="shrink-0 mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-glass-border/40 pt-3">
-							<div class="text-xs font-semibold text-hp-text-muted">
+						<!-- PINNED MODAL FOOTER -->
+						<div class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#1a1e1b] px-6 py-3.5">
+							<div class="text-xs font-medium text-neutral-500">
 								<span id="modalCompanionFooterSummary">0 companions added so far</span>
 							</div>
-							<div class="flex flex-wrap items-center gap-2.5">
-								<button type="button" class="guest-form__button--secondary cursor-pointer rounded-xl border border-glass-border bg-glass px-4 py-2 text-xs font-semibold text-hp-text transition-all duration-200 hover:bg-glass-hover hover:border-glass-border-strong" data-close-companion-modal="true">Cancel</button>
-								<button type="button" id="modalConfirmAllCompanionsBtn" class="inline-flex items-center gap-2 cursor-pointer rounded-xl border-0 bg-hp-green px-6 py-2 text-xs sm:text-sm font-bold text-white transition-all duration-200 hover:bg-hp-green-dark shadow-md active:scale-[0.98]" data-close-companion-modal="true">
-									<i class="bi bi-check2-circle text-base"></i>
+							<div class="flex items-center gap-2">
+								<button type="button" class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-4 text-xs font-semibold text-neutral-700 dark:text-neutral-200 transition-colors hover:bg-neutral-100" data-close-companion-modal="true">Cancel</button>
+								<button type="button" id="modalConfirmAllCompanionsBtn" class="inline-flex h-9 items-center gap-1.5 cursor-pointer rounded-lg border-0 bg-emerald-800 px-4 text-xs font-semibold text-white transition-colors hover:bg-emerald-900" data-close-companion-modal="true">
+									<i class="bi bi-check2-circle text-sm"></i>
 									<span>Confirm</span>
 								</button>
 							</div>
@@ -2413,6 +2153,17 @@
 
 						<form id="walkInGroupEditForm" class="grid gap-3" action="#">
 							<input type="hidden" id="groupEditGroupIndex" value="-1">
+
+							<!-- Assign to Amenity -->
+							<div id="groupEditAmenityWrap" class="grid gap-1" style="display: none;">
+								<div class="flex items-center justify-between">
+									<label class="text-xs font-bold text-hp-text dark:text-[#f3f4f6] m-0" for="groupEditAmenitySelect">Assign to Amenity</label>
+									<span class="text-[11px] text-hp-text-muted">Optional</span>
+								</div>
+								<select id="groupEditAmenitySelect" class="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-900 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-900 dark:text-white">
+									<option value="">No amenity</option>
+								</select>
+							</div>
 
 							<!-- Row 1: Group Quantity (Inline Row) -->
 							<div class="flex items-center justify-between gap-3 rounded-xl border border-glass-border bg-glass/60 dark:bg-white/5 px-3.5 py-2.5">
@@ -3944,6 +3695,32 @@
 					</div>
 				</div>
 
+	{{-- Check-in Date Range Modal (outside .dash-layout so backdrop covers header & sidebar) --}}
+	<div class="guest-modal fixed inset-0 z-[1400] hidden items-center justify-center p-4 is-open:flex" style="z-index: 1400 !important;" id="resvDateRangeModal" aria-hidden="true">
+		<div class="guest-modal__backdrop absolute inset-0 bg-black/55 dark:bg-black/75" data-close-resv-date-modal="true"></div>
+		<div class="relative z-[1] w-full max-w-sm overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-[#1a1d1b]" role="dialog" aria-modal="true" aria-labelledby="resvDateRangeModalTitle">
+			<div class="flex items-center justify-between border-b border-slate-100 px-5 py-3.5 dark:border-white/10">
+				<h3 id="resvDateRangeModalTitle" class="m-0 text-sm font-bold text-slate-900 dark:text-white">Check-in Date Range</h3>
+				<button type="button" data-close-resv-date-modal="true" aria-label="Close" class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200">
+					<i class="bi bi-x-lg text-xs"></i>
+				</button>
+			</div>
+			<div class="grid gap-3 px-5 py-4">
+				<label class="grid gap-1 text-xs font-semibold text-slate-700 dark:text-slate-200">
+					<span>From</span>
+					<input type="date" id="resvDateFrom" class="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 outline-none focus:border-[#155e3c] dark:border-white/15 dark:bg-neutral-900 dark:text-white">
+				</label>
+				<label class="grid gap-1 text-xs font-semibold text-slate-700 dark:text-slate-200">
+					<span>To</span>
+					<input type="date" id="resvDateTo" class="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 outline-none focus:border-[#155e3c] dark:border-white/15 dark:bg-neutral-900 dark:text-white">
+				</label>
+			</div>
+			<div class="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50 px-5 py-3 dark:border-white/10 dark:bg-white/[0.03]">
+				<button type="button" id="resvDateRangeClearBtn" class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10">Clear</button>
+				<button type="button" id="resvDateRangeDoneBtn" class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#155e3c] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#114b30]">Apply</button>
+			</div>
+		</div>
+	</div>
 	<x-staff_chatbot />
 
 	<script>

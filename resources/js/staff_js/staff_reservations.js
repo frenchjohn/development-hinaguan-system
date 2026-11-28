@@ -2099,11 +2099,52 @@ window.AppPage['staff_reservations'] = function () {
         );
         if (readyBadge) {
             if (isComplete) {
-                readyBadge.className = 'inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-400';
-                readyBadge.innerHTML = '<i class="bi bi-check-circle-fill text-[0.7rem]"></i><span>Primary Guest Verified</span>';
+                readyBadge.className = 'inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400';
+                readyBadge.innerHTML = '<i class="bi bi-check-circle-fill text-[10px]"></i><span>Verified</span>';
             } else {
-                readyBadge.className = 'inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-400';
-                readyBadge.innerHTML = '<i class="bi bi-exclamation-circle-fill text-[0.7rem]"></i><span>Details Needed</span>';
+                readyBadge.className = 'inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/30 dark:text-amber-400';
+                readyBadge.innerHTML = '<i class="bi bi-exclamation-circle-fill text-[10px]"></i><span>Details Needed</span>';
+            }
+        }
+
+        // Sync Walk-In style Main Guest Card (Empty vs Filled state)
+        const emptyState = document.getElementById('checkInMainGuestEmptyState');
+        const filledState = document.getElementById('checkInMainGuestFilledState');
+        const cardName = document.getElementById('checkInMainGuestCardName');
+        const cardRateBadge = document.getElementById('checkInMainGuestCardRateBadge');
+        const cardNat = document.getElementById('checkInMainGuestCardNationality');
+        const cardDetails = document.getElementById('checkInMainGuestCardDetails');
+        const cardContact = document.getElementById('checkInMainGuestCardContact');
+        const sidebarStatus = document.getElementById('checkInMainGuestStatus');
+
+        if (emptyState && filledState) {
+            if (isComplete) {
+                emptyState.classList.add('hidden');
+                filledState.classList.remove('hidden');
+                filledState.classList.add('flex');
+
+                const fullName = [checkInPrimaryGuest.first_name, checkInPrimaryGuest.middle_name, checkInPrimaryGuest.last_name].filter(Boolean).join(' ');
+                if (cardName) cardName.textContent = fullName;
+                const parsedAge = parseInt(checkInPrimaryGuest.age, 10);
+                if (cardRateBadge) {
+                    cardRateBadge.textContent = (!isNaN(parsedAge) && parsedAge < 13) ? 'Child Rate' : 'Adult Rate';
+                }
+                if (cardNat) cardNat.textContent = checkInPrimaryGuest.is_foreigner ? 'Foreigner' : 'Filipino';
+                if (cardDetails) cardDetails.textContent = `${checkInPrimaryGuest.age} yrs · ${checkInPrimaryGuest.gender}`;
+                if (cardContact) cardContact.textContent = [checkInPrimaryGuest.phone, checkInPrimaryGuest.email].filter(Boolean).join(' · ') || 'No contact info';
+            } else {
+                emptyState.classList.remove('hidden');
+                filledState.classList.add('hidden');
+                filledState.classList.remove('flex');
+            }
+        }
+        if (sidebarStatus) {
+            if (isComplete) {
+                sidebarStatus.className = 'walkin-status-indicator inline-flex items-center justify-center w-5 h-5 rounded border border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold shrink-0';
+                sidebarStatus.innerHTML = '<i class="bi bi-check text-xs"></i>';
+            } else {
+                sidebarStatus.className = 'walkin-status-indicator inline-flex items-center justify-center w-5 h-5 rounded border border-slate-300 dark:border-white/20 bg-slate-100 dark:bg-white/10 text-slate-400 text-[11px] font-semibold shrink-0';
+                sidebarStatus.innerHTML = '<i class="bi bi-person text-[11px]"></i>';
             }
         }
 
@@ -2248,13 +2289,62 @@ window.AppPage['staff_reservations'] = function () {
     };
     bindCheckInMainGuestInputs();
 
-    // Check-in navigation helper (Smooth scroll instead of tab hiding)
-    const switchCheckInTab = (targetId) => {
-        const targetEl = document.getElementById(targetId);
-        if (targetEl) {
-            targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+    // Main Guest Sub-Modal Open/Close/Save (Walk-In Style)
+    const checkInMainGuestModal = document.getElementById('checkInMainGuestModal');
+    const openCheckInMainGuestModal = () => {
+        if (!checkInMainGuestModal) return;
+        checkInMainGuestModal.classList.add('is-open');
+        checkInMainGuestModal.setAttribute('aria-hidden', 'false');
     };
+    const closeCheckInMainGuestModal = () => {
+        if (!checkInMainGuestModal) return;
+        checkInMainGuestModal.classList.remove('is-open');
+        checkInMainGuestModal.setAttribute('aria-hidden', 'true');
+    };
+    document.getElementById('checkInMainGuestCard')?.addEventListener('click', (e) => {
+        if (e.target.closest('#checkInEditMainGuestBtn')) return;
+        openCheckInMainGuestModal();
+    });
+    document.getElementById('checkInEditMainGuestBtn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openCheckInMainGuestModal();
+    });
+    document.querySelectorAll('[data-close-checkin-main-guest-modal="true"]').forEach(btn => {
+        btn.addEventListener('click', closeCheckInMainGuestModal);
+    });
+    document.getElementById('saveCheckInMainGuestBtn')?.addEventListener('click', () => {
+        const { isValid, firstInvalid } = validateCheckInMainGuestFields(true);
+        const err = document.getElementById('checkInMainGuestModalError');
+        if (!isValid) {
+            if (err) err.classList.remove('hidden');
+            firstInvalid?.focus();
+            return;
+        }
+        if (err) err.classList.add('hidden');
+        syncCheckInPrimaryGuestUI();
+        closeCheckInMainGuestModal();
+    });
+
+    // Check-in tab switching (Walk-In 3-tab sidebar style)
+    const switchCheckInTab = (targetId) => {
+        document.querySelectorAll('.checkin-tab-pane').forEach(pane => {
+            const isActive = pane.id === targetId;
+            pane.classList.toggle('hidden', !isActive);
+            pane.classList.toggle('flex', isActive);
+        });
+        document.querySelectorAll('[data-checkin-target]').forEach(btn => {
+            btn.classList.toggle('is-active', btn.dataset.checkinTarget === targetId);
+        });
+        const scrollArea = document.getElementById('checkInScrollContent');
+        if (scrollArea) scrollArea.scrollTop = 0;
+    };
+
+    document.querySelectorAll('[data-checkin-target]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const target = btn.dataset.checkinTarget;
+            if (target) switchCheckInTab(target);
+        });
+    });
 
     document.querySelectorAll('[data-checkin-step-to]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -2935,20 +3025,20 @@ window.AppPage['staff_reservations'] = function () {
             amenitiesContainer.classList.remove('hidden');
             if (resAmenities.length === 0) {
                 amenitiesContainer.innerHTML = `
-                    <div class="py-12 text-center text-xs text-hp-text-muted/70 italic">
-                        <i class="bi bi-inbox text-3xl block mb-2 opacity-50"></i>
-                        No amenities reserved for this booking.
+                    <div class="flex flex-col items-center justify-center p-8 text-center text-slate-500 rounded-lg border border-dashed border-slate-300 bg-slate-50/50 dark:border-white/15 dark:bg-white/[0.02]">
+                        <i class="bi bi-house-door text-2xl mb-1 text-slate-400"></i>
+                        <span class="text-xs">No amenities reserved for this booking.</span>
                     </div>
                 `;
             } else {
-                let amCardsHtml = '';
+                let rowsHtml = '';
                 resAmenities.forEach((ra, idx) => {
                     const am = ra.amenity || {};
                     const fullAm = allAmenities.find(a => String(a.id) === String(am.id || ra.amenity_id)) || {};
                     const amName = am.amenities_name || fullAm.amenities_name || 'Amenity';
                     const maxCap = (am.maximum_capacity !== null && am.maximum_capacity !== undefined && am.maximum_capacity !== '') ? am.maximum_capacity : (fullAm.maximum_capacity || 'No limit');
                     const addHead = parseFloat(am.additional_per_head || fullAm.additional_per_head || 0);
-                    const addHeadText = addHead > 0 ? `+₱${addHead.toFixed(2)}/head` : '';
+                    const addHeadText = addHead > 0 ? ` (+₱${addHead.toFixed(2)}/extra)` : '';
 
                     const bookingPrice = parseFloat(ra.price_at_booking ?? ra.price);
                     let price = !isNaN(bookingPrice) && bookingPrice > 0 ? bookingPrice : 0;
@@ -2959,44 +3049,46 @@ window.AppPage['staff_reservations'] = function () {
                         price = !isNaN(slotPrice) ? slotPrice : 0;
                     }
 
-                    const raStart = formatDateForInput(ra.start_date) || masterStart;
-                    const raEnd = formatDateForInput(ra.end_date) || masterEnd;
-                    const raStartSlot = ra.start_slot || slot;
-                    const raEndSlot = ra.end_slot || raStartSlot;
-                    const staySnippet = (raStart === raEnd) ? `${formatDisplayDate(raStart)} (${raStartSlot})` : `${formatDisplayDate(raStart)} (${raStartSlot}) – ${formatDisplayDate(raEnd)} (${raEndSlot})`;
-
                     const hasFreeEntrance = Boolean(am.free_entrance || am.benefits?.free_entrance || fullAm.benefits?.free_entrance || fullAm.free_entrance);
                     const hasFreePool = Boolean(am.free_pool || am.benefits?.free_pool || fullAm.benefits?.free_pool || fullAm.free_pool);
 
-                    amCardsHtml += `
-                        <div class="group flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-glass-border bg-glass hover:border-hp-green/40 hover:bg-glass-hover transition-all">
-                            <div class="min-w-0 flex-1">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="font-bold text-sm text-hp-text dark:text-[#f3f4f6] truncate">${escapeHtml(amName)}</span>
-                                    ${hasFreeEntrance ? '<span class="inline-flex items-center justify-center rounded-md px-1.5 py-0.5 text-xs text-emerald-700 bg-emerald-500/15 border border-emerald-500/30 dark:text-emerald-300 shadow-2xs" title="Free Entrance Included"><i class="bi bi-ticket-perforated-fill"></i></span>' : ''}
-                                    ${hasFreePool ? '<span class="inline-flex items-center justify-center rounded-md px-1.5 py-0.5 text-xs text-sky-700 bg-sky-500/15 border border-sky-500/30 dark:text-sky-300 shadow-2xs" title="Free Pool Included"><i class="bi bi-water"></i></span>' : ''}
-                                </div>
-                                <div class="flex items-center gap-3 text-xs text-hp-text-muted mt-1 flex-wrap">
-                                    <span><i class="bi bi-people-fill text-[0.7rem] text-hp-green mr-1"></i>Capacity: ${maxCap}</span>
-                                    ${addHeadText ? `<span><i class="bi bi-plus-circle text-[0.7rem] text-amber-500 mr-1"></i>${addHeadText}</span>` : ''}
-                                    <span><i class="bi bi-clock-history text-[0.7rem] text-hp-text-muted mr-1"></i>${escapeHtml(staySnippet)}</span>
-                                </div>
-                            </div>
-                            <div class="text-right shrink-0 flex items-center gap-2.5">
-                                <div>
-                                    <div class="text-[0.7rem] uppercase tracking-wider text-hp-text-muted font-bold">Rate</div>
-                                    <strong class="text-sm font-black text-hp-green dark:text-emerald-400">₱${price.toFixed(2)}</strong>
-                                </div>
-                                ${resAmenities.length > 1 ? `
-                                    <button type="button" class="checkin-remove-amenity-btn cursor-pointer text-gray-400 hover:text-red-500 hover:bg-red-500/10 p-1.5 rounded-xl border border-transparent hover:border-red-200 dark:hover:border-red-800 transition-colors" data-index="${idx}" title="Remove this amenity">
-                                        <i class="bi bi-trash3 text-sm"></i>
-                                    </button>
+                    rowsHtml += `
+                        <tr class="border-b border-slate-100 last:border-0 hover:bg-slate-50/60 dark:border-white/10 dark:hover:bg-white/[0.02]">
+                            <td class="px-4 py-3 align-middle">
+                                <div class="font-bold text-xs text-slate-900 dark:text-white">${escapeHtml(amName)}</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">Max ${maxCap} guests${addHeadText}</div>
+                                ${(hasFreeEntrance || hasFreePool) ? `
+                                    <div class="flex items-center gap-2 mt-1">
+                                        ${hasFreeEntrance ? '<span class="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 dark:text-amber-300"><i class="bi bi-ticket-perforated-fill"></i> Free Entrance</span>' : ''}
+                                        ${hasFreePool ? '<span class="inline-flex items-center gap-1 text-[10px] font-semibold text-sky-700 dark:text-sky-300"><i class="bi bi-water"></i> Free Pool</span>' : ''}
+                                    </div>
                                 ` : ''}
-                            </div>
-                        </div>
+                            </td>
+                            <td class="px-4 py-3 align-middle text-right font-bold text-xs text-slate-900 dark:text-white whitespace-nowrap">₱${price.toFixed(2)}</td>
+                            <td class="px-4 py-3 align-middle text-right whitespace-nowrap w-20">
+                                ${resAmenities.length > 1 ? `
+                                    <button type="button" class="checkin-remove-amenity-btn cursor-pointer rounded-md border border-red-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-600 hover:bg-red-50 dark:border-red-900/40 dark:bg-transparent dark:text-red-400" data-index="${idx}" title="Remove this amenity">
+                                        Remove
+                                    </button>
+                                ` : '<span class="text-[11px] text-slate-400">—</span>'}
+                            </td>
+                        </tr>
                     `;
                 });
-                amenitiesContainer.innerHTML = amCardsHtml;
+                amenitiesContainer.innerHTML = `
+                    <div class="w-full overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-white/10 dark:bg-white/[0.02]">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-slate-50 border-b border-slate-200 dark:bg-white/[0.03] dark:border-white/10">
+                                <tr>
+                                    <th class="px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Amenity</th>
+                                    <th class="px-4 py-2.5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">Total</th>
+                                    <th class="px-4 py-2.5 text-right text-[11px] font-bold uppercase tracking-wider text-slate-500 w-20"></th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>
+                    </div>
+                `;
             }
         }
 
@@ -3281,29 +3373,38 @@ window.AppPage['staff_reservations'] = function () {
         sortedCategories.forEach(cat => {
             const items = groups[cat];
             const groupWrap = document.createElement('div');
-            groupWrap.className = 'amenity-category-section space-y-2.5';
+            groupWrap.className = 'overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-white/10 dark:bg-white/[0.02]';
 
-            // Category Header
             const availableCount = items.filter(a => a.is_available).length;
             const header = document.createElement('div');
-            header.className = 'flex items-center justify-between pb-1.5 border-b border-glass-border/60 sticky top-0 bg-hp-cream/90 dark:bg-[rgba(26,30,28,0.98)] backdrop-blur-sm z-10';
+            header.className = 'flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2 dark:border-white/10 dark:bg-white/[0.03]';
             header.innerHTML = `
                 <div class="flex items-center gap-2">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-hp-green dark:text-emerald-400">${escapeHtml(cat)}</span>
-                    <span class="rounded-full bg-hp-green/15 px-2 py-0.2 text-[0.68rem] font-bold text-hp-green dark:text-emerald-400">${items.length}</span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">${escapeHtml(cat)}</span>
+                    <span class="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-white/10 dark:text-slate-300">${items.length}</span>
                 </div>
-                <span class="text-[0.7rem] text-hp-text-muted">${availableCount} available</span>
+                <span class="text-[11px] font-medium text-slate-500">${availableCount} available</span>
             `;
             groupWrap.appendChild(header);
 
-            // Cards Grid
-            const cardsGrid = document.createElement('div');
-            cardsGrid.className = 'grid gap-2.5';
+            const table = document.createElement('table');
+            table.className = 'w-full text-left border-collapse';
+            table.innerHTML = `
+                <thead class="border-b border-slate-100 bg-white dark:border-white/10 dark:bg-transparent">
+                    <tr>
+                        <th class="px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Amenity</th>
+                        <th class="px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Status</th>
+                        <th class="px-4 py-2 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-400">Rate</th>
+                        <th class="px-4 py-2 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-400 w-24"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-white/10"></tbody>
+            `;
+            const tbody = table.querySelector('tbody');
 
             items.forEach(amenity => {
                 const isAvailable = Boolean(amenity.is_available);
                 const isOccupied = Boolean(amenity.is_occupied);
-                const isReserved = Boolean(amenity.is_reserved);
                 const isAlreadySelected = currentResAmenities.some(ra => String(ra.amenity_id || ra.amenity?.id) === String(amenity.id));
 
                 const hasFreeEntrance = Boolean(amenity.free_entrance || amenity.benefits?.free_entrance);
@@ -3314,71 +3415,43 @@ window.AppPage['staff_reservations'] = function () {
                 const calculatedPrice = (counts.dayCount * dayP) + (counts.nightCount * nightP);
 
                 let statusBadgeHtml = '';
-                let borderBgClass = '';
-
                 if (isAvailable) {
-                    statusBadgeHtml = '<span class="rounded bg-emerald-500/10 px-2 py-0.5 text-[0.68rem] font-bold text-emerald-600 dark:text-emerald-400">Available</span>';
-                    borderBgClass = isAlreadySelected
-                        ? 'border-hp-green/60 bg-hp-green/10 shadow-xs'
-                        : 'border-glass-border bg-glass hover:border-hp-green/60 hover:bg-white/60 dark:hover:bg-white/5';
+                    statusBadgeHtml = '<span class="inline-flex rounded bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/30 dark:border-emerald-800 dark:text-emerald-300">Available</span>';
                 } else if (isOccupied) {
-                    statusBadgeHtml = '<span class="rounded bg-red-500/10 px-2 py-0.5 text-[0.68rem] font-bold text-red-600 dark:text-red-400">Occupied</span>';
-                    borderBgClass = 'border-red-300/40 bg-red-50/25 opacity-75 dark:border-red-500/20 dark:bg-red-500/5';
+                    statusBadgeHtml = '<span class="inline-flex rounded bg-red-50 border border-red-200 px-2 py-0.5 text-[11px] font-semibold text-red-700 dark:bg-red-950/30 dark:border-red-800 dark:text-red-300">Occupied</span>';
                 } else {
-                    statusBadgeHtml = '<span class="rounded bg-amber-500/10 px-2 py-0.5 text-[0.68rem] font-bold text-amber-700 dark:text-amber-300">Reserved</span>';
-                    borderBgClass = 'border-amber-300/40 bg-amber-50/25 opacity-75 dark:border-amber-500/20 dark:bg-amber-500/5';
+                    statusBadgeHtml = '<span class="inline-flex rounded bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-300">Reserved</span>';
                 }
 
-                const card = document.createElement('div');
-                card.className = `checkin-picker-amenity-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 transition-all duration-200 ${borderBgClass}`;
-
-                card.innerHTML = `
-                    <div class="flex-1 min-w-[200px]">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <strong class="text-sm font-bold text-hp-text dark:text-[#f3f4f6]">${escapeHtml(amenity.amenities_name)}</strong>
-                            ${statusBadgeHtml}
-                            ${hasFreeEntrance ? '<span class="rounded bg-amber-500/10 px-1.5 py-0.5 text-[0.65rem] font-bold text-amber-700 dark:text-amber-300"><i class="bi bi-ticket-perforated-fill me-1"></i>Free Entrance</span>' : ''}
-                            ${hasFreePool ? '<span class="rounded bg-sky-500/10 px-1.5 py-0.5 text-[0.65rem] font-bold text-sky-700 dark:text-sky-300"><i class="bi bi-water me-1"></i>Free Pool</span>' : ''}
-                        </div>
-                        <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-hp-text-muted">
-                            <span>Capacity: ${amenity.minimum_capacity || 1}–${amenity.maximum_capacity || 10} guests</span>
-                            <span>•</span>
-                            <span>Day: ₱${dayP.toFixed(2)}</span>
-                            <span>•</span>
-                            <span>Overnight: ₱${nightP.toFixed(2)}</span>
-                        </div>
-                        ${isAvailable ? `
-                            <div class="mt-1 text-xs font-semibold text-hp-green dark:text-emerald-400">
-                                Stay Total: ₱${calculatedPrice.toFixed(2)} <span class="font-normal text-hp-text-muted">(${spanLabel} • ${counts.dayCount}D ${counts.nightCount}N)</span>
+                const tr = document.createElement('tr');
+                tr.className = isAvailable ? 'hover:bg-slate-50/70 dark:hover:bg-white/[0.02]' : 'opacity-65';
+                tr.innerHTML = `
+                    <td class="px-4 py-2.5 align-middle">
+                        <div class="font-semibold text-xs text-slate-900 dark:text-white">${escapeHtml(amenity.amenities_name)}</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">Cap: ${amenity.minimum_capacity || 1}–${amenity.maximum_capacity || 10} · Day ₱${dayP.toFixed(0)} · Night ₱${nightP.toFixed(0)}</div>
+                        ${(hasFreeEntrance || hasFreePool) ? `
+                            <div class="flex items-center gap-2 mt-0.5">
+                                ${hasFreeEntrance ? '<span class="text-[10px] font-semibold text-amber-700 dark:text-amber-300"><i class="bi bi-ticket-perforated-fill me-0.5"></i>Free Entrance</span>' : ''}
+                                ${hasFreePool ? '<span class="text-[10px] font-semibold text-sky-700 dark:text-sky-300"><i class="bi bi-water me-0.5"></i>Free Pool</span>' : ''}
                             </div>
-                        ` : `
-                            <div class="mt-1 text-xs ${isOccupied ? 'text-red-500/80' : 'text-amber-600/90'} font-medium">
-                                ${isOccupied ? 'Currently checked in / occupied for this window' : 'Booked for this stay window'}
-                            </div>
-                        `}
-                    </div>
-                    <div>
+                        ` : ''}
+                    </td>
+                    <td class="px-4 py-2.5 align-middle whitespace-nowrap">${statusBadgeHtml}</td>
+                    <td class="px-4 py-2.5 align-middle text-right font-bold text-xs text-slate-900 dark:text-white whitespace-nowrap">₱${calculatedPrice.toFixed(2)}</td>
+                    <td class="px-4 py-2.5 align-middle text-right whitespace-nowrap">
                         ${isAlreadySelected ? `
-                            <button type="button" class="rounded-xl border border-hp-green bg-hp-green px-4 py-2 text-xs font-bold text-white shadow-xs cursor-default flex items-center gap-1.5" disabled>
-                                <i class="bi bi-check-lg"></i>
-                                <span>Added</span>
-                            </button>
+                            <button type="button" class="rounded-md bg-[#155e3c] px-3 py-1 text-[11px] font-semibold text-white cursor-default" disabled>Added</button>
                         ` : (isAvailable ? `
-                            <button type="button" class="checkin-add-amenity-action-btn cursor-pointer rounded-xl border border-hp-green bg-hp-green/10 px-4 py-2 text-xs font-bold text-hp-green transition-all duration-150 hover:bg-hp-green hover:text-white shadow-xs" data-amenity-id="${amenity.id}">
-                                + Add Amenity
-                            </button>
+                            <button type="button" class="checkin-add-amenity-action-btn cursor-pointer rounded-md border border-[#155e3c] bg-white px-3 py-1 text-[11px] font-semibold text-[#155e3c] hover:bg-[#155e3c] hover:text-white transition-colors" data-amenity-id="${amenity.id}">+ Add</button>
                         ` : `
-                            <button type="button" class="rounded-xl border border-glass-border bg-glass px-3.5 py-1.5 text-xs font-semibold text-hp-text-muted cursor-not-allowed opacity-60" disabled>
-                                ${isOccupied ? 'Occupied' : 'Reserved'}
-                            </button>
+                            <button type="button" class="rounded-md border border-slate-200 bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-400 cursor-not-allowed" disabled>${isOccupied ? 'Occupied' : 'Reserved'}</button>
                         `)}
-                    </div>
+                    </td>
                 `;
-
-                cardsGrid.appendChild(card);
+                tbody.appendChild(tr);
             });
 
-            groupWrap.appendChild(cardsGrid);
+            groupWrap.appendChild(table);
             checkInAmenityPickerContainer.appendChild(groupWrap);
         });
     };
@@ -8232,17 +8305,17 @@ window.AppPage['staff_reservations'] = function () {
                     </thead>
                     <tbody class="divide-y divide-slate-100 bg-white dark:divide-white/10 dark:bg-transparent">
                         ${filtered.map(req => {
-                            const statusInfo = getReschedStatusInfo(req);
-                            const phoneDisplay = formatPhilippinePhone(req.phone);
-                            const typeLabel = req.is_refund
-                                ? `<span class="font-medium text-slate-700 dark:text-slate-200">50% Refund</span>`
-                                : `<span class="font-medium text-slate-700 dark:text-slate-200">Reschedule</span>`;
+            const statusInfo = getReschedStatusInfo(req);
+            const phoneDisplay = formatPhilippinePhone(req.phone);
+            const typeLabel = req.is_refund
+                ? `<span class="font-medium text-slate-700 dark:text-slate-200">50% Refund</span>`
+                : `<span class="font-medium text-slate-700 dark:text-slate-200">Reschedule</span>`;
 
-                            const detailSummary = req.is_refund
-                                ? `<span class="font-semibold text-slate-900 dark:text-white">${escapeHtml(req.refund_amount_formatted)}</span> <span class="text-slate-400">&bull; ${escapeHtml(req.ewallet_provider)}</span>`
-                                : `<span class="text-slate-500">${escapeHtml(req.original_date)}</span> <span class="text-slate-400">&rarr;</span> <span class="font-semibold text-slate-900 dark:text-white">${req.requested_date !== '—' ? escapeHtml(req.requested_date) : 'Pending input'}</span>`;
+            const detailSummary = req.is_refund
+                ? `<span class="font-semibold text-slate-900 dark:text-white">${escapeHtml(req.refund_amount_formatted)}</span> <span class="text-slate-400">&bull; ${escapeHtml(req.ewallet_provider)}</span>`
+                : `<span class="text-slate-500">${escapeHtml(req.original_date)}</span> <span class="text-slate-400">&rarr;</span> <span class="font-semibold text-slate-900 dark:text-white">${req.requested_date !== '—' ? escapeHtml(req.requested_date) : 'Pending input'}</span>`;
 
-                            return `
+            return `
                                 <tr class="resched-table-row cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.03]" data-resched-row-id="${req.id}">
                                     <td class="px-4 py-3 font-mono font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">#${formatReservationId(req.reservation_id)}</td>
                                     <td class="px-4 py-3">
@@ -8258,7 +8331,7 @@ window.AppPage['staff_reservations'] = function () {
                                     </td>
                                 </tr>
                             `;
-                        }).join('')}
+        }).join('')}
                     </tbody>
                 </table>
             </div>

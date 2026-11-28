@@ -652,27 +652,35 @@ export function initStaffCheckInsExtras(ctx) {
 
         container.innerHTML = '';
 
+        const tableWrap = document.createElement('table');
+        tableWrap.className = 'w-full border-collapse text-left text-xs';
+        tableWrap.innerHTML = `
+            <thead class="sticky top-0 z-10 bg-slate-50 dark:bg-[#141715]">
+                <tr class="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-white/10 dark:text-slate-400">
+                    <th class="px-4 py-2.5">Amenity</th>
+                    <th class="px-3 py-2.5 whitespace-nowrap">Capacity</th>
+                    <th class="px-3 py-2.5 whitespace-nowrap">Day / Night</th>
+                    <th class="px-3 py-2.5 whitespace-nowrap">Stay Total</th>
+                    <th class="px-3 py-2.5 whitespace-nowrap">Status</th>
+                    <th class="px-4 py-2.5 text-right whitespace-nowrap">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 bg-white dark:divide-white/10 dark:bg-transparent"></tbody>
+        `;
+        const tbody = tableWrap.querySelector('tbody');
+
         sortedCategories.forEach(cat => {
             const items = groups[cat];
-            const groupWrap = document.createElement('div');
-            groupWrap.className = 'amenity-category-section space-y-2.5';
-
-            // Category Header
             const availableCount = items.filter(a => a.is_available).length;
-            const header = document.createElement('div');
-            header.className = 'flex items-center justify-between pb-1.5 border-b border-glass-border/60 sticky top-0 bg-hp-cream/90 dark:bg-[rgba(30,30,30,0.95)] backdrop-blur-sm z-10';
-            header.innerHTML = `
-                <div class="flex items-center gap-2">
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-hp-green dark:text-emerald-400">${cat}</span>
-                    <span class="rounded-full bg-hp-green/15 px-2 py-0.2 text-[0.68rem] font-bold text-hp-green dark:text-emerald-400">${items.length}</span>
-                </div>
-                <span class="text-[0.7rem] text-hp-text-muted">${availableCount} available</span>
-            `;
-            groupWrap.appendChild(header);
 
-            // Cards Grid
-            const cardsGrid = document.createElement('div');
-            cardsGrid.className = 'grid gap-2.5';
+            const catRow = document.createElement('tr');
+            catRow.className = 'bg-slate-50/80 dark:bg-white/[0.03]';
+            catRow.innerHTML = `
+                <td colspan="6" class="px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                    ${cat} <span class="font-medium text-slate-400">(${availableCount}/${items.length} available)</span>
+                </td>
+            `;
+            tbody.appendChild(catRow);
 
             items.forEach(amenity => {
                 const isAvailable = Boolean(amenity.is_available);
@@ -684,67 +692,62 @@ export function initStaffCheckInsExtras(ctx) {
                 const nightP = parseFloat(amenity.nighttime_price) || 0;
                 const calculatedPrice = (counts.dayCount * dayP) + (counts.nightCount * nightP);
 
-                const card = document.createElement('div');
-                card.className = `walkin-amenity-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 transition-all duration-200 ${isAvailable
-                    ? (isAlreadySelected ? 'border-hp-green/60 bg-hp-green/10 shadow-xs' : 'border-glass-border bg-glass hover:border-hp-green/60 hover:bg-white/60 dark:hover:bg-white/5')
-                    : 'border-red-300/40 bg-red-50/25 opacity-70 dark:border-red-500/20 dark:bg-red-500/5'
+                const row = document.createElement('tr');
+                row.className = `walkin-amenity-card transition-colors ${isAvailable
+                    ? (isAlreadySelected ? 'bg-emerald-50/60 dark:bg-emerald-950/20' : 'hover:bg-slate-50 dark:hover:bg-white/[0.03]')
+                    : 'opacity-65 bg-slate-50/40 dark:bg-white/[0.01]'
                     }`;
-                card.dataset.amenityId = amenity.id;
+                row.dataset.amenityId = amenity.id;
 
-                card.innerHTML = `
-                    <div class="flex-1 min-w-[200px]">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <strong class="text-sm font-bold text-hp-text dark:text-[#f3f4f6]">${amenity.amenities_name}</strong>
-                            ${isAvailable
-                        ? '<span class="rounded bg-emerald-500/10 px-2 py-0.5 text-[0.68rem] font-bold text-emerald-600 dark:text-emerald-400">Available</span>'
-                        : '<span class="rounded bg-red-500/10 px-2 py-0.5 text-[0.68rem] font-bold text-red-600 dark:text-red-400">Occupied</span>'
-                    }
-                            ${hasFreeEntrance ? '<span class="rounded bg-amber-500/10 px-1.5 py-0.5 text-[0.65rem] font-bold text-amber-700 dark:text-amber-300"><i class="bi bi-ticket-perforated-fill me-1"></i>Free Entrance</span>' : ''}
-                            ${hasFreePool ? '<span class="rounded bg-sky-500/10 px-1.5 py-0.5 text-[0.65rem] font-bold text-sky-700 dark:text-sky-300"><i class="bi bi-water me-1"></i>Free Pool</span>' : ''}
-                        </div>
-                        <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-hp-text-muted">
-                            <span>Capacity: ${amenity.minimum_capacity || 1}–${amenity.maximum_capacity || 10} guests</span>
-                            <span>•</span>
-                            <span>Day: ₱${formatPeso(dayP)}</span>
-                            <span>•</span>
-                            <span>Night: ₱${formatPeso(nightP)}</span>
-                        </div>
-                        ${isAvailable ? `
-                            <div class="mt-1 text-xs font-semibold text-hp-green dark:text-emerald-400">
-                                Stay Total: ₱${formatPeso(calculatedPrice)} <span class="font-normal text-hp-text-muted">(${spanLabel} • ${counts.dayCount}D ${counts.nightCount}N)</span>
+                row.innerHTML = `
+                    <td class="px-4 py-2.5">
+                        <div class="font-semibold text-slate-900 dark:text-white">${amenity.amenities_name}</div>
+                        ${(hasFreeEntrance || hasFreePool) ? `
+                            <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+                                ${hasFreeEntrance ? '<span class="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300"><i class="bi bi-ticket-perforated-fill"></i>Free Entrance</span>' : ''}
+                                ${hasFreePool ? '<span class="inline-flex items-center gap-1 text-[11px] font-medium text-sky-700 dark:text-sky-300"><i class="bi bi-water"></i>Free Pool</span>' : ''}
                             </div>
-                        ` : `
-                            <div class="mt-1 text-xs text-red-500/80 font-medium">
-                                Booked for this stay window
-                            </div>
-                        `}
-                    </div>
-                    <div>
+                        ` : ''}
+                    </td>
+                    <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">${amenity.minimum_capacity || 1}–${amenity.maximum_capacity || 10} guests</td>
+                    <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">₱${formatPeso(dayP)} / ₱${formatPeso(nightP)}</td>
+                    <td class="px-3 py-2.5 whitespace-nowrap">
+                        ${isAvailable
+                            ? `<span class="font-semibold text-slate-900 dark:text-white">₱${formatPeso(calculatedPrice)}</span> <span class="text-[11px] text-slate-400">(${counts.dayCount}D ${counts.nightCount}N)</span>`
+                            : `<span class="text-[11px] text-slate-400">Booked</span>`
+                        }
+                    </td>
+                    <td class="px-3 py-2.5 whitespace-nowrap">
+                        ${isAvailable
+                            ? '<span class="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-300">Available</span>'
+                            : '<span class="inline-flex items-center rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 dark:border-red-800/40 dark:bg-red-950/30 dark:text-red-300">Occupied</span>'
+                        }
+                    </td>
+                    <td class="px-4 py-2.5 text-right whitespace-nowrap">
                         ${isAlreadySelected ? `
-                            <button type="button" class="walkin-remove-modal-amenity-btn cursor-pointer rounded-xl border border-hp-green bg-hp-green px-4 py-2 text-xs font-bold text-white shadow-xs flex items-center gap-1.5 transition-all duration-150 hover:bg-red-600 hover:border-red-600 group" data-amenity-id="${amenity.id}" title="Click to remove from selection">
+                            <button type="button" class="walkin-remove-modal-amenity-btn inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-[#155e3c] bg-[#155e3c] px-3 text-xs font-semibold text-white transition-colors hover:bg-red-600 hover:border-red-600 group" data-amenity-id="${amenity.id}" title="Click to remove from selection">
                                 <i class="bi bi-check-lg group-hover:hidden"></i>
                                 <i class="bi bi-x-lg hidden group-hover:inline-block"></i>
                                 <span class="group-hover:hidden">Added</span>
                                 <span class="hidden group-hover:inline">Remove</span>
                             </button>
                         ` : (isAvailable ? `
-                            <button type="button" class="walkin-add-amenity-btn cursor-pointer rounded-xl border border-hp-green bg-hp-green/10 px-4 py-2 text-xs font-bold text-hp-green transition-all duration-150 hover:bg-hp-green hover:text-white shadow-xs" data-amenity-id="${amenity.id}">
-                                + Add Amenity
+                            <button type="button" class="walkin-add-amenity-btn inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-[#155e3c] hover:bg-[#155e3c] hover:text-white dark:border-white/15 dark:bg-transparent dark:text-slate-200" data-amenity-id="${amenity.id}">
+                                + Add
                             </button>
                         ` : `
-                            <button type="button" class="rounded-xl border border-glass-border bg-glass px-3.5 py-1.5 text-xs font-semibold text-hp-text-muted cursor-not-allowed opacity-60" disabled>
+                            <button type="button" class="inline-flex h-8 cursor-not-allowed items-center rounded-lg border border-slate-200 bg-slate-100 px-3 text-xs font-semibold text-slate-400 dark:border-white/10 dark:bg-white/5" disabled>
                                 Unavailable
                             </button>
                         `)}
-                    </div>
+                    </td>
                 `;
 
-                cardsGrid.appendChild(card);
+                tbody.appendChild(row);
             });
-
-            groupWrap.appendChild(cardsGrid);
-            container.appendChild(groupWrap);
         });
+
+        container.appendChild(tableWrap);
 
         if (prevScrollTop) {
             container.scrollTop = prevScrollTop;
@@ -966,47 +969,53 @@ export function initStaffCheckInsExtras(ctx) {
 
         if (noAmenitiesNotice) noAmenitiesNotice.style.display = 'none';
 
+        const tableWrap = document.createElement('div');
+        tableWrap.className = 'w-full overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10';
+        tableWrap.innerHTML = `
+            <table class="w-full border-collapse text-left text-xs">
+                <thead>
+                    <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">
+                        <th class="px-3.5 py-2.5">Amenity</th>
+                        <th class="px-3 py-2.5 text-right whitespace-nowrap">Total</th>
+                        <th class="px-3.5 py-2.5 text-right whitespace-nowrap"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 bg-white dark:divide-white/10 dark:bg-transparent"></tbody>
+            </table>
+        `;
+        const tbody = tableWrap.querySelector('tbody');
+
         selectedAmenities.forEach((am, index) => {
-            const sFmt = formatDisplayDate(am.start_date);
-            const eFmt = formatDisplayDate(am.end_date);
-            const spanLabel = am.total_days === 1 ? '1 Day' : `${am.total_days} Days`;
             const maxCapText = (am.max_cap !== null && am.max_cap !== undefined && am.max_cap !== '')
-                ? `Max ${am.max_cap} guests${parseFloat(am.additional_per_head) > 0 ? ` (+₱${formatPeso(am.additional_per_head)}/extra head)` : ''}`
+                ? `Max ${am.max_cap} guests${parseFloat(am.additional_per_head) > 0 ? ` (+₱${formatPeso(am.additional_per_head)}/extra)` : ''}`
                 : 'No limit';
 
-            const card = document.createElement('div');
-            card.className = 'selected-amenity-card rounded-xl border border-glass-border bg-glass p-3.5 shadow-sm transition-all duration-200';
-            card.dataset.index = index;
+            const row = document.createElement('tr');
+            row.className = 'selected-amenity-card hover:bg-slate-50/70 dark:hover:bg-white/[0.02] transition-colors';
+            row.dataset.index = index;
 
-            card.innerHTML = `
-                <div class="flex flex-wrap items-start justify-between gap-2 border-b border-glass-border/50 pb-2.5">
-                    <div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <strong class="text-sm font-bold text-hp-text dark:text-[#f3f4f6]">${am.amenity_name}</strong>
-                            ${am.free_entrance ? '<span class="rounded bg-amber-500/10 px-1.5 py-0.5 text-[0.65rem] font-bold text-amber-700 dark:text-amber-300"><i class="bi bi-ticket-perforated-fill me-1"></i>Free Entrance</span>' : ''}
-                            ${am.free_pool ? '<span class="rounded bg-sky-500/10 px-1.5 py-0.5 text-[0.65rem] font-bold text-sky-700 dark:text-sky-300"><i class="bi bi-water me-1"></i>Free Pool</span>' : ''}
+            row.innerHTML = `
+                <td class="px-3.5 py-2.5">
+                    <div class="font-semibold text-slate-900 dark:text-white">${am.amenity_name}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">${maxCapText}</div>
+                    ${(am.free_entrance || am.free_pool) ? `
+                        <div class="mt-0.5 flex flex-wrap items-center gap-2">
+                            ${am.free_entrance ? '<span class="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300"><i class="bi bi-ticket-perforated-fill"></i>Free Entrance</span>' : ''}
+                            ${am.free_pool ? '<span class="inline-flex items-center gap-1 text-[11px] font-medium text-sky-700 dark:text-sky-300"><i class="bi bi-water"></i>Free Pool</span>' : ''}
                         </div>
-                        <div class="text-xs text-hp-text-muted">Capacity: ${maxCapText}</div>
-                    </div>
-                    <div class="text-right">
-                        <div class="text-sm font-extrabold text-hp-green">₱${formatPeso(am.price_at_booking)}</div>
-                        <button type="button" class="walkin-remove-amenity-btn text-[0.75rem] font-bold text-red-500 hover:text-red-700 transition-colors cursor-pointer" data-index="${index}">
-                            Remove
-                        </button>
-                    </div>
-                </div>
-
-                <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div class="flex items-center gap-1.5 rounded-lg border border-glass-border bg-hp-cream/60 px-2.5 py-1 text-hp-text dark:bg-white/5">
-                        <svg class="h-3.5 w-3.5 text-hp-green" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                        </svg>
-                        <span class="font-semibold">${sFmt} (${am.start_slot}) → ${eFmt} (${am.end_slot}) • ${spanLabel} (${am.day_count}D ${am.night_count}N)</span>
-                    </div>
-                </div>
+                    ` : ''}
+                </td>
+                <td class="px-3 py-2.5 text-right font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                    ₱${formatPeso(am.price_at_booking)}
+                </td>
+                <td class="px-3.5 py-2.5 text-right whitespace-nowrap">
+                    <button type="button" class="walkin-remove-amenity-btn inline-flex h-7 cursor-pointer items-center rounded-md border border-red-200 bg-white px-2.5 text-[11px] font-semibold text-red-600 transition-colors hover:bg-red-50 dark:border-red-900/40 dark:bg-transparent dark:text-red-400 dark:hover:bg-red-950/30" data-index="${index}">
+                        Remove
+                    </button>
+                </td>
             `;
 
-            selectedAmenitiesContainer.appendChild(card);
+            tbody.appendChild(row);
 
             // Hidden inputs for backend submission
             const pricingTypeStr = am.total_days > 1
@@ -1025,6 +1034,8 @@ export function initStaffCheckInsExtras(ctx) {
                 <input type="hidden" name="selected_amenities[${index}][quantity]" value="${am.quantity || 1}">
             `);
         });
+
+        selectedAmenitiesContainer.appendChild(tableWrap);
 
         syncWalkInAmenityDropdowns();
         syncMainGuestCardUI();

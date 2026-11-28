@@ -61,17 +61,6 @@
             </div>
         </div>
 
-        <div class="chatbot-quick" id="chatbotQuick">
-            <span class="chatbot-quick__label">Ask Bren</span>
-            <div class="chatbot-quick__chips">
-                <button type="button" class="chatbot-chip chatbot-chip--booking" data-quick-reply="I want to book an online reservation"><i class="bi bi-calendar-plus me-1 text-emerald-600"></i> Book via Chat</button>
-                <button type="button" class="chatbot-chip" data-quick-reply="What amenities are available today and what are their rates?">Available Amenities</button>
-                <button type="button" class="chatbot-chip" data-quick-reply="Suggest the best amenity for our group of 10 people">Suggest for 10 Pax</button>
-                <button type="button" class="chatbot-chip" data-quick-reply="How do I book an amenity online?">How to Book Online</button>
-                <button type="button" class="chatbot-chip" data-quick-reply="What are the entrance fees and operating sessions?">Entrance Fees &amp; Hours</button>
-            </div>
-        </div>
-
         <div class="chatbot-messages" id="chatbotMessages">
             <div class="chatbot-message chatbot-message--bot">
                 <div class="chatbot-message__avatar">
@@ -85,6 +74,17 @@
                         <p>Hello and welcome to <strong>Hinaguan Nature Park</strong>! I am <strong>Bren</strong>, your <strong>Bren AI Assistant</strong>. I can suggest the best amenities for your group size, check live availability &amp; expected checkout times, and guide you through online or walk-in booking. How may I help you today?</p>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <div class="chatbot-quick" id="chatbotQuick">
+            <span class="chatbot-quick__label">Ask Bren</span>
+            <div class="chatbot-quick__chips">
+                <button type="button" class="chatbot-chip chatbot-chip--booking" data-quick-reply="I want to book an online reservation"><i class="bi bi-calendar-plus me-1 text-emerald-600"></i> Book via Chat</button>
+                <button type="button" class="chatbot-chip" data-quick-reply="What amenities are available today and what are their rates?">Available Amenities</button>
+                <button type="button" class="chatbot-chip" data-quick-reply="Suggest the best amenity for our group of 10 people">Suggest for 10 Pax</button>
+                <button type="button" class="chatbot-chip" data-quick-reply="How do I book an amenity online?">How to Book Online</button>
+                <button type="button" class="chatbot-chip" data-quick-reply="What are the entrance fees and operating sessions?">Entrance Fees &amp; Hours</button>
             </div>
         </div>
 

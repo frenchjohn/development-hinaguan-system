@@ -1813,6 +1813,10 @@ html {
 
 .rp-select-wrap select {
     padding-right: 1.75rem;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: none;
 }
 
 .rp-subfilters__control select option {
@@ -5081,24 +5085,49 @@ body:has(.rp-modal.is-open) .rp-footer {
         padding: 0.18rem 0.55rem;
     }
 
-    /* Cards Grid on Mobile: 3 amenities per row */
-    .rp-grid__list,
+    /* Cards Smooth Horizontal Carousel on Mobile per Category */
+    .rp-category-group .rp-grid__list {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        scroll-snap-type: x proximity;
+        scroll-behavior: smooth;
+        scroll-padding-inline: 0.25rem;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x pan-y;
+        gap: 0.75rem !important;
+        padding: 0.15rem 0.25rem 0.5rem;
+        scrollbar-width: none;
+    }
+
+    .rp-category-group .rp-grid__list::-webkit-scrollbar {
+        display: none;
+    }
+
     .rp-grid__skeleton {
-        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-        gap: 0.5rem;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.75rem;
     }
 
-    .rp-card {
-        min-height: 10.5rem;
-        border-radius: 0.6rem;
+    .rp-category-group .rp-grid__list .rp-card {
+        flex: 0 0 74%;
+        max-width: 270px;
+        min-width: 215px;
+        scroll-snap-align: start;
+        min-height: 15.5rem;
+        border-radius: 0.85rem;
+        transform: none !important;
     }
 
-    .rp-card__button {
-        min-height: 10.5rem;
+    .rp-category-group .rp-grid__list .rp-card__button {
+        touch-action: pan-x pan-y;
     }
 
-    .rp-card__image {
-        min-height: 10.5rem;
+    .rp-category-group .rp-grid__list .rp-card__button,
+    .rp-category-group .rp-grid__list .rp-card__image {
+        min-height: 15.5rem;
     }
 
     .rp-card__image--empty::after {

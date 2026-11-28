@@ -79,17 +79,6 @@
             </div>
         </div>
 
-        <div class="chatbot-quick" id="chatbotQuick">
-            <span class="chatbot-quick__label">Staff Operations &amp; Data Mining</span>
-            <div class="chatbot-quick__chips">
-                <button type="button" class="chatbot-chip" data-quick-reply="Who is due for checkout today?">Due Checkouts Today</button>
-                <button type="button" class="chatbot-chip" data-quick-reply="How many kids (0-12) and seniors (60+) checked in this week?">Kids &amp; Seniors Demographics</button>
-                <button type="button" class="chatbot-chip" data-quick-reply="What is today's total collected sales and remaining balance?">Today's Sales &amp; Balance</button>
-                <button type="button" class="chatbot-chip" data-quick-reply="What are the most booked amenities and total counts?">Top Amenities</button>
-                <button type="button" class="chatbot-chip" data-quick-reply="How many female and male guests checked in this month?">Gender Breakdown</button>
-            </div>
-        </div>
-
         <div class="chatbot-messages" id="chatbotMessages">
             <div class="chatbot-message chatbot-message--bot">
                 <div class="chatbot-message__avatar">
@@ -103,6 +92,17 @@
                         <p>Hello! I am <strong>Bren</strong>, your <strong>Bren AI Assistant</strong> for staff operations. I can assist you with guest check-in/out schedules, checkout countdowns, reservation lookups, sales figures, and demographic mining (kids, teens, adults, seniors, gender, nationality). How can I assist your shift?</p>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <div class="chatbot-quick" id="chatbotQuick">
+            <span class="chatbot-quick__label">Staff Operations &amp; Data Mining</span>
+            <div class="chatbot-quick__chips">
+                <button type="button" class="chatbot-chip" data-quick-reply="Who is due for checkout today?">Due Checkouts Today</button>
+                <button type="button" class="chatbot-chip" data-quick-reply="How many kids (0-12) and seniors (60+) checked in this week?">Kids &amp; Seniors Demographics</button>
+                <button type="button" class="chatbot-chip" data-quick-reply="What is today's total collected sales and remaining balance?">Today's Sales &amp; Balance</button>
+                <button type="button" class="chatbot-chip" data-quick-reply="What are the most booked amenities and total counts?">Top Amenities</button>
+                <button type="button" class="chatbot-chip" data-quick-reply="How many female and male guests checked in this month?">Gender Breakdown</button>
             </div>
         </div>
 

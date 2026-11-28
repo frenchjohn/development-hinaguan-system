@@ -15143,7 +15143,8 @@ input[type="number"].no-spinners,
     overflow: hidden !important;
 }
 
-#addGuestForm {
+#addGuestForm,
+#checkInForm {
     display: flex !important;
     flex-direction: column !important;
     flex: 1 1 0% !important;
@@ -15479,8 +15480,8 @@ input[type="number"].no-spinners,
 
 /* Reservation Data View Modern Control Strip & Results Strip */
 .resv-control-strip {
-    padding: 0.85rem 1.5rem !important;
-    gap: 0.75rem;
+    padding: 0 !important;
+    gap: 0.625rem;
 }
 
 .resv-results-strip {

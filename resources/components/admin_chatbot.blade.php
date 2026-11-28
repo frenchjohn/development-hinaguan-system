@@ -79,17 +79,6 @@
             </div>
         </div>
 
-        <div class="chatbot-quick" id="chatbotQuick">
-            <span class="chatbot-quick__label">Admin Bren Queries</span>
-            <div class="chatbot-quick__chips">
-                <button type="button" class="chatbot-chip" data-quick-reply="What are the recent activities and who performed them?">Recent Activities</button>
-                <button type="button" class="chatbot-chip" data-quick-reply="Show me sales and revenue breakdown">Sales &amp; Revenue</button>
-                <button type="button" class="chatbot-chip" data-quick-reply="How many kids and seniors checked in this week?">Kids &amp; Seniors Demographics</button>
-                <button type="button" class="chatbot-chip" data-quick-reply="Overview of staff accounts and activity">Staff Accounts</button>
-                <button type="button" class="chatbot-chip" data-quick-reply="What are the most booked amenities and total revenue?">Top Amenities</button>
-            </div>
-        </div>
-
         <div class="chatbot-messages" id="chatbotMessages">
             <div class="chatbot-message chatbot-message--bot">
                 <div class="chatbot-message__avatar">
@@ -103,6 +92,17 @@
                         <p>Welcome, Administrator! I am <strong>Admin Bren</strong>, your <strong>Admin Bren AI Assistant</strong>. I can mine revenue metrics, guest demographics (kids, teens, adults, seniors), staff account status, and query our live <strong>Recent Activity audit log</strong> (e.g., <em>"When did reservation 4 extend stay and who did it?"</em>). How may I assist you?</p>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <div class="chatbot-quick" id="chatbotQuick">
+            <span class="chatbot-quick__label">Admin Bren Queries</span>
+            <div class="chatbot-quick__chips">
+                <button type="button" class="chatbot-chip" data-quick-reply="What are the recent activities and who performed them?">Recent Activities</button>
+                <button type="button" class="chatbot-chip" data-quick-reply="Show me sales and revenue breakdown">Sales &amp; Revenue</button>
+                <button type="button" class="chatbot-chip" data-quick-reply="How many kids and seniors checked in this week?">Kids &amp; Seniors Demographics</button>
+                <button type="button" class="chatbot-chip" data-quick-reply="Overview of staff accounts and activity">Staff Accounts</button>
+                <button type="button" class="chatbot-chip" data-quick-reply="What are the most booked amenities and total revenue?">Top Amenities</button>
             </div>
         </div>
 

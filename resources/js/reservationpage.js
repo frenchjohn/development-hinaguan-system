@@ -2090,27 +2090,22 @@ function initReservationPage() {
                     const itemPreview = masterPreview;
 
                     const packageBadge = hasAc
-                        ? (itemChoice ? '<span class="rp-item-badge rp-item-badge--ac">With Aircon</span>' : '<span class="rp-item-badge">Standard</span>')
+                        ? (itemChoice
+                            ? '<span class="rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">With Aircon</span>'
+                            : '<span class="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">Standard</span>')
                         : '';
 
                     return `
-                        <div class="rp-selected-amenity-card" data-amenity-id="${amenityId}">
-                            <div class="rp-selected-amenity-info">
-                                <div class="rp-selected-amenity-header">
-                                    <h4 class="rp-selected-amenity-title">${c.dataset.name}</h4>
+                        <li class="flex items-center justify-between gap-3 px-4 py-2.5" data-amenity-id="${amenityId}">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="font-semibold text-slate-800">${c.dataset.name}</span>
                                     ${packageBadge}
                                 </div>
-                                <div class="rp-selected-amenity-meta">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-                                    </svg>
-                                    <span>${c.dataset.minCapacity || 1}–${c.dataset.maxCapacity || 2} guests</span>
-                                </div>
+                                <div class="text-[11px] text-slate-500">${c.dataset.minCapacity || 1}–${c.dataset.maxCapacity || 2} guests</div>
                             </div>
-                            <div class="rp-selected-amenity-actions">
-                                <span class="rp-selected-amenity-price" id="cfgPrice_${amenityId}">₱${itemPrice.toFixed(2)}</span>
-                            </div>
-                        </div>
+                            <span class="shrink-0 font-semibold text-slate-800 text-right" id="cfgPrice_${amenityId}">₱${itemPrice.toFixed(2)}</span>
+                        </li>
                     `;
                 }).join('');
             }
@@ -2202,6 +2197,9 @@ function initReservationPage() {
             if (currentGuestVal < minAllowed) {
                 guestInput.value = minAllowed;
             }
+            if (typeof updateGuestCapacityWarning === 'function') {
+                updateGuestCapacityWarning();
+            }
         }
     };
 
@@ -2211,7 +2209,7 @@ function initReservationPage() {
         if (selectedCards.length === 0) {
             selectionMathText.textContent = 'No items selected';
             selectionTotalPrice.textContent = '₱0.00';
-            selectionSummaryList.innerHTML = '<li class="rp-selection-sheet__empty">Select an amenity to review it here.</li>';
+            selectionSummaryList.innerHTML = '<li class="px-4 py-4 text-center text-xs text-slate-500">Select an amenity to review it here.</li>';
             return;
         }
 
@@ -2241,16 +2239,16 @@ function initReservationPage() {
             }
 
             const line = document.createElement('li');
-            line.className = 'rp-selection-sheet__item';
+            line.className = 'flex items-center justify-between gap-3 px-4 py-3';
             line.innerHTML = `
-                <div class="rp-selection-sheet__item-main">
-                    <strong>${card.dataset.name || 'Selected amenity'}</strong>
-                    <span>${choiceLabel}</span>
+                <div class="min-w-0">
+                    <div class="text-sm font-semibold text-slate-800">${card.dataset.name || 'Selected amenity'}</div>
+                    <div class="text-[11px] text-slate-500">${choiceLabel}</div>
                 </div>
-                <div class="rp-selection-sheet__item-right">
-                    <span class="rp-selection-sheet__item-price">₱${price.toFixed(2)}</span>
-                    <button type="button" class="rp-selection-sheet__item-remove" data-remove-amenity-id="${amenityId}" title="Remove this amenity">
-                        <i class="bi bi-x-lg"></i>
+                <div class="flex shrink-0 items-center gap-3">
+                    <span class="text-sm font-semibold text-slate-800">₱${price.toFixed(2)}</span>
+                    <button type="button" class="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-400 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600" data-remove-amenity-id="${amenityId}" title="Remove this amenity">
+                        <i class="bi bi-x-lg text-[11px]"></i>
                     </button>
                 </div>
             `;
@@ -4952,8 +4950,41 @@ function initReservationPage() {
         });
     }
 
-    // Number of Guests Input
+    // Number of Guests Input & Capacity Warning
     const bookingGuestCountInput = document.getElementById('bookingGuestCount') || (bookingForm ? bookingForm.querySelector('input[name="number_of_guests"]') : null);
+    const bookingGuestCapacityWarning = document.getElementById('bookingGuestCapacityWarning');
+
+    const getCombinedMaxCapacity = () => {
+        if (multiSelectionEnabled && selectedCards.length > 0) {
+            return selectedCards.reduce((acc, c) => acc + Number(c.dataset.maxCapacity || c.dataset.minCapacity || 1), 0);
+        }
+        return Number(activeAmenity?.dataset?.maxCapacity || activeAmenity?.dataset?.minCapacity || 0);
+    };
+
+    const updateGuestCapacityWarning = () => {
+        if (!bookingGuestCapacityWarning || !bookingGuestCountInput) return;
+        const guestVal = parseInt(bookingGuestCountInput.value, 10);
+        const maxCapacity = getCombinedMaxCapacity();
+        if (!isNaN(guestVal) && maxCapacity > 0 && guestVal > maxCapacity) {
+            const activeList = (multiSelectionEnabled && selectedCards.length > 0)
+                ? selectedCards
+                : (activeAmenity ? [activeAmenity] : []);
+            const extraFeeAmenities = activeList
+                .filter(c => Number(c.dataset.additional || 0) > 0)
+                .map(c => c.dataset.name || 'selected amenity');
+
+            if (extraFeeAmenities.length > 0) {
+                bookingGuestCapacityWarning.textContent = `Warning: Exceeds ${maxCapacity}-guest capacity. Amenity may be full/overloaded, or you may pay additional fees on ${extraFeeAmenities.join(', ')}.`;
+            } else {
+                bookingGuestCapacityWarning.textContent = `Warning: Exceeds ${maxCapacity}-guest capacity. The amenity may be full or overloaded.`;
+            }
+            bookingGuestCapacityWarning.classList.remove('hidden');
+        } else {
+            bookingGuestCapacityWarning.textContent = '';
+            bookingGuestCapacityWarning.classList.add('hidden');
+        }
+    };
+
     if (bookingGuestCountInput) {
         ['input', 'change'].forEach(evt => {
             bookingGuestCountInput.addEventListener(evt, () => {
@@ -4962,6 +4993,7 @@ function initReservationPage() {
                     bookingNotice.classList.remove('has-error');
                     bookingNotice.textContent = '';
                 }
+                updateGuestCapacityWarning();
             });
         });
     }
@@ -5011,14 +5043,8 @@ function initReservationPage() {
         const minAllowed = (multiSelectionEnabled && selectedCards.length > 0)
             ? selectedCards.reduce((acc, c) => acc + Number(c.dataset.minCapacity || 1), 0)
             : Number(activeAmenity?.dataset?.minCapacity || 1);
-        const maxAllowed = (multiSelectionEnabled && selectedCards.length > 0)
-            ? selectedCards.reduce((acc, c) => acc + Number(c.dataset.maxCapacity || c.dataset.minCapacity || 1), 0)
-            : Number(activeAmenity?.dataset?.maxCapacity || 0);
 
-        let isGuestCountValid = Boolean(!isNaN(guestVal) && guestVal >= minAllowed);
-        if (maxAllowed > 0 && guestVal > maxAllowed) {
-            isGuestCountValid = false;
-        }
+        const isGuestCountValid = Boolean(!isNaN(guestVal) && guestVal >= minAllowed);
 
         const validationFields = [
             {
@@ -5049,9 +5075,7 @@ function initReservationPage() {
                 input: bookingGuestCountInput,
                 elementToHighlight: bookingGuestCountInput,
                 isValid: isGuestCountValid,
-                message: isNaN(guestVal) || guestVal < minAllowed
-                    ? `Number of guests must be at least ${minAllowed}.`
-                    : `Number of guests exceeds amenity capacity (max: ${maxAllowed}).`
+                message: `Estimated guests must be at least ${minAllowed}.`
             }
         ];
 

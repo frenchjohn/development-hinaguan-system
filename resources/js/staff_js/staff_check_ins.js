@@ -260,7 +260,118 @@ if (!window.__staffCheckInsGlobalClickBound) {
             }
             return;
         }
+
+        // Global delegated handler for Check-in Date Range Modal & Filter Clear visibility
+        if (e.target.closest('#resvDateRangeBtn')) {
+            e.preventDefault();
+            const dateModal = document.getElementById('resvDateRangeModal');
+            if (dateModal) {
+                dateModal.classList.remove('hidden');
+                dateModal.classList.add('is-open');
+                dateModal.setAttribute('aria-hidden', 'false');
+            }
+            return;
+        }
+
+        if (e.target.closest('[data-close-resv-date-modal="true"]') || e.target.closest('#resvDateRangeDoneBtn')) {
+            const dateModal = document.getElementById('resvDateRangeModal');
+            if (dateModal) {
+                dateModal.classList.remove('is-open');
+                dateModal.classList.add('hidden');
+                dateModal.setAttribute('aria-hidden', 'true');
+            }
+            return;
+        }
+
+        if (e.target.closest('#resvDateRangeClearBtn')) {
+            const fromEl = document.getElementById('resvDateFrom');
+            const toEl = document.getElementById('resvDateTo');
+            if (fromEl) {
+                fromEl.value = '';
+                fromEl.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            if (toEl) {
+                toEl.value = '';
+                toEl.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            syncResvFilterBarUi();
+            return;
+        }
+
+        if (e.target.closest('#resvFiltersClear')) {
+            setTimeout(syncResvFilterBarUi, 0);
+        }
     });
+
+    const syncResvFilterBarUi = () => {
+        const fromEl = document.getElementById('resvDateFrom');
+        const toEl = document.getElementById('resvDateTo');
+        const labelEl = document.getElementById('resvDateRangeLabel');
+        const clearAllBtn = document.getElementById('resvFiltersClear');
+        const searchEl = document.getElementById('resvSearchInput');
+        const sortEl = document.getElementById('resvSortSelect');
+        const typeEl = document.getElementById('resvTypeFilter');
+        const amenityEl = document.getElementById('resvAmenityFilter');
+        const statusEl = document.getElementById('resvStatusFilter');
+
+        if (labelEl && fromEl && toEl) {
+            const fmt = (v) => {
+                if (!v) return '';
+                const d = new Date(v + 'T00:00:00');
+                return isNaN(d.getTime()) ? v : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            };
+            const f = fromEl.value;
+            const t = toEl.value;
+            if (f && t) labelEl.textContent = `${fmt(f)} – ${fmt(t)}`;
+            else if (f) labelEl.textContent = `From ${fmt(f)}`;
+            else if (t) labelEl.textContent = `Until ${fmt(t)}`;
+            else labelEl.textContent = 'Any date';
+        }
+
+        if (clearAllBtn) {
+            const hasActive = Boolean(
+                (searchEl && searchEl.value.trim() !== '') ||
+                (sortEl && sortEl.value !== 'nearest_checkout') ||
+                (typeEl && typeEl.value !== 'all') ||
+                (amenityEl && amenityEl.value !== 'all') ||
+                (statusEl && statusEl.value !== 'all') ||
+                (fromEl && fromEl.value !== '') ||
+                (toEl && toEl.value !== '')
+            );
+            clearAllBtn.classList.toggle('hidden', !hasActive);
+            clearAllBtn.classList.toggle('inline-flex', hasActive);
+        }
+    };
+
+    const resvFilterControlIds = new Set([
+        'resvSearchInput',
+        'resvSortSelect',
+        'resvTypeFilter',
+        'resvAmenityFilter',
+        'resvStatusFilter',
+        'resvDateFrom',
+        'resvDateTo',
+    ]);
+    const handleResvFilterUiEvent = (e) => {
+        if (e.target && resvFilterControlIds.has(e.target.id)) {
+            syncResvFilterBarUi();
+        }
+    };
+    document.addEventListener('input', handleResvFilterUiEvent);
+    document.addEventListener('search', handleResvFilterUiEvent);
+    document.addEventListener('change', handleResvFilterUiEvent);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            const dateModal = document.getElementById('resvDateRangeModal');
+            if (dateModal && dateModal.classList.contains('is-open')) {
+                dateModal.classList.remove('is-open');
+                dateModal.classList.add('hidden');
+                dateModal.setAttribute('aria-hidden', 'true');
+            }
+        }
+    });
+    document.addEventListener('DOMContentLoaded', syncResvFilterBarUi);
+    window.addEventListener('spa:navigated', syncResvFilterBarUi);
 
     window.addEventListener('beforeunload', () => {
         activeStaffCheckInsHandlers?.stopQrScanner?.();
@@ -3993,7 +4104,29 @@ window.AppPage['staff_check_ins'] = function () {
     const companionCheckoutSelectedSummary = document.getElementById('companionCheckoutSelectedSummary');
     const companionCheckoutSubmitBtn = document.getElementById('companionCheckoutSubmitBtn');
 
-    const closeCompanionCheckoutModal = () => {
+    let isCompanionCheckoutProcessing = false;
+    const setCompanionCheckoutBusy = (busy) => {
+        isCompanionCheckoutProcessing = busy;
+        if (companionCheckoutSubmitBtn) {
+            companionCheckoutSubmitBtn.disabled = busy;
+        }
+        document.querySelectorAll('[data-close-companion-checkout-modal="true"]').forEach(el => {
+            if (el.tagName === 'BUTTON') {
+                el.disabled = busy;
+                el.classList.toggle('opacity-50', busy);
+                el.classList.toggle('cursor-not-allowed', busy);
+            }
+            el.classList.toggle('pointer-events-none', busy);
+        });
+        if (companionCheckoutModalBody) {
+            companionCheckoutModalBody.classList.toggle('pointer-events-none', busy);
+            companionCheckoutModalBody.classList.toggle('opacity-60', busy);
+        }
+    };
+
+    const closeCompanionCheckoutModal = (force = false) => {
+        if (isCompanionCheckoutProcessing && !force) return;
+        setCompanionCheckoutBusy(false);
         const previousResId = currentCompanionCheckoutResId;
         currentCompanionCheckoutResId = null;
         if (companionCheckoutModal) {
@@ -4006,8 +4139,19 @@ window.AppPage['staff_check_ins'] = function () {
     };
 
     document.querySelectorAll('[data-close-companion-checkout-modal="true"]').forEach(btn => {
-        btn.addEventListener('click', closeCompanionCheckoutModal);
+        btn.addEventListener('click', () => closeCompanionCheckoutModal(false));
     });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && companionCheckoutModal && companionCheckoutModal.classList.contains('is-open')) {
+            if (isCompanionCheckoutProcessing) {
+                e.preventDefault();
+                e.stopPropagation();
+                return;
+            }
+            closeCompanionCheckoutModal(false);
+        }
+    }, true);
 
     const updateCompanionCheckoutSelectionSummary = () => {
         if (!companionCheckoutModalBody) return;
@@ -4594,8 +4738,9 @@ window.AppPage['staff_check_ins'] = function () {
             return;
         }
 
+        if (isCompanionCheckoutProcessing) return;
         const originalBtnHtml = companionCheckoutSubmitBtn.innerHTML;
-        companionCheckoutSubmitBtn.disabled = true;
+        setCompanionCheckoutBusy(true);
         companionCheckoutSubmitBtn.innerHTML = `
             <div class="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin"></div>
             <span>Checking out ${totalSelected} guest(s)...</span>
@@ -4651,6 +4796,7 @@ window.AppPage['staff_check_ins'] = function () {
                 throw new Error(errorMsg || 'Some checkouts failed.');
             }
 
+            setCompanionCheckoutBusy(false);
             if (companionCheckoutModal) {
                 companionCheckoutModal.classList.remove('is-open');
                 companionCheckoutModal.setAttribute('aria-hidden', 'true');
@@ -4712,7 +4858,7 @@ window.AppPage['staff_check_ins'] = function () {
         } catch (err) {
             console.error('Group checkout error:', err);
             showToast(err.message || 'Error occurred during group checkout.', 'error');
-            companionCheckoutSubmitBtn.disabled = false;
+            setCompanionCheckoutBusy(false);
             companionCheckoutSubmitBtn.innerHTML = originalBtnHtml;
         }
     });
@@ -5304,6 +5450,8 @@ window.AppPage['staff_check_ins'] = function () {
         const companionAmenitySelect = document.getElementById('walkInCompanionAmenity');
         const bulkAmenityWrap = document.getElementById('walkInBulkCompanionAmenityWrap');
         const bulkAmenitySelect = document.getElementById('walkInBulkCompanionAmenity');
+        const groupEditAmenityWrap = document.getElementById('groupEditAmenityWrap');
+        const groupEditAmenitySelect = document.getElementById('groupEditAmenitySelect');
 
         if (selectedAmenities.length >= 1) {
             const primaryAssignedId = primaryAmenitySelect?.value || '';
@@ -5409,6 +5557,15 @@ window.AppPage['staff_check_ins'] = function () {
                 }
             }
 
+            if (groupEditAmenitySelect) {
+                const curVal = groupEditAmenitySelect.value;
+                groupEditAmenitySelect.innerHTML = optionsHtml;
+                const curItem = amenityStats.find(a => a.amId === curVal);
+                if (curVal === 'all' || curVal === '' || curItem) {
+                    groupEditAmenitySelect.value = curVal;
+                }
+            }
+
             if (primaryAmenitySelect) {
                 const wasInitialized = primaryAmenitySelect.dataset.initialized === 'true';
                 const curVal = (primaryAmenitySelect.dataset.savedValue !== undefined)
@@ -5437,6 +5594,7 @@ window.AppPage['staff_check_ins'] = function () {
 
             if (companionAmenityWrap) companionAmenityWrap.style.display = 'grid';
             if (bulkAmenityWrap) bulkAmenityWrap.style.display = 'grid';
+            if (groupEditAmenityWrap) groupEditAmenityWrap.style.display = 'grid';
             if (primaryAmenityWrap) primaryAmenityWrap.style.display = 'grid';
         } else {
             const noAmHtml = '<option value="" selected>No amenity</option>';
@@ -8013,16 +8171,50 @@ window.AppPage['staff_check_ins'] = function () {
             }
         }
 
+        const groupEditAmenityWrap = document.getElementById('groupEditAmenityWrap');
+        const groupEditAmenitySelect = document.getElementById('groupEditAmenitySelect');
+        if (groupEditAmenityWrap) {
+            groupEditAmenityWrap.style.display = selectedAmenities.length >= 1 ? 'grid' : 'none';
+        }
+        if (groupEditAmenitySelect) {
+            syncWalkInAmenityDropdowns();
+            const targetAmId = String(group.amenity_id || '');
+            const hasOption = Array.from(groupEditAmenitySelect.options).some(opt => opt.value === targetAmId);
+            groupEditAmenitySelect.value = hasOption ? targetAmId : '';
+        }
+
         const qty = parseInt(group.quantity, 10) || 1;
         if (groupEditQuantityInput) {
             groupEditQuantityInput.value = qty;
         }
 
-        const groupBenefits = getGuestAmenityBenefits(group.amenity_id);
-        const currentEntranceOpt = walkInEntranceOption?.value || 'all_paid';
-        const currentPoolOpt = walkInPoolOption?.value || 'no_pool';
-        const showFree = (currentEntranceOpt === 'specific') && !groupBenefits.free_entrance;
-        const showPool = (currentPoolOpt === 'specific' || currentPoolOpt === 'no_pool') && !groupBenefits.free_pool;
+        const refreshGroupEditBenefitsUI = (amenityId) => {
+            const groupBenefits = getGuestAmenityBenefits(amenityId);
+            const currentEntranceOpt = walkInEntranceOption?.value || 'all_paid';
+            const currentPoolOpt = walkInPoolOption?.value || 'no_pool';
+            const showFree = (currentEntranceOpt === 'specific') && !groupBenefits.free_entrance;
+            const showPool = (currentPoolOpt === 'specific' || currentPoolOpt === 'no_pool') && !groupBenefits.free_pool;
+
+            if (groupEditAccessRow) {
+                groupEditAccessRow.classList.toggle('hidden', !showFree && !showPool);
+            }
+            if (groupEditFreeEntranceWrap) {
+                groupEditFreeEntranceWrap.classList.toggle('hidden', !showFree);
+                groupEditFreeEntranceWrap.classList.toggle('sm:col-span-2', showFree && !showPool);
+                groupEditFreeEntranceWrap.style.display = '';
+            }
+            if (groupEditPoolWrap) {
+                groupEditPoolWrap.classList.toggle('hidden', !showPool);
+                groupEditPoolWrap.classList.toggle('sm:col-span-2', showPool && !showFree);
+                groupEditPoolWrap.style.display = '';
+            }
+        };
+
+        if (groupEditAmenitySelect) {
+            groupEditAmenitySelect.onchange = () => {
+                refreshGroupEditBenefitsUI(groupEditAmenitySelect.value);
+            };
+        }
 
         const curFree = Math.min(Math.max(0, parseInt(group.free_quantity, 10) || 0), qty);
         if (groupEditFreeInput) {
@@ -8042,19 +8234,7 @@ window.AppPage['staff_check_ins'] = function () {
             groupEditPoolHint.textContent = `${curPool} of ${qty} with pool`;
         }
 
-        if (groupEditAccessRow) {
-            groupEditAccessRow.classList.toggle('hidden', !showFree && !showPool);
-        }
-        if (groupEditFreeEntranceWrap) {
-            groupEditFreeEntranceWrap.classList.toggle('hidden', !showFree);
-            groupEditFreeEntranceWrap.classList.toggle('sm:col-span-2', showFree && !showPool);
-            groupEditFreeEntranceWrap.style.display = '';
-        }
-        if (groupEditPoolWrap) {
-            groupEditPoolWrap.classList.toggle('hidden', !showPool);
-            groupEditPoolWrap.classList.toggle('sm:col-span-2', showPool && !showFree);
-            groupEditPoolWrap.style.display = '';
-        }
+        refreshGroupEditBenefitsUI(groupEditAmenitySelect ? groupEditAmenitySelect.value : group.amenity_id);
 
         walkInCompanionGroupEditModal.classList.add('is-open');
         walkInCompanionGroupEditModal.classList.remove('hidden');
@@ -8193,6 +8373,10 @@ window.AppPage['staff_check_ins'] = function () {
 
         const group = bulkCompanionGroups[gIdx];
         const newQty = Math.max(1, parseInt(groupEditQuantityInput?.value, 10) || 1);
+        const groupEditAmenitySelect = document.getElementById('groupEditAmenitySelect');
+        if (groupEditAmenitySelect) {
+            group.amenity_id = String(groupEditAmenitySelect.value || '');
+        }
         const currentEntranceOpt = walkInEntranceOption?.value || 'all_paid';
         const currentPoolOpt = walkInPoolOption?.value || 'no_pool';
         const groupBenefits = getGuestAmenityBenefits(group.amenity_id);
@@ -8217,6 +8401,7 @@ window.AppPage['staff_check_ins'] = function () {
         group.pool_quantity = newPool;
 
         autoSyncPoolAccessPolicy();
+        syncWalkInAmenityDropdowns();
         renderCompanions();
         updateGrandTotal();
         renderModalCompanionPreview();
