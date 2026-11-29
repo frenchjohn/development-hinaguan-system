@@ -707,22 +707,22 @@
 
 
         {{-- ── Amenity Overview / Info Modal (Prior to Booking) ── --}}
-        <div class="rp-modal" id="amenityInfoModal" aria-hidden="true">
+        <div class="rp-modal !p-4 sm:!p-6" id="amenityInfoModal" aria-hidden="true">
             <div class="rp-modal__backdrop" data-close-amenity-info-modal></div>
-            <div class="relative z-10 flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-stone-200/90 bg-[#f8f7f3] shadow-2xl">
+            <div class="relative z-10 flex max-h-[78vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-stone-200/90 bg-[#f8f7f3] shadow-2xl">
                 {{-- Header --}}
-                <div class="flex shrink-0 items-center justify-between gap-4 border-b border-stone-200/80 bg-white px-5 py-4 sm:px-6">
+                <div class="flex shrink-0 items-center justify-between gap-4 border-b border-stone-200/80 bg-white px-5 py-3">
                     <div class="min-w-0">
-                        <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-800" id="infoModalCategory">Amenity Overview</span>
-                        <h2 class="mt-1 truncate font-serif text-xl font-bold text-stone-900 sm:text-2xl" id="infoModalName">Amenity Name</h2>
+                        <span class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-800" id="infoModalCategory">Amenity Overview</span>
+                        <h2 class="mt-0.5 truncate font-serif text-lg font-bold text-stone-900 sm:text-xl" id="infoModalName">Amenity Name</h2>
                     </div>
-                    <button type="button" class="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-stone-200 bg-stone-50 text-lg text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800" data-close-amenity-info-modal aria-label="Close overview modal">&times;</button>
+                    <button type="button" class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-stone-200 bg-stone-50 text-base text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-800" data-close-amenity-info-modal aria-label="Close overview modal">&times;</button>
                 </div>
 
                 {{-- Body --}}
-                <div class="grid flex-1 grid-cols-1 gap-5 overflow-y-auto p-5 sm:p-6 md:grid-cols-12">
-                    {{-- Left: Photo Gallery & Inclusions --}}
-                    <div class="flex flex-col gap-4 md:col-span-7">
+                <div class="grid flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 sm:p-5 md:grid-cols-12">
+                    {{-- Left: Photo Gallery --}}
+                    <div class="flex flex-col gap-3 md:col-span-7">
                         <div class="group relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-stone-200/80 bg-stone-100">
                             <div class="h-full w-full bg-cover bg-center transition-all duration-300" id="infoModalImage"></div>
 
@@ -760,45 +760,45 @@
                     </div>
 
                     {{-- Right: Rates, Package Inclusions & Description --}}
-                    <div class="flex flex-col gap-4 md:col-span-5">
-                        <div class="rounded-xl border border-stone-200/80 bg-white p-4 shadow-xs">
-                            <div class="mb-3 flex items-baseline justify-between border-b border-stone-100 pb-2.5">
-                                <span class="text-xs font-bold uppercase tracking-wider text-stone-700">Standard Rates</span>
+                    <div class="flex flex-col gap-3 md:col-span-5">
+                        <div class="rounded-xl border border-stone-200/80 bg-white p-3.5 shadow-xs">
+                            <div class="mb-2.5 flex items-baseline justify-between border-b border-stone-100 pb-2">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-stone-700">Standard Rates</span>
                                 <span class="text-[11px] text-stone-400">Per session schedule</span>
                             </div>
-                            <div class="grid grid-cols-2 gap-2.5" id="infoModalRatesGrid">
-                                <div class="rounded-lg border border-amber-200/70 bg-amber-50/40 p-3" id="infoModalDaytimeSlot">
+                            <div class="grid grid-cols-2 gap-2" id="infoModalRatesGrid">
+                                <div class="rounded-lg border border-amber-200/70 bg-amber-50/40 p-2.5" id="infoModalDaytimeSlot">
                                     <div class="flex items-center gap-1.5 text-[11px] font-medium text-stone-600">
                                         <i class="bi bi-sun-fill text-amber-500"></i> Daytime Visit
                                     </div>
-                                    <div class="mt-1 text-lg font-bold text-stone-900 tabular-nums" id="infoModalDayPrice">&#8369;0</div>
+                                    <div class="mt-0.5 text-base font-bold text-stone-900 tabular-nums" id="infoModalDayPrice">&#8369;0</div>
                                     <div class="text-xs text-stone-400 line-through tabular-nums" id="infoModalOrigDayPrice" style="display: none;">&#8369;0</div>
                                 </div>
-                                <div class="rounded-lg border border-indigo-200/70 bg-indigo-50/40 p-3" id="infoModalNighttimeSlot">
+                                <div class="rounded-lg border border-indigo-200/70 bg-indigo-50/40 p-2.5" id="infoModalNighttimeSlot">
                                     <div class="flex items-center gap-1.5 text-[11px] font-medium text-stone-600">
                                         <i class="bi bi-moon-stars-fill text-indigo-600"></i> Overnight Stay
                                     </div>
-                                    <div class="mt-1 text-lg font-bold text-stone-900 tabular-nums" id="infoModalNightPrice">&#8369;0</div>
+                                    <div class="mt-0.5 text-base font-bold text-stone-900 tabular-nums" id="infoModalNightPrice">&#8369;0</div>
                                     <div class="text-xs text-stone-400 line-through tabular-nums" id="infoModalOrigNightPrice" style="display: none;">&#8369;0</div>
                                 </div>
                             </div>
-                            <div class="mt-3 items-center gap-1.5 rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-600" id="infoModalExtraFee" style="display: none;">
+                            <div class="mt-2.5 items-center gap-1.5 rounded-lg bg-stone-50 px-2.5 py-1.5 text-xs text-stone-600" id="infoModalExtraFee" style="display: none;">
                                 <i class="bi bi-person-plus-fill text-emerald-700"></i>
                                 <span>Additional guest: <strong class="text-stone-900" id="infoModalExtraFeeValue">&#8369;0</strong> / head</span>
                             </div>
                         </div>
 
                         {{-- Benefits & Inclusions --}}
-                        <div class="rounded-xl border border-stone-200/80 bg-white p-4">
-                            <span class="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-stone-500">Package Inclusions</span>
-                            <div class="flex flex-wrap gap-2" id="infoModalBenefits">
+                        <div class="rounded-xl border border-stone-200/80 bg-white p-3.5">
+                            <span class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-stone-500">Package Inclusions</span>
+                            <div class="flex flex-wrap gap-1.5" id="infoModalBenefits">
                                 {{-- Populated via JS --}}
                             </div>
                         </div>
 
-                        <div class="flex-1 rounded-xl border border-stone-200/80 bg-white p-4">
-                            <span class="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-stone-500">Description &amp; Highlights</span>
-                            <div class="text-sm leading-relaxed text-stone-600" id="infoModalDescription">
+                        <div class="flex-1 rounded-xl border border-stone-200/80 bg-white p-3.5">
+                            <span class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-stone-500">Description &amp; Highlights</span>
+                            <div class="text-xs leading-relaxed text-stone-600 sm:text-sm" id="infoModalDescription">
                                 No description provided for this amenity.
                             </div>
                         </div>
@@ -806,7 +806,7 @@
                 </div>
 
                 {{-- Sticky Footer --}}
-                <div class="flex shrink-0 items-center justify-end gap-2.5 border-t border-stone-200/80 bg-white px-5 py-3.5 sm:px-6">
+                <div class="flex shrink-0 items-center justify-end gap-2.5 border-t border-stone-200/80 bg-white px-5 py-3">
                     <button type="button" class="cursor-pointer rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-xs font-semibold text-stone-700 transition hover:bg-stone-50" data-close-amenity-info-modal>
                         Close
                     </button>

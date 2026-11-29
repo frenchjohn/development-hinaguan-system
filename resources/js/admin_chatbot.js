@@ -9,6 +9,13 @@ function initAdminChatbot() {
     const chatbotSend = document.getElementById('chatbotSend');
     const chatbotClear = document.getElementById('chatbotClear');
     const chatbotQuick = document.getElementById('chatbotQuick');
+    const chatbotQuickChips = chatbotQuick?.querySelector('.chatbot-quick__chips');
+    chatbotQuickChips?.addEventListener('wheel', (e) => {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            chatbotQuickChips.scrollLeft += e.deltaY;
+        }
+    }, { passive: false });
 
     let quickIdleTimer = null;
     const QUICK_IDLE_MS = 60000;
