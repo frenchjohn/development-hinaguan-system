@@ -33,14 +33,14 @@ class GuestChatbotController extends Controller
             'step' => 'date_slot',
             'tentativeDate' => null,
             'tentativeEndDate' => null,
-            'tentativeSlot' => 'Daytime',
-            'tentativeEndSlot' => 'Daytime',
+            'tentativeSlot' => null,
+            'tentativeEndSlot' => null,
             'tentativeStayType' => null,
             'startDate' => null,
             'endDate' => null,
-            'startSlot' => 'Daytime',
-            'endSlot' => 'Daytime',
-            'slot' => 'Daytime',
+            'startSlot' => null,
+            'endSlot' => null,
+            'slot' => null,
             'dayCount' => 1,
             'nightCount' => 0,
             'daysSpan' => 1,
@@ -99,9 +99,9 @@ class GuestChatbotController extends Controller
         } elseif (preg_match('/\b(?:clean\s+(?:selected\s+|the\s+)?date|clear\s+(?:selected\s+|the\s+|my\s+)?date|reset\s+(?:selected\s+|the\s+)?date|remove\s+(?:selected\s+|the\s+)?date|delete\s+(?:the\s+)?date|cancel\s+(?:the\s+)?date|tanggalin\s+ang\s+petsa|tangtanga\s+ang\s+petsa)\b/i', $msgLower)) {
             $bookingDraft['startDate'] = null;
             $bookingDraft['endDate'] = null;
-            $bookingDraft['startSlot'] = 'Daytime';
-            $bookingDraft['endSlot'] = 'Daytime';
-            $bookingDraft['slot'] = 'Daytime';
+            $bookingDraft['startSlot'] = null;
+            $bookingDraft['endSlot'] = null;
+            $bookingDraft['slot'] = null;
             $bookingDraft['tentativeDate'] = null;
             $bookingDraft['tentativeEndDate'] = null;
             $bookingDraft['tentativeSlot'] = null;
@@ -282,6 +282,7 @@ class GuestChatbotController extends Controller
             . "       Warmly acknowledge that it is a great date, and MAKE SURE:\n"
             . "       '[Date] sounds like a wonderful date to visit Hinaguan Nature Park! 🌿 Are you sure you would like to pick [Date] for your visit? Also, would you prefer a **Day Tour**, **Night Tour**, or **24-Hour Stay**? ☀️🌙 I\'ll help you find the perfect amenity for your visit! 😊'\n"
             . "       DO NOT include '[VIEW_AMENITIES_BUTTON]'!\n"
+            . "       STRICTLY NEVER assume, default to, or record 'Daytime' / 'Day Tour' if the guest only gives a date without specifying a session. Always wait for the guest to choose Daytime, Nighttime / Overnight, or 24 Hours before recording a session or asking which amenity they want!\n"
             . "     - When the guest confirms their stay / tour type (e.g. 'Night', 'Day', 'Night Tour', 'Day Tour', 'Nighttime', 'Daytime'):\n"
             . "       * CRITICAL TOPIC FOCUS & AMENITY CONTINUITY RULE:\n"
             . "         If an amenity was ALREADY discussed, proposed, or selected in the conversation (e.g., 'airconditioned ahouse', 'aircon a-house', 'a-house 2', 'payag 2', 'cottage'):\n"
@@ -2366,9 +2367,12 @@ class GuestChatbotController extends Controller
                         $draft['startSlot'] = 'Nighttime';
                         $draft['endSlot'] = 'Nighttime';
                         $draft['stayType'] = 'night';
-                    } else {
+                    } elseif (preg_match('/\b(?:day\s*tour|daytime|day\s*stay)\b/i', $asstText) && !preg_match('/day\s*tour.*night\s*tour|night\s*tour.*day\s*tour/i', $asstText)) {
                         $draft['startSlot'] = 'Daytime';
                         $draft['endSlot'] = 'Daytime';
+                    } else {
+                        $draft['startSlot'] = $draft['startSlot'] ?? null;
+                        $draft['endSlot'] = $draft['endSlot'] ?? null;
                     }
                     $draft['slot'] = $draft['startSlot'];
                     $draft['tentativeDate'] = null;
@@ -3127,17 +3131,35 @@ class GuestChatbotController extends Controller
 
         // 7. Shorthand unit picking when a category is in active context
         // e.g. "sge kanang 4 nalang", "kanang 4", "number 4", "4 nalang"
-        if (empty($allFound)) {
+        // Guard: NEVER treat guest headcount phrases ("were only 3", "3 of us", "3 guests", "only 2") as a unit number!
+        $lastAsstMsg = '';
+        if (!empty($history)) {
+            foreach (array_reverse($history) as $turn) {
+                if (($turn['role'] ?? '') === 'assistant') {
+                    $lastAsstMsg = (string) ($turn['content'] ?? ($turn['text'] ?? ''));
+                    break;
+                }
+            }
+        }
+        $lastAsstAskedHeadcount = (bool) preg_match('/(?:how\s+many\s+(?:guests?|people|persons|pax|are\s+coming)|number\s+of\s+guests|headcount|pila\s+(?:mo|ka\s*buok)|ilang\s+(?:tao|bisita|guests?))/i', $lastAsstMsg);
+        $isHeadcountPhrase = ($draft['guest_field'] ?? '') === 'guests_count'
+            || $lastAsstAskedHeadcount
+            || (bool) preg_match('/\b(?:of\s+us|we\s*(?:are|\'re)|were|only|just|kami|mi|kaming|guests?|pax|people|persons|heads|tao|tawo|katao|adults?|kids?|children)\b/i', $message);
+        if (empty($allFound) && !$isHeadcountPhrase) {
             $unitNum = null;
-            if (preg_match('/\b(?:kanang\s+|number\s+|unit\s+|ang\s+)?([1-8])\s*(?:nalang|lang|nalng)?\b/i', $message, $numM)) {
+            $lastAsstAskedUnit = (bool) preg_match('/(?:which\s+(?:unit|number|cottage|payag|a-?house)|unit\s+number|pick\s+(?:a|one)\s+(?:unit|number)|preference\s+between)/i', $lastAsstMsg);
+            if (preg_match('/(?:\b(?:kanang|number|unit|ang)\s+|#)([1-8])\b/i', $message, $numM)
+                || preg_match('/\b([1-8])\s*(?:nalang|lang|nalng)\b/i', $message, $numM)
+                || ($lastAsstAskedUnit && preg_match('/^\s*([1-8])\s*$/', $message, $numM))) {
                 $unitNum = (int) $numM[1];
-            } elseif (preg_match('/\b(?:kanang\s+)?(usa|duha|tulo|upat|kwatro|lima|unom|pito|walo)\s*(?:nalang|lang|nalng)?\b/i', $message, $wNumM)) {
+            } elseif (preg_match('/\b(?:kanang\s+)?(usa|duha|tulo|upat|kwatro|lima|unom|pito|walo)\s*(?:nalang|lang|nalng)\b/i', $message, $wNumM)
+                || preg_match('/\bkanang\s+(usa|duha|tulo|upat|kwatro|lima|unom|pito|walo)\b/i', $message, $wNumM)) {
                 $wordMap = ['usa' => 1, 'duha' => 2, 'tulo' => 3, 'upat' => 4, 'kwatro' => 4, 'lima' => 5, 'unom' => 6, 'pito' => 7, 'walo' => 8];
                 $unitNum = $wordMap[strtolower($wNumM[1])] ?? null;
             }
 
             if ($unitNum !== null && $unitNum >= 1 && $unitNum <= 8) {
-                // Find active category from draft or recent history
+                // Find active category from draft or immediately preceding assistant turn
                 $activeCategory = null;
                 if (!empty($draft['tentativeCategory'])) {
                     $activeCategory = match (true) {
@@ -3155,23 +3177,13 @@ class GuestChatbotController extends Controller
                     };
                 }
 
-                if (!$activeCategory && !empty($history)) {
-                    // Check recent assistant turn
-                    foreach (array_reverse($history) as $turn) {
-                        $role = $turn['role'] ?? '';
-                        $content = $turn['content'] ?? ($turn['text'] ?? '');
-                        if ($role === 'assistant' && !empty($content)) {
-                            if (preg_match('/\b(?:cottage|cottages)\b/i', $content)) {
-                                $activeCategory = 'Cottage';
-                                break;
-                            } elseif (preg_match('/\b(?:payag|payags)\b/i', $content)) {
-                                $activeCategory = 'Payag';
-                                break;
-                            } elseif (preg_match('/\b(?:a-?house|a-?houses|cabin)\b/i', $content)) {
-                                $activeCategory = 'A-House';
-                                break;
-                            }
-                        }
+                if (!$activeCategory && !empty($lastAsstMsg)) {
+                    if (preg_match('/\b(?:cottage|cottages)\b/i', $lastAsstMsg)) {
+                        $activeCategory = 'Cottage';
+                    } elseif (preg_match('/\b(?:payag|payags)\b/i', $lastAsstMsg)) {
+                        $activeCategory = 'Payag';
+                    } elseif (preg_match('/\b(?:a-?house|a-?houses|cabin)\b/i', $lastAsstMsg)) {
+                        $activeCategory = 'A-House';
                     }
                 }
 
@@ -3433,7 +3445,7 @@ class GuestChatbotController extends Controller
             $draft['active'] = true;
             $draft['startDate'] = $draft['tentativeDate'];
             $draft['endDate'] = $draft['tentativeEndDate'] ?? $draft['startDate'];
-            $draft['startSlot'] = $slotFound ?: ($draft['tentativeSlot'] ?? ($draft['startSlot'] ?? 'Daytime'));
+            $draft['startSlot'] = $slotFound ?: ($draft['tentativeSlot'] ?? ($draft['startSlot'] ?? null));
             $draft['endSlot'] = $draft['tentativeEndSlot'] ?? $draft['startSlot'];
             $draft['slot'] = $draft['startSlot'];
             if (!empty($draft['tentativeStayType'])) {
@@ -3444,7 +3456,9 @@ class GuestChatbotController extends Controller
             $draft['tentativeEndDate'] = null;
             $draft['tentativeEndSlot'] = null;
             $draft['tentativeStayType'] = null;
-            if (empty($draft['amenities']) && empty($draft['amenity'])) {
+            if (empty($draft['startSlot'])) {
+                $draft['step'] = 'date_slot';
+            } elseif (empty($draft['amenities']) && empty($draft['amenity'])) {
                 $draft['step'] = 'amenity';
             }
         } elseif ($dateFound) {
@@ -3459,7 +3473,7 @@ class GuestChatbotController extends Controller
                 $draft['active'] = true;
                 $draft['startDate'] = $dateFound;
                 $draft['endDate'] = $dateFound;
-                $draft['startSlot'] = $slotFound ?: ($draft['tentativeSlot'] ?? ($draft['startSlot'] ?? 'Daytime'));
+                $draft['startSlot'] = $slotFound ?: ($draft['tentativeSlot'] ?? null);
                 $draft['endSlot'] = $draft['startSlot'];
                 $draft['slot'] = $draft['startSlot'];
                 $draft['tentativeDate'] = null;
@@ -3467,7 +3481,7 @@ class GuestChatbotController extends Controller
 
                 // If slot is Nighttime, ensure amenity prices reflect nighttime rate
                 $isNight = $draft['startSlot'] === 'Nighttime';
-                if (!empty($draft['amenities'])) {
+                if (!empty($draft['amenities']) && !empty($draft['startSlot'])) {
                     foreach ($draft['amenities'] as &$amItem) {
                         if ($isNight && !empty($amItem['nighttime_price'])) {
                             $amItem['price'] = (float) $amItem['nighttime_price'];
@@ -3479,7 +3493,9 @@ class GuestChatbotController extends Controller
                     $draft['amenity'] = $draft['amenities'][0];
                 }
 
-                if (empty($draft['amenities']) && empty($draft['amenity'])) {
+                if (empty($draft['startSlot'])) {
+                    $draft['step'] = 'date_slot';
+                } elseif (empty($draft['amenities']) && empty($draft['amenity'])) {
                     $draft['step'] = 'amenity';
                 } else {
                     $draft['step'] = 'guest_info';
@@ -3488,7 +3504,7 @@ class GuestChatbotController extends Controller
                 // Tentative proposal / inquiry: DO NOT record into startDate yet!
                 $draft['active'] = true;
                 $draft['tentativeDate'] = $dateFound;
-                $draft['tentativeSlot'] = $slotFound ?: ($draft['tentativeSlot'] ?? 'Daytime');
+                $draft['tentativeSlot'] = $slotFound ?: ($draft['tentativeSlot'] ?? null);
                 if ($slotFound) {
                     $draft['startSlot'] = $slotFound;
                     $draft['endSlot'] = $slotFound;
@@ -3842,7 +3858,7 @@ class GuestChatbotController extends Controller
         if (empty($draft['amenities']) || !empty($draft['tentativeAmenity']) || !empty($draft['tentativeAmenities']) || !empty($draft['tentativeCategory'])) {
             $draft['step'] = 'amenity';
             unset($draft['guest_field']);
-        } elseif (empty($draft['startDate']) || !empty($draft['tentativeDate'])) {
+        } elseif (empty($draft['startDate']) || empty($draft['startSlot']) || !empty($draft['tentativeDate'])) {
             $draft['step'] = 'date_slot';
             unset($draft['guest_field']);
         } elseif (empty($draft['guest']['name'])) {
@@ -4052,7 +4068,8 @@ class GuestChatbotController extends Controller
             : (!empty($bookingDraft['amenity']) ? [$bookingDraft['amenity']] : []);
 
         $startDateVal = $bookingDraft['startDate'] ?? ($bookingDraft['date'] ?? null);
-        $hasValidFutureSchedule = !empty($startDateVal) && $startDateVal >= $todayStr;
+        $startSlotVal = $bookingDraft['startSlot'] ?? ($bookingDraft['slot'] ?? null);
+        $hasValidFutureSchedule = !empty($startDateVal) && $startDateVal >= $todayStr && !empty($startSlotVal);
 
         if (!empty($draftAmenities)) {
             $amNames = array_map(fn ($a) => ($a['name'] ?? 'Amenity') . " (₱" . number_format((float) ($a['price'] ?? 0), 2) . ")", $draftAmenities);
@@ -4061,7 +4078,7 @@ class GuestChatbotController extends Controller
             $bal = round($total - $dp, 2);
             $startDate = $hasValidFutureSchedule ? $startDateVal : 'Pending (Date not yet confirmed)';
             $endDate = $bookingDraft['endDate'] ?? $startDate;
-            $startSlot = $bookingDraft['startSlot'] ?? ($bookingDraft['slot'] ?? 'Daytime');
+            $startSlot = $bookingDraft['startSlot'] ?? ($bookingDraft['slot'] ?? null);
             $endSlot = $bookingDraft['endSlot'] ?? $startSlot;
             $booker = !empty($bookingDraft['guest']['name']) ? $bookingDraft['guest']['name'] : 'Pending name';
             $phone = !empty($bookingDraft['guest']['phone']) ? $bookingDraft['guest']['phone'] : 'Pending phone';
@@ -4125,9 +4142,16 @@ class GuestChatbotController extends Controller
                     . "  * Live Availability on {$startDate} [{$startSlot}]: " . implode('; ', $tAvailNotes) . "\n"
                     . "  * ACTION: Tell the guest if {$tentativeAm} is available on their date {$startDate} [{$startSlot}], state its rate, and ask if they want to ADD it alongside their existing amenity (" . implode(', ', $amNames) . ") or SWITCH to it instead. Speak directly to the guest without meta-reasoning!\n";
             } elseif (!$hasValidFutureSchedule) {
-                $stageContext = "- Current Stage: Amenities are selected (" . implode(', ', $amNames) . "), but Visit Date is not yet chosen.\n"
-                    . "  * ACTION: Warmly acknowledge the selected amenities (" . implode(', ', $amNames) . ") and ask what date they would like to visit Hinaguan Nature Park (Daytime or Nighttime) so you can lock in their schedule and verify live availability!\n"
-                    . "  * STRICTLY DO NOT ask for Full Name, phone, or email yet, and DO NOT output [PROCEED_PAYMENT_BUTTON] until a valid future date is chosen!\n";
+                if (!empty($startDateVal) && $startDateVal >= $todayStr && empty($startSlotVal)) {
+                    $stageContext = "- Current Stage: Visit Date is chosen ({$startDateVal}), but Session Time (Daytime, Nighttime, or 24 Hours) is NOT yet chosen.\n"
+                        . "  * Selected Amenities: " . implode(', ', $amNames) . "\n"
+                        . "  * ACTION: Warmly acknowledge {$startDateVal} and ask whether they prefer **Daytime**, **Nighttime / Overnight**, or **24 Hours (Whole Day)**.\n"
+                        . "  * STRICTLY DO NOT assume Daytime, Nighttime, or 24 Hours without the guest explicitly saying it, DO NOT ask for Full Name, phone, or email yet, and DO NOT output [PROCEED_PAYMENT_BUTTON]!\n";
+                } else {
+                    $stageContext = "- Current Stage: Amenities are selected (" . implode(', ', $amNames) . "), but Visit Date is not yet chosen.\n"
+                        . "  * ACTION: Warmly acknowledge the selected amenities (" . implode(', ', $amNames) . ") and ask what date they would like to visit Hinaguan Nature Park (Daytime or Nighttime) so you can lock in their schedule and verify live availability!\n"
+                        . "  * STRICTLY DO NOT ask for Full Name, phone, or email yet, and DO NOT output [PROCEED_PAYMENT_BUTTON] until a valid future date and session are chosen!\n";
+                }
             } elseif (!$hasName) {
                 $stageContext = "- Current Stage: Step 3 — Primary Booker Details (Sub-step 1: Full Name).\n"
                     . "  * Schedule: {$startDate} [{$startSlot}]" . ($startDate !== $endDate ? " to {$endDate} [{$endSlot}]" : "") . "\n"
@@ -4167,23 +4191,29 @@ class GuestChatbotController extends Controller
         } elseif (!empty($bookingDraft['startDate']) && $bookingDraft['startDate'] >= $todayStr) {
             $startDate = $bookingDraft['startDate'];
             $endDate = $bookingDraft['endDate'] ?? $startDate;
-            $startSlot = $bookingDraft['startSlot'] ?? ($bookingDraft['slot'] ?? 'Daytime');
+            $startSlot = $bookingDraft['startSlot'] ?? ($bookingDraft['slot'] ?? null);
             $endSlot = $bookingDraft['endSlot'] ?? $startSlot;
-            $sched = ($startDate === $endDate && $startSlot === $endSlot) ? "{$startDate} [{$startSlot}]" : "{$startDate} [{$startSlot}] to {$endDate} [{$endSlot}]";
-            $tentativeAm = $bookingDraft['tentativeAmenity'] ?? null;
-            $tentativeAms = $bookingDraft['tentativeAmenities'] ?? [];
-            $tentativeAmsList = !empty($tentativeAms) && is_array($tentativeAms) ? implode(', ', $tentativeAms) : $tentativeAm;
-            $tentativeCategory = $bookingDraft['tentativeCategory'] ?? null;
-            $topicAmenity = $tentativeAmsList ?: $tentativeCategory;
-            $context .= "\n[ACTIVE USER BOOKING DRAFT IN PROGRESS (STORED IN LOCALSTORAGE)]:\n"
-                . "- Confirmed Schedule: {$sched}\n";
-            if ($topicAmenity) {
-                $context .= "- Inquired / Proposed Amenity (ACTIVE TOPIC OF DISCUSSION): {$topicAmenity}\n"
-                    . "  * CRITICAL MANDATORY INSTRUCTION FOR BREN: You and the guest are ALREADY talking about {$topicAmenity}!\n"
-                    . "  * STRICTLY DO NOT dump the table of other amenities (Cottages, Payags, Function Hall) and DO NOT ask 'Which one catches your eye?' or ask what amenity they want again!\n"
-                    . "  * Confirm {$topicAmenity} for their schedule {$sched}! If this is the air-conditioned A-House (units: A-House 2 and A-House 3, ₱1,000 night / ₱700 day), clarify preference between A-House 2 and A-House 3, and ask for their Full Name to proceed with their reservation pass!\n";
+            if (empty($startSlot)) {
+                $context .= "\n[ACTIVE USER BOOKING DRAFT IN PROGRESS (STORED IN LOCALSTORAGE)]:\n"
+                    . "- Visit Date Selected: {$startDate} (Session Time NOT yet chosen)\n"
+                    . "- Current Stage: Ask the guest whether they prefer **Daytime**, **Nighttime / Overnight**, or **24 Hours (Whole Day)** for {$startDate}. STRICTLY DO NOT assume Daytime, Nighttime, or 24 Hours without the guest explicitly saying it, and DO NOT ask for amenities yet!\n";
             } else {
-                $context .= "- Current Stage: Schedule is confirmed. Ask what amenity they have in mind (cozy A-Houses, bamboo Payags, open-air Cottages, Function Hall). DO NOT output [VIEW_AMENITIES_BUTTON] yet!\n";
+                $sched = ($startDate === $endDate && $startSlot === $endSlot) ? "{$startDate} [{$startSlot}]" : "{$startDate} [{$startSlot}] to {$endDate} [{$endSlot}]";
+                $tentativeAm = $bookingDraft['tentativeAmenity'] ?? null;
+                $tentativeAms = $bookingDraft['tentativeAmenities'] ?? [];
+                $tentativeAmsList = !empty($tentativeAms) && is_array($tentativeAms) ? implode(', ', $tentativeAms) : $tentativeAm;
+                $tentativeCategory = $bookingDraft['tentativeCategory'] ?? null;
+                $topicAmenity = $tentativeAmsList ?: $tentativeCategory;
+                $context .= "\n[ACTIVE USER BOOKING DRAFT IN PROGRESS (STORED IN LOCALSTORAGE)]:\n"
+                    . "- Confirmed Schedule: {$sched}\n";
+                if ($topicAmenity) {
+                    $context .= "- Inquired / Proposed Amenity (ACTIVE TOPIC OF DISCUSSION): {$topicAmenity}\n"
+                        . "  * CRITICAL MANDATORY INSTRUCTION FOR BREN: You and the guest are ALREADY talking about {$topicAmenity}!\n"
+                        . "  * STRICTLY DO NOT dump the table of other amenities (Cottages, Payags, Function Hall) and DO NOT ask 'Which one catches your eye?' or ask what amenity they want again!\n"
+                        . "  * Confirm {$topicAmenity} for their schedule {$sched}! If this is the air-conditioned A-House (units: A-House 2 and A-House 3, ₱1,000 night / ₱700 day), clarify preference between A-House 2 and A-House 3, and ask for their Full Name to proceed with their reservation pass!\n";
+                } else {
+                    $context .= "- Current Stage: Schedule is confirmed, NO amenity is chosen yet. Ask what amenity they have in mind (cozy A-Houses, bamboo Payags, open-air Cottages, Function Hall). If they give their headcount or ask for a suggestion, recommend suitable options and ask which specific amenity they want to choose — STRICTLY DO NOT record or assume an amenity and DO NOT ask for their Full Name until the guest explicitly chooses an amenity! DO NOT output [VIEW_AMENITIES_BUTTON] yet!\n";
+                }
             }
         } elseif (!empty($bookingDraft['pastDateClarification'])) {
             $clar = $bookingDraft['pastDateClarification'];
@@ -4217,9 +4247,12 @@ class GuestChatbotController extends Controller
             }
         } elseif (!empty($bookingDraft['tentativeDate'])) {
             $tDate = $bookingDraft['tentativeDate'];
-            $tSlot = $bookingDraft['tentativeSlot'] ?? 'Daytime';
+            $tSlot = $bookingDraft['tentativeSlot'] ?? null;
+            $tSlotLabel = $tSlot ? "[{$tSlot}]" : "[Session NOT yet chosen]";
             $context .= "\n[ACTIVE USER BOOKING DRAFT IN PROGRESS (STORED IN LOCALSTORAGE)]:\n"
-                . "- Tentative / Proposed Date: {$tDate} [{$tSlot}] (NOT CONFIRMED YET! The guest proposed or asked about this date. Make sure if they are sure about this date and whether it's Daytime or Nighttime before locking it in! DO NOT output [VIEW_AMENITIES_BUTTON]!)\n";
+                . "- Tentative / Proposed Date: {$tDate} {$tSlotLabel} (NOT CONFIRMED YET! The guest proposed or asked about this date. "
+                . ($tSlot ? "Make sure if they are sure about this date and {$tSlot} before locking it in!" : "Do NOT assume or record Daytime, Nighttime, or 24 Hours! Ask the guest whether they prefer **Daytime**, **Nighttime / Overnight**, or **24 Hours (Whole Day)** for {$tDate} before moving on to amenities.")
+                . " DO NOT output [VIEW_AMENITIES_BUTTON]!)\n";
         }
 
         // Table 1: park_settings

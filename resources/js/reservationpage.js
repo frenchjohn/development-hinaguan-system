@@ -3647,6 +3647,81 @@ function initReservationPage() {
         calendarAmenityId = null;
     };
 
+    const infoModalGalleryWrap = document.getElementById('infoModalGalleryWrap');
+    const infoModalThumbs = document.getElementById('infoModalThumbs');
+    const infoModalPrevBtn = document.getElementById('infoModalPrevBtn');
+    const infoModalNextBtn = document.getElementById('infoModalNextBtn');
+    const infoModalPhotoCounter = document.getElementById('infoModalPhotoCounter');
+    let infoModalGalleryImages = [];
+    let infoModalGalleryIndex = 0;
+
+    const renderInfoModalPhoto = (index) => {
+        if (!infoModalImage) return;
+        const total = infoModalGalleryImages.length;
+        if (total === 0) {
+            infoModalImage.style.backgroundImage = '';
+            infoModalImage.classList.add('rp-card__image--empty');
+            if (infoModalPhotoCounter) infoModalPhotoCounter.classList.add('hidden');
+            if (infoModalPrevBtn) { infoModalPrevBtn.classList.add('hidden'); infoModalPrevBtn.classList.remove('flex'); }
+            if (infoModalNextBtn) { infoModalNextBtn.classList.add('hidden'); infoModalNextBtn.classList.remove('flex'); }
+            return;
+        }
+
+        infoModalGalleryIndex = ((index % total) + total) % total;
+        const activeUrl = infoModalGalleryImages[infoModalGalleryIndex];
+        infoModalImage.style.backgroundImage = `url('${activeUrl}')`;
+        infoModalImage.classList.remove('rp-card__image--empty');
+
+        if (infoModalPhotoCounter) {
+            if (total > 1) {
+                infoModalPhotoCounter.textContent = `${infoModalGalleryIndex + 1} / ${total}`;
+                infoModalPhotoCounter.classList.remove('hidden');
+            } else {
+                infoModalPhotoCounter.classList.add('hidden');
+            }
+        }
+
+        if (infoModalPrevBtn && infoModalNextBtn) {
+            if (total > 1) {
+                infoModalPrevBtn.classList.remove('hidden');
+                infoModalPrevBtn.classList.add('flex');
+                infoModalNextBtn.classList.remove('hidden');
+                infoModalNextBtn.classList.add('flex');
+            } else {
+                infoModalPrevBtn.classList.add('hidden');
+                infoModalPrevBtn.classList.remove('flex');
+                infoModalNextBtn.classList.add('hidden');
+                infoModalNextBtn.classList.remove('flex');
+            }
+        }
+
+        if (infoModalThumbs) {
+            infoModalThumbs.querySelectorAll('[data-gallery-index]').forEach((btn) => {
+                const idx = parseInt(btn.dataset.galleryIndex, 10);
+                if (idx === infoModalGalleryIndex) {
+                    btn.classList.add('ring-2', 'ring-emerald-700', 'ring-offset-1', 'opacity-100');
+                    btn.classList.remove('opacity-70');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-emerald-700', 'ring-offset-1', 'opacity-100');
+                    btn.classList.add('opacity-70');
+                }
+            });
+        }
+    };
+
+    if (infoModalPrevBtn) {
+        infoModalPrevBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            renderInfoModalPhoto(infoModalGalleryIndex - 1);
+        });
+    }
+    if (infoModalNextBtn) {
+        infoModalNextBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            renderInfoModalPhoto(infoModalGalleryIndex + 1);
+        });
+    }
+
     const openAmenityInfoModal = (card) => {
         if (!amenityInfoModal || !card) return;
         infoModalActiveCard = card;
@@ -3659,17 +3734,54 @@ function initReservationPage() {
             infoModalName.textContent = card.dataset.name || 'Amenity Name';
         }
 
-        // Image background
-        if (infoModalImage) {
+        // Build Gallery (Main Image + Sub-Images)
+        const gallery = [];
+        const mainUrl = card.dataset.imageUrl || '';
+        if (mainUrl) {
+            gallery.push(mainUrl);
+        } else {
             const cardImgEl = card.querySelector('.rp-card__image');
             if (cardImgEl && cardImgEl.style.backgroundImage) {
-                infoModalImage.style.backgroundImage = cardImgEl.style.backgroundImage;
-                infoModalImage.classList.remove('rp-card__image--empty');
-            } else {
-                infoModalImage.style.backgroundImage = '';
-                infoModalImage.classList.add('rp-card__image--empty');
+                const m = cardImgEl.style.backgroundImage.match(/url\(['"]?(.*?)['"]?\)/i);
+                if (m && m[1]) gallery.push(m[1]);
             }
         }
+
+        try {
+            const subImgs = card.dataset.subImages ? JSON.parse(card.dataset.subImages) : [];
+            if (Array.isArray(subImgs)) {
+                subImgs.forEach((u) => {
+                    if (u && !gallery.includes(u)) gallery.push(u);
+                });
+            }
+        } catch (err) {}
+
+        infoModalGalleryImages = gallery;
+        infoModalGalleryIndex = 0;
+
+        if (infoModalGalleryWrap && infoModalThumbs) {
+            infoModalThumbs.innerHTML = '';
+            if (gallery.length > 1) {
+                infoModalGalleryWrap.classList.remove('hidden');
+                gallery.forEach((imgUrl, idx) => {
+                    const thumbBtn = document.createElement('button');
+                    thumbBtn.type = 'button';
+                    thumbBtn.dataset.galleryIndex = String(idx);
+                    thumbBtn.className = 'relative aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-lg border border-stone-200 bg-stone-100 transition hover:opacity-100';
+                    const thumbImg = document.createElement('img');
+                    thumbImg.src = imgUrl;
+                    thumbImg.alt = `Photo ${idx + 1}`;
+                    thumbImg.className = 'h-full w-full object-cover';
+                    thumbBtn.appendChild(thumbImg);
+                    thumbBtn.addEventListener('click', () => renderInfoModalPhoto(idx));
+                    infoModalThumbs.appendChild(thumbBtn);
+                });
+            } else {
+                infoModalGalleryWrap.classList.add('hidden');
+            }
+        }
+
+        renderInfoModalPhoto(0);
 
         // Capacity
         if (infoModalCapacityText) {

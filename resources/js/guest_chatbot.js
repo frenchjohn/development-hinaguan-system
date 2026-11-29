@@ -7,6 +7,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const chatbotInput = document.getElementById('chatbotInput');
     const chatbotMessages = document.getElementById('chatbotMessages');
     const chatbotSend = document.getElementById('chatbotSend');
+    const chatbotQuick = document.getElementById('chatbotQuick');
+
+    let quickIdleTimer = null;
+    const QUICK_IDLE_MS = 60000;
+
+    const showQuickChips = () => {
+        if (quickIdleTimer) {
+            clearTimeout(quickIdleTimer);
+            quickIdleTimer = null;
+        }
+        if (chatbotQuick) chatbotQuick.hidden = false;
+    };
+
+    const hideQuickChipsWithIdleReset = () => {
+        if (chatbotQuick) chatbotQuick.hidden = true;
+        if (quickIdleTimer) clearTimeout(quickIdleTimer);
+        quickIdleTimer = setTimeout(() => {
+            showQuickChips();
+        }, QUICK_IDLE_MS);
+    };
     const chatbotFullscreen = document.getElementById('chatbotFullscreen');
     const chatbotExpandIcon = document.getElementById('chatbotExpandIcon');
     const chatbotCompressIcon = document.getElementById('chatbotCompressIcon');
@@ -242,12 +262,12 @@ document.addEventListener('DOMContentLoaded', () => {
         active: false,
         step: 'date_slot', // 'date_slot' | 'amenity' | 'guest_info' | 'review' | 'payment' | 'confirmed'
         tentativeDate: null,
-        tentativeSlot: 'Daytime',
+        tentativeSlot: null,
         startDate: null,
         endDate: null,
-        startSlot: 'Daytime', // 'Daytime' | 'Nighttime'
-        endSlot: 'Daytime',   // 'Daytime' | 'Nighttime'
-        slot: 'Daytime',      // backward compatibility
+        startSlot: null, // 'Daytime' | 'Nighttime'
+        endSlot: null,   // 'Daytime' | 'Nighttime'
+        slot: null,      // backward compatibility
         dayCount: 1,
         nightCount: 0,
         daysSpan: 1,
@@ -279,8 +299,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!Array.isArray(parsed.amenities)) {
                     parsed.amenities = parsed.amenity ? [parsed.amenity] : [];
                 }
-                if (!parsed.startSlot) parsed.startSlot = parsed.slot || 'Daytime';
-                if (!parsed.endSlot) parsed.endSlot = parsed.slot || 'Daytime';
+                if (!parsed.startSlot && parsed.slot) parsed.startSlot = parsed.slot;
+                if (!parsed.endSlot && parsed.slot) parsed.endSlot = parsed.slot;
                 if (!parsed.dayCount) parsed.dayCount = 1;
                 if (!parsed.daysSpan) parsed.daysSpan = 1;
                 if (parsed.guest) {
@@ -657,6 +677,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const hideTyping = () => {
         const typingDiv = document.getElementById('chatbotTyping');
         if (typingDiv) typingDiv.remove();
+        if (chatbotWidget.classList.contains('is-conversation')) {
+            hideQuickChipsWithIdleReset();
+        }
     };
 
     // Central dispatcher: Sends user message and bookingDraft to Bren AI
@@ -809,8 +832,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (!startSlot) {
-            startSlot = 'Daytime';
-            endSlot = 'Daytime';
+            startSlot = null;
+            endSlot = null;
         }
 
         const toIso = (d) => {
@@ -3762,6 +3785,7 @@ document.addEventListener('DOMContentLoaded', () => {
         saveState(isOpen, messages, selectedModel);
         chatbotMessages.innerHTML = '';
         chatbotWidget.classList.remove('is-conversation');
+        showQuickChips();
         addMessage("Hello! I'm Bren, your Bren AI Assistant. I can help you with our amenities, rates, live availability, and online reservations. What would you like to know?", true, false);
         chatbotInput?.focus();
     });
@@ -3776,6 +3800,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 addMessage("Book via Chat", false);
                 chatbotWidget.classList.add('is-conversation');
                 conversationCleared = false;
+                hideQuickChipsWithIdleReset();
                 startBookingMode();
                 return;
             }
@@ -3822,6 +3847,7 @@ document.addEventListener('DOMContentLoaded', () => {
         chatbotInput.value = '';
         chatbotWidget.classList.add('is-conversation');
         conversationCleared = false;
+        hideQuickChipsWithIdleReset();
 
         // 1. Direct Interception: Show Picks ("show me what amenity i just avail before it book")
         if (isShowPickQuery(rawMessage)) {
@@ -3863,12 +3889,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 bookingDraft.active = true;
                 bookingDraft.startDate = bookingDraft.tentativeDate;
                 bookingDraft.endDate = bookingDraft.startDate;
-                bookingDraft.startSlot = parsedDate.startSlot || bookingDraft.tentativeSlot || 'Daytime';
+                bookingDraft.startSlot = parsedDate.startSlot || bookingDraft.tentativeSlot || null;
                 bookingDraft.endSlot = bookingDraft.startSlot;
                 bookingDraft.slot = bookingDraft.startSlot;
                 bookingDraft.tentativeDate = null;
                 bookingDraft.tentativeSlot = null;
-                if (!bookingDraft.amenities || bookingDraft.amenities.length === 0) {
+                if (!bookingDraft.startSlot) {
+                    bookingDraft.step = 'date_slot';
+                } else if (!bookingDraft.amenities || bookingDraft.amenities.length === 0) {
                     bookingDraft.step = 'amenity';
                 }
                 saveBookingDraft();
@@ -3876,24 +3904,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 bookingDraft.active = true;
                 bookingDraft.startDate = parsedDate.startDate;
                 bookingDraft.endDate = parsedDate.endDate || parsedDate.startDate;
-                bookingDraft.startSlot = parsedDate.startSlot;
-                bookingDraft.endSlot = parsedDate.endSlot || parsedDate.startSlot;
-                bookingDraft.slot = parsedDate.startSlot;
+                bookingDraft.startSlot = parsedDate.startSlot || null;
+                bookingDraft.endSlot = parsedDate.endSlot || parsedDate.startSlot || null;
+                bookingDraft.slot = parsedDate.startSlot || null;
                 bookingDraft.tentativeDate = null;
                 bookingDraft.tentativeSlot = null;
-                if (!bookingDraft.amenities || bookingDraft.amenities.length === 0) {
+                if (!bookingDraft.startSlot) {
+                    bookingDraft.step = 'date_slot';
+                } else if (!bookingDraft.amenities || bookingDraft.amenities.length === 0) {
                     bookingDraft.step = 'amenity';
                 }
                 saveBookingDraft();
             } else {
                 bookingDraft.active = true;
                 bookingDraft.tentativeDate = parsedDate.startDate;
-                bookingDraft.tentativeSlot = parsedDate.startSlot || 'Daytime';
+                bookingDraft.tentativeSlot = parsedDate.startSlot || null;
                 saveBookingDraft();
             }
 
             // Silently prefetch amenities for this schedule if confirmed
-            if (bookingDraft.startDate) {
+            if (bookingDraft.startDate && bookingDraft.startSlot) {
                 fetch(`/guest-chatbot/booking/amenities?start_date=${bookingDraft.startDate}&end_date=${bookingDraft.endDate}&start_slot=${bookingDraft.startSlot}&end_slot=${bookingDraft.endSlot}`, {
                     headers: { 'Accept': 'application/json' }
                 }).then(r => r.json()).then(data => {

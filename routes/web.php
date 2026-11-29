@@ -1889,7 +1889,7 @@ Route::post('/reservation/reschedule/{token}/refund', function (Request $request
 })->name('reservation.reschedule.guest.refund');
 
 Route::get('/reservation', function (WeatherService $weather) {
-    $amenities = Amenity::with('benefits')
+    $amenities = Amenity::with(['benefits', 'images'])
         ->where('status', true)
         ->orderBy('amenities_name')
         ->get();
@@ -1908,7 +1908,7 @@ Route::get('/reservation', function (WeatherService $weather) {
             Amenity::firstOrCreate(['id' => $sampleAmenity['id']], $sampleAmenity);
         }
 
-        $amenities = Amenity::with('benefits')
+        $amenities = Amenity::with(['benefits', 'images'])
             ->where('status', true)
             ->orderBy('amenities_name')
             ->get();
@@ -3294,7 +3294,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             return redirect()->route('login');
         }
 
-        $amenities = Amenity::with('benefits')->orderBy('amenities_name')->get();
+        $amenities = Amenity::with(['benefits', 'images'])->orderBy('amenities_name')->get();
 
         return view('admin.admin_amenitiesmanagement', [
             'amenities' => $amenities,
@@ -3412,6 +3412,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             'maximum_capacity' => ['nullable', 'numeric'],
             'description' => ['nullable', 'string'],
             'image' => ['nullable', 'file', 'image', 'max:4096'],
+            'sub_images' => ['nullable', 'array'],
+            'sub_images.*' => ['file', 'image', 'max:4096'],
             'status' => ['nullable', 'in:enabled,disabled'],
             'sale_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'is_aircon' => ['nullable', 'boolean'],
@@ -3457,6 +3459,17 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ]
         );
 
+        if ($request->hasFile('sub_images')) {
+            foreach ($request->file('sub_images') as $idx => $subFile) {
+                $subPath = $subFile->store('ameinities_sub_images', 'public');
+                \App\Models\AmenityImage::create([
+                    'amenity_id' => $amenity->id,
+                    'image_path' => $subPath,
+                    'sort_order' => $idx,
+                ]);
+            }
+        }
+
         return redirect()->route('admin.amenities')->with('success', 'Amenity created successfully.');
     })->name('amenities.store');
 
@@ -3476,6 +3489,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
             'description' => ['nullable', 'string'],
             'image' => ['nullable', 'file', 'image', 'max:4096'],
             'existing_image' => ['nullable', 'string', 'max:255'],
+            'sub_images' => ['nullable', 'array'],
+            'sub_images.*' => ['file', 'image', 'max:4096'],
+            'remove_sub_image_ids' => ['nullable', 'array'],
+            'remove_sub_image_ids.*' => ['integer'],
             'status' => ['nullable', 'in:enabled,disabled'],
             'sale_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'is_aircon' => ['nullable', 'boolean'],
@@ -3523,6 +3540,31 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ]
         );
 
+        $removeIds = array_filter(array_map('intval', $data['remove_sub_image_ids'] ?? []));
+        if (! empty($removeIds)) {
+            $toRemove = \App\Models\AmenityImage::where('amenity_id', $amenity->id)
+                ->whereIn('id', $removeIds)
+                ->get();
+            foreach ($toRemove as $subImg) {
+                if ($subImg->image_path) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($subImg->image_path);
+                }
+                $subImg->delete();
+            }
+        }
+
+        if ($request->hasFile('sub_images')) {
+            $nextSort = ((int) \App\Models\AmenityImage::where('amenity_id', $amenity->id)->max('sort_order')) + 1;
+            foreach ($request->file('sub_images') as $subFile) {
+                $subPath = $subFile->store('ameinities_sub_images', 'public');
+                \App\Models\AmenityImage::create([
+                    'amenity_id' => $amenity->id,
+                    'image_path' => $subPath,
+                    'sort_order' => $nextSort++,
+                ]);
+            }
+        }
+
         return redirect()->route('admin.amenities')->with('success', 'Amenity updated successfully.');
     })->name('amenities.update');
 
@@ -3534,6 +3576,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         if ($amenity->image) {
             \Illuminate\Support\Facades\Storage::disk('public')->delete($amenity->image);
+        }
+
+        foreach ($amenity->images as $subImg) {
+            if ($subImg->image_path) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($subImg->image_path);
+            }
         }
 
         $amenity->delete();
@@ -6763,7 +6811,7 @@ Route::prefix('staff')->name('staff.')->group(function () use ($isAmenitySlotTak
             ]];
         });
 
-        $amenities = Amenity::with('benefits')
+        $amenities = Amenity::with(['benefits', 'images'])
             ->where('status', true)
             ->orderBy('amenities_name')
             ->get();

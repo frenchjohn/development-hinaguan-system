@@ -36,6 +36,16 @@ window.AppPage['admin_amenitiesmanagement'] = function () {
     const imageInput = document.getElementById('image');
     const imageFileName = document.getElementById('imageFileName');
 
+    const subImagesDropZone = document.getElementById('subImagesDropZone');
+    const subImagesInput = document.getElementById('subImagesInput');
+    const subImagesPreviewGrid = document.getElementById('subImagesPreviewGrid');
+    const subImagesFileName = document.getElementById('subImagesFileName');
+    const removedSubImagesContainer = document.getElementById('removedSubImagesContainer');
+    let existingSubImages = [];
+    let pendingSubFiles = [];
+    let subImageBlobUrls = [];
+    let isFormReadOnly = false;
+
     const editButton = document.getElementById('amenityEditButton');
     const imagePreview = document.getElementById('imagePreview');
     const imagePreviewImg = document.getElementById('imagePreviewImg');
@@ -97,19 +107,152 @@ window.AppPage['admin_amenitiesmanagement'] = function () {
         }
     };
 
+    const syncPendingSubFilesInput = () => {
+        if (!subImagesInput) return;
+        const dt = new DataTransfer();
+        pendingSubFiles.forEach((f) => dt.items.add(f));
+        subImagesInput.files = dt.files;
+    };
+
+    const syncRemovedSubImagesInputs = () => {
+        if (!removedSubImagesContainer) return;
+        removedSubImagesContainer.innerHTML = '';
+        existingSubImages
+            .filter((img) => img.removed)
+            .forEach((img) => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'remove_sub_image_ids[]';
+                input.value = String(img.id);
+                removedSubImagesContainer.appendChild(input);
+            });
+    };
+
+    const renderSubImagesPreview = () => {
+        if (!subImagesPreviewGrid) return;
+        subImageBlobUrls.forEach((u) => URL.revokeObjectURL(u));
+        subImageBlobUrls = [];
+        subImagesPreviewGrid.innerHTML = '';
+
+        const activeExisting = existingSubImages.filter((img) => !img.removed);
+        const totalCount = activeExisting.length + pendingSubFiles.length;
+
+        if (totalCount === 0) {
+            subImagesPreviewGrid.style.display = 'none';
+            if (subImagesFileName) {
+                subImagesFileName.textContent = 'No sub-images selected';
+            }
+            return;
+        }
+
+        subImagesPreviewGrid.style.display = 'grid';
+        if (subImagesFileName) {
+            const parts = [];
+            if (activeExisting.length > 0) parts.push(`${activeExisting.length} saved`);
+            if (pendingSubFiles.length > 0) parts.push(`${pendingSubFiles.length} new`);
+            subImagesFileName.textContent = `${parts.join(', ')} sub-image${totalCount === 1 ? '' : 's'}`;
+        }
+
+        activeExisting.forEach((img) => {
+            const card = document.createElement('div');
+            card.className = 'relative overflow-hidden rounded-lg border border-[var(--border)] bg-black/5 aspect-square';
+            const imgEl = document.createElement('img');
+            imgEl.src = img.url;
+            imgEl.alt = 'Saved sub-image';
+            imgEl.className = 'h-full w-full object-cover';
+            card.appendChild(imgEl);
+
+            if (!isFormReadOnly) {
+                const rmBtn = document.createElement('button');
+                rmBtn.type = 'button';
+                rmBtn.title = 'Remove sub-image';
+                rmBtn.className = 'absolute right-1 top-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border-0 bg-black/70 text-white transition-colors hover:bg-red-600';
+                rmBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
+                rmBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    img.removed = true;
+                    syncRemovedSubImagesInputs();
+                    renderSubImagesPreview();
+                });
+                card.appendChild(rmBtn);
+            }
+            subImagesPreviewGrid.appendChild(card);
+        });
+
+        pendingSubFiles.forEach((file, idx) => {
+            const blobUrl = URL.createObjectURL(file);
+            subImageBlobUrls.push(blobUrl);
+            const card = document.createElement('div');
+            card.className = 'relative overflow-hidden rounded-lg border border-emerald-500/50 bg-black/5 aspect-square';
+            const imgEl = document.createElement('img');
+            imgEl.src = blobUrl;
+            imgEl.alt = file.name;
+            imgEl.className = 'h-full w-full object-cover';
+            card.appendChild(imgEl);
+
+            const badge = document.createElement('span');
+            badge.className = 'absolute bottom-1 left-1 rounded bg-emerald-700/85 px-1.5 py-0.5 text-[9px] font-semibold text-white';
+            badge.textContent = 'New';
+            card.appendChild(badge);
+
+            if (!isFormReadOnly) {
+                const rmBtn = document.createElement('button');
+                rmBtn.type = 'button';
+                rmBtn.title = 'Remove selected sub-image';
+                rmBtn.className = 'absolute right-1 top-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border-0 bg-black/70 text-white transition-colors hover:bg-red-600';
+                rmBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
+                rmBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    pendingSubFiles.splice(idx, 1);
+                    syncPendingSubFilesInput();
+                    renderSubImagesPreview();
+                });
+                card.appendChild(rmBtn);
+            }
+            subImagesPreviewGrid.appendChild(card);
+        });
+    };
+
+    const addSubImageFiles = (fileList) => {
+        if (!fileList || fileList.length === 0) return;
+        let invalidCount = 0;
+        Array.from(fileList).forEach((file) => {
+            if (!file.type.startsWith('image/')) {
+                invalidCount++;
+                return;
+            }
+            const alreadyQueued = pendingSubFiles.some((f) => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified);
+            if (!alreadyQueued) {
+                pendingSubFiles.push(file);
+            }
+        });
+        if (invalidCount > 0) {
+            alert('Some selected files were skipped because they are not valid images.');
+        }
+        syncPendingSubFilesInput();
+        renderSubImagesPreview();
+    };
+
     const setFormReadOnly = (readOnly) => {
+        isFormReadOnly = readOnly;
         Object.values(fields).forEach(field => {
             if (field) field.disabled = readOnly;
         });
+        if (subImagesInput) subImagesInput.disabled = readOnly;
         if (readOnly) {
             dropZone.classList.add('dropzone--disabled');
+            if (subImagesDropZone) subImagesDropZone.classList.add('dropzone--disabled');
             if (removeImageBtn) removeImageBtn.style.display = 'none';
         } else {
             dropZone.classList.remove('dropzone--disabled');
+            if (subImagesDropZone) subImagesDropZone.classList.remove('dropzone--disabled');
             if (removeImageBtn && imagePreview.style.display !== 'none') {
                 removeImageBtn.style.display = 'flex';
             }
         }
+        renderSubImagesPreview();
     };
 
     const openModal = () => {
@@ -254,6 +397,12 @@ window.AppPage['admin_amenitiesmanagement'] = function () {
         if (methodInput) methodInput.remove();
         imageFileName.textContent = 'No file chosen';
         dropZone.classList.remove('is-active');
+        existingSubImages = [];
+        pendingSubFiles = [];
+        if (subImagesInput) subImagesInput.value = '';
+        syncRemovedSubImagesInputs();
+        renderSubImagesPreview();
+        if (subImagesDropZone) subImagesDropZone.classList.remove('is-active');
     };
 
     const populateFormForEdit = (row) => {
@@ -310,6 +459,18 @@ window.AppPage['admin_amenitiesmanagement'] = function () {
         } else {
             setPreview(null);
         }
+
+        try {
+            const parsedSubs = row.dataset.subImages ? JSON.parse(row.dataset.subImages) : [];
+            existingSubImages = Array.isArray(parsedSubs)
+                ? parsedSubs.map((item) => ({ ...item, removed: false }))
+                : [];
+        } catch (e) {
+            existingSubImages = [];
+        }
+        pendingSubFiles = [];
+        if (subImagesInput) subImagesInput.value = '';
+        syncRemovedSubImagesInputs();
 
         modalTitle.textContent = 'Amenity details';
         submitButton.textContent = 'Update Amenity';
@@ -438,6 +599,41 @@ window.AppPage['admin_amenitiesmanagement'] = function () {
         const file = event.target.files[0];
         handleFileSelection(file);
     });
+
+    if (subImagesDropZone && subImagesInput) {
+        subImagesDropZone.addEventListener('click', () => {
+            if (!subImagesInput.disabled) {
+                subImagesInput.click();
+            }
+        });
+
+        ['dragenter', 'dragover'].forEach((eventName) => {
+            subImagesDropZone.addEventListener(eventName, (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (!subImagesInput.disabled) {
+                    subImagesDropZone.classList.add('is-active');
+                }
+            });
+        });
+
+        ['dragleave', 'drop'].forEach((eventName) => {
+            subImagesDropZone.addEventListener(eventName, (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                subImagesDropZone.classList.remove('is-active');
+            });
+        });
+
+        subImagesDropZone.addEventListener('drop', (event) => {
+            if (subImagesInput.disabled) return;
+            addSubImageFiles(event.dataTransfer.files);
+        });
+
+        subImagesInput.addEventListener('change', (event) => {
+            addSubImageFiles(event.target.files);
+        });
+    }
 
     // Handle numeric-only price inputs
     ['daytime_price', 'nighttime_price', 'daytime_aircon_price', 'nighttime_aircon_price', 'additional_per_head', 'minimum_capacity', 'maximum_capacity'].forEach(id => {

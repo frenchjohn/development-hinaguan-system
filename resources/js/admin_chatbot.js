@@ -8,6 +8,26 @@ function initAdminChatbot() {
     const chatbotMessages = document.getElementById('chatbotMessages');
     const chatbotSend = document.getElementById('chatbotSend');
     const chatbotClear = document.getElementById('chatbotClear');
+    const chatbotQuick = document.getElementById('chatbotQuick');
+
+    let quickIdleTimer = null;
+    const QUICK_IDLE_MS = 60000;
+
+    const showQuickChips = () => {
+        if (quickIdleTimer) {
+            clearTimeout(quickIdleTimer);
+            quickIdleTimer = null;
+        }
+        if (chatbotQuick) chatbotQuick.hidden = false;
+    };
+
+    const hideQuickChipsWithIdleReset = () => {
+        if (chatbotQuick) chatbotQuick.hidden = true;
+        if (quickIdleTimer) clearTimeout(quickIdleTimer);
+        quickIdleTimer = setTimeout(() => {
+            showQuickChips();
+        }, QUICK_IDLE_MS);
+    };
 
     // Proactive Speech Bubble Elements
     const chatbotProactiveBubble = document.getElementById('chatbotProactiveBubble');
@@ -418,6 +438,7 @@ function initAdminChatbot() {
         }
 
         showWelcomeMessage();
+        showQuickChips();
         chatbotInput?.focus();
     });
 
@@ -469,6 +490,9 @@ function initAdminChatbot() {
         if (typingDiv) {
             typingDiv.remove();
         }
+        if (chatbotWidget.classList.contains('is-conversation')) {
+            hideQuickChipsWithIdleReset();
+        }
     };
 
     // Form submit
@@ -497,6 +521,7 @@ function initAdminChatbot() {
 
         chatbotWidget.classList.add('is-conversation');
         conversationCleared = false;
+        hideQuickChipsWithIdleReset();
 
         showTyping();
         chatbotSend.disabled = true;

@@ -237,8 +237,9 @@
                                     data-minimum-capacity="{{ $amenity->minimum_capacity }}"
                                     data-maximum-capacity="{{ $amenity->maximum_capacity }}"
                                     data-description="{{ e($amenity->description) }}"
-                                    data-image-url="{{ $amenity->image ? e(asset('storage/' . $amenity->image)) : '' }}"
+                                    data-image-url="{{ $amenity->image ? asset('storage/' . $amenity->image) : '' }}"
                                     data-image-path="{{ $amenity->image ?? '' }}"
+                                    data-sub-images="{{ json_encode($amenity->images->map(fn($img) => ['id' => $img->id, 'url' => asset('storage/' . $img->image_path), 'path' => $img->image_path])->values()) }}"
                                     data-status="{{ $amenity->status ? 'enabled' : 'disabled' }}"
                                     data-sale-percentage="{{ $amenity->sale_percentage ?? 0 }}"
                                     data-original-daytime-price="{{ $amenity->original_daytime_price ?? $amenity->daytime_price }}"
@@ -446,6 +447,23 @@
                             <span class="dropzone__filename" id="imageFileName">No file chosen</span>
                         </div>
                         <input id="image" name="image" type="file" accept="image/*" hidden>
+                    </div>
+
+                    {{-- Amenity Sub-Images (Gallery) --}}
+                    <div>
+                        <div class="mb-1.5 flex items-center justify-between">
+                            <label class="m-0 text-xs font-semibold text-[var(--ink)]">Sub-Images (Optional Gallery)</label>
+                            <span class="text-[11px] text-[var(--ink-muted)]">Multiple PNG, JPG, WEBP up to 4MB each</span>
+                        </div>
+
+                        <div id="subImagesPreviewGrid" class="mb-2.5 grid grid-cols-3 gap-2 sm:grid-cols-4" style="display:none;"></div>
+                        <div id="removedSubImagesContainer"></div>
+
+                        <div class="dropzone" id="subImagesDropZone">
+                            <span class="dropzone__text">Drag &amp; drop multiple sub-images here, or click to add</span>
+                            <span class="dropzone__filename" id="subImagesFileName">No sub-images selected</span>
+                        </div>
+                        <input id="subImagesInput" name="sub_images[]" type="file" accept="image/*" multiple hidden>
                     </div>
                 </div>
 

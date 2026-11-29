@@ -43,4 +43,9 @@ class Amenity extends Model
     {
         return $this->hasOne(AmenityBenefit::class, 'amenity_id', 'id');
     }
+
+    public function images()
+    {
+        return $this->hasMany(AmenityImage::class, 'amenity_id', 'id')->orderBy('sort_order')->orderBy('id');
+    }
 }
