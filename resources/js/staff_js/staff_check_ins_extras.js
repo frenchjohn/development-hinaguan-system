@@ -2521,7 +2521,6 @@ export function initStaffCheckInsExtras(ctx) {
             hasFreePoolBenefit = false;
         }
 
-        // Prevent repeating same companion group: merge into existing group if same characteristics
         const existing = resAddStagedCompanions.find(c =>
             c.is_group &&
             c.gender === gender &&
@@ -2529,6 +2528,17 @@ export function initStaffCheckInsExtras(ctx) {
             c.age_group === ageGroup &&
             String(c.amenity_id || '') === amenityId
         );
+
+        const resAddBlockSameGroup = document.getElementById('resAddBlockSameGroup')?.checked ?? true;
+        if (existing && resAddBlockSameGroup) {
+            const natLabel = isForeigner ? 'Foreigner' : 'Filipino';
+            if (typeof ctx.showDuplicateCompanionModal === 'function') {
+                ctx.showDuplicateCompanionModal(`A group with the same demographics (${gender}, Age Group: ${ageGroup}, ${natLabel}) already exists. Uncheck "Block same group" to auto-merge into it.`);
+            } else {
+                showToast(`Duplicate group blocked: ${gender}, Age ${ageGroup} (${natLabel}) already exists.`, 'error');
+            }
+            return;
+        }
 
         if (existing) {
             existing.quantity = Math.min(existing.quantity + quantity, 500);

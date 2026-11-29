@@ -1041,6 +1041,36 @@ document.addEventListener('DOMContentLoaded', () => {
     // ─────────────────────────────────────────────────────────────
     // Conversational Guest Info Parser (NLP)
     // ─────────────────────────────────────────────────────────────
+    const isRealPhilippinePhone = (phone) => {
+        if (!phone || typeof phone !== 'string') return false;
+        const clean = phone.replace(/\D/g, '');
+        if (!/^09\d{9}$/.test(clean)) return false;
+        // Reject all-same trailing digits (e.g. 09000000000, 09111111111)
+        if (/^09(\d)\1{8}$/.test(clean)) return false;
+        // Reject common dummy/placeholder sequences
+        const dummyPhones = new Set([
+            '09123456789', '09123456780', '09987654321', '09876543210',
+            '09012345678', '09123123123', '09998887777', '09112223333'
+        ]);
+        return !dummyPhones.has(clean);
+    };
+
+    const isRealEmailAddress = (email) => {
+        if (!email || typeof email !== 'string') return false;
+        const trimmed = email.trim().toLowerCase();
+        if (!/^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$/.test(trimmed)) return false;
+        const [localPart, domain] = trimmed.split('@');
+        const dummyDomains = new Set([
+            'example.com', 'example.org', 'example.net', 'test.com', 'fake.com',
+            'sample.com', 'domain.com', 'email.com', 'mailinator.com', 'tempmail.com',
+            '10minutemail.com', 'yopmail.com', 'guerrillamail.com', 'asdf.com',
+            'none.com', 'xyz.com', 'invalid.com'
+        ]);
+        const dummyLocals = new Set(['test', 'fake', 'sample', 'dummy', 'asdf', 'none', 'example', 'na']);
+        if (dummyDomains.has(domain) || dummyLocals.has(localPart)) return false;
+        return true;
+    };
+
     const parseGuestInfoFromText = (text) => {
         if (!text || typeof text !== 'string') return null;
 
@@ -1050,12 +1080,15 @@ document.addEventListener('DOMContentLoaded', () => {
         if (phoneMatch) {
             let clean = phoneMatch[0].replace(/[\s\-\+\(\)]/g, '');
             if (clean.startsWith('639')) clean = '0' + clean.slice(2);
-            phone = clean;
+            if (isRealPhilippinePhone(clean)) {
+                phone = clean;
+            }
         }
 
         // Email
         const emailMatch = text.match(/\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b/);
-        const email = emailMatch ? emailMatch[0].trim() : null;
+        const rawEmail = emailMatch ? emailMatch[0].trim() : null;
+        const email = (rawEmail && isRealEmailAddress(rawEmail)) ? rawEmail : null;
 
         // Headcount
         let count = null;

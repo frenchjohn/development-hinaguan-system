@@ -2600,7 +2600,6 @@ window.AppPage['staff_reservations'] = function () {
         const bulkPoolChecked = Boolean(bulkPoolCheckbox?.checked || formData.get('has_pool_access') === '1');
         const poolQty = (bBenefits.free_pool || bulkPoolChecked) ? quantity : 0;
 
-        // Check for duplicate bulk group with exact same demographic profile & amenity
         const duplicateGroup = bulkCompanionGroups.find(
             group => group.gender === gender &&
                 group.is_foreigner === isForeigner &&
@@ -2608,7 +2607,8 @@ window.AppPage['staff_reservations'] = function () {
                 String(group.amenity_id || '') === bAmenityId
         );
 
-        if (duplicateGroup) {
+        const blockSameGroup = document.getElementById('checkInBlockSameGroup')?.checked ?? true;
+        if (duplicateGroup && blockSameGroup) {
             showDuplicateCompanionModal(`A bulk companion group for "${gender}, Age ${ageGroup} (${isForeigner ? 'Foreigner' : 'Filipino'})" already exists. Please adjust its quantity on the staged preview instead of creating a duplicate.`);
             return;
         }
@@ -2624,14 +2624,19 @@ window.AppPage['staff_reservations'] = function () {
             }, 1000);
         }
 
-        bulkCompanionGroups.push({
-            gender,
-            is_foreigner: isForeigner,
-            age_group: ageGroup,
-            quantity,
-            pool_quantity: poolQty,
-            amenity_id: bAmenityId,
-        });
+        if (duplicateGroup && !blockSameGroup) {
+            duplicateGroup.quantity = Math.min((duplicateGroup.quantity || 0) + quantity, 500);
+            duplicateGroup.pool_quantity = Math.min(duplicateGroup.quantity, (duplicateGroup.pool_quantity || 0) + poolQty);
+        } else {
+            bulkCompanionGroups.push({
+                gender,
+                is_foreigner: isForeigner,
+                age_group: ageGroup,
+                quantity,
+                pool_quantity: poolQty,
+                amenity_id: bAmenityId,
+            });
+        }
 
         autoSyncCheckInPoolAccessPolicy();
         syncCheckInPoolOptionUI();

@@ -2046,7 +2046,11 @@
 											</div>
 										</div>
 
-										<div class="flex justify-end pt-1">
+										<div class="flex items-center justify-between pt-1 gap-3">
+											<label class="inline-flex items-center gap-2 cursor-pointer select-none" for="walkInBlockSameGroup" title="When checked, prevents adding a duplicate group; uncheck to auto-add into the existing group">
+												<input type="checkbox" id="walkInBlockSameGroup" checked class="h-4 w-4 accent-emerald-700 rounded cursor-pointer">
+												<span class="text-xs font-semibold text-neutral-700 dark:text-neutral-300">Block same group</span>
+											</label>
 											<button type="submit" class="inline-flex h-9 items-center gap-1.5 cursor-pointer rounded-lg border-0 bg-emerald-800 px-4 text-xs font-semibold text-white transition-colors hover:bg-emerald-900">
 												<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
 												<span>Add Companions</span>
@@ -2692,7 +2696,11 @@
 											</div>
 										</div>
 
-										<div class="flex justify-end pt-1">
+										<div class="flex items-center justify-between pt-1 gap-3">
+											<label class="inline-flex items-center gap-2 cursor-pointer select-none" for="resAddBlockSameGroup" title="When checked, prevents adding a duplicate group; uncheck to auto-add into the existing group">
+												<input type="checkbox" id="resAddBlockSameGroup" checked class="h-4 w-4 accent-emerald-700 rounded cursor-pointer">
+												<span class="text-xs font-semibold text-neutral-700 dark:text-neutral-300">Block same group</span>
+											</label>
 											<button type="submit" class="inline-flex h-9 items-center gap-1.5 cursor-pointer rounded-lg border-0 bg-emerald-800 px-4 text-xs font-semibold text-white transition-colors hover:bg-emerald-900">
 												<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
 												<span>Add Companions</span>

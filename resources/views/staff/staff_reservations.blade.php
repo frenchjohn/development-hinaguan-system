@@ -1760,283 +1760,202 @@
         </div>
     </div>
 
-    <!-- UNIFIED TWO-COLUMN COMPANION MODAL (WALK-IN STYLE) -->
-    <div class="guest-modal guest-modal--wide fixed inset-0 z-[1060] hidden items-center justify-center is-open:flex" style="z-index: 1060 !important;" id="checkInCompanionModal" aria-hidden="true">
-        <div class="guest-modal__backdrop absolute inset-0 bg-black/55 dark:bg-black/75" data-close-check-in-companion-modal="true"></div>
-        <div class="guest-modal__content guest-modal__content--companion-unified relative z-[1] w-full max-h-[min(92vh,780px)] flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-[#1a1d1b] !w-[min(920px,96vw)] !max-w-[920px]" style="width: min(920px, 96vw) !important; max-width: 920px !important;" role="dialog" aria-modal="true" aria-labelledby="checkInCompanionModalTitle">
-            <div class="mb-3 shrink-0 flex items-center justify-between border-b border-slate-200 pb-3 dark:border-white/10">
-                <div>
-                    <h3 id="checkInCompanionModalTitle" class="m-0 text-base font-bold text-slate-900 dark:text-white">Add Companions</h3>
-                    <p class="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">Add companions by group and review the list before applying to check-in.</p>
+    <!-- UNIFIED TWO-COLUMN COMPANION MODAL (MATCHES WALK-IN ADD COMPANION MODAL) -->
+    <div class="guest-modal guest-modal--add guest-modal--wide fixed inset-0 z-[1060] hidden items-center justify-center p-4 is-open:flex" style="z-index: 1060 !important;" id="checkInCompanionModal" aria-hidden="true">
+        <div class="guest-modal__backdrop absolute inset-0 bg-black/50 backdrop-blur-[2px]" data-close-check-in-companion-modal="true"></div>
+        <div class="guest-modal__content guest-modal__content--wide relative z-[1] flex w-full max-w-[920px] max-h-[90vh] flex-col overflow-hidden rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#161917] shadow-2xl" style="padding: 0 !important; width: min(920px, 96vw) !important; max-width: 920px !important;" role="dialog" aria-modal="true" aria-labelledby="checkInCompanionModalTitle">
+            <!-- MODAL HEADER -->
+            <div class="flex shrink-0 items-center justify-between border-b border-neutral-200 dark:border-neutral-800 px-6 py-4">
+                <div class="flex items-center gap-2.5">
+                    <h3 id="checkInCompanionModalTitle" class="m-0 font-display text-lg font-bold text-neutral-900 dark:text-white">Add Companions</h3>
+                    <span class="inline-flex items-center rounded-md bg-emerald-800 px-2 py-0.5 font-mono text-xs font-bold text-white">Online Reservation</span>
                 </div>
-                <button type="button" class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200" data-close-check-in-companion-modal="true" aria-label="Close modal">
-                    <i class="bi bi-x-lg text-xs"></i>
-                </button>
+                <button type="button" class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-xl text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-neutral-800 dark:hover:text-white" data-close-check-in-companion-modal="true" aria-label="Close modal">&times;</button>
             </div>
 
-            <div class="flex-1 overflow-y-auto min-h-0 pr-1 grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-start check-in-companion-layout [scrollbar-width:thin]">
-                <!-- LEFT SIDE: COMPANION CREATOR FORMS (Col 1) -->
-                <div class="min-w-0 w-full flex flex-col gap-3 check-in-companion-column">
+            <!-- SCROLLABLE TWO COLUMN BODY -->
+            <div class="flex-1 overflow-y-auto px-6 py-5">
+                <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
+                    <!-- LEFT SIDE: COMPANION GROUP FORM -->
+                    <div class="lg:col-span-6 min-w-0">
+                        <!-- SINGLE COMPANION FORM (kept hidden for JS compatibility) -->
+                        <form id="checkInCompanionForm" class="guest-form--tab-content hidden" data-checkin-companion-content="single" action="#" aria-hidden="true">
+                            <input type="text" name="first_name">
+                            <input type="text" name="middle_name">
+                            <input type="text" name="last_name">
+                            <input type="number" name="age">
+                            <select name="gender"><option value="Male" selected>Male</option><option value="Female">Female</option></select>
+                            <select name="is_foreigner"><option value="0" selected>Filipino</option><option value="1">Foreigner</option></select>
+                            <input type="text" name="phone">
+                            <input type="email" name="email">
+                            <div id="checkInCompanionAmenityWrap" class="hidden"><select name="amenity_id" id="checkInCompanionAmenity"><option value="" selected>No amenity</option></select><div id="checkInCompanionAmenityBenefitBadge" class="hidden"><span id="checkInCompanionAmenityBenefitText"></span></div></div>
+                            <div id="checkInCompanionPoolWrap"><span id="checkInCompanionPoolSubtext"></span><span id="checkInCompanionPoolBenefitBadge" class="hidden"></span><input type="checkbox" name="has_pool_access" id="checkInCompanionHasPool" value="1"></div>
+                        </form>
 
-                    <!-- SINGLE COMPANION FORM -->
-                    <form id="checkInCompanionForm" class="guest-form--tab-content hidden flex-col gap-3" data-checkin-companion-content="single" action="#" aria-hidden="true">
-                        <div class="rounded-2xl border border-glass-border bg-glass/60 dark:bg-white/5 p-4 flex flex-col gap-3">
-                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 !mb-0">
-                                <div class="guest-form__field-group grid gap-1 !mb-0">
-                                    <label class="guest-form__label text-xs font-semibold text-hp-text">First Name <span class="text-red-500">*</span></label>
-                                    <input type="text" name="first_name" required placeholder="First name" class="guest-form__input w-full rounded-xl border border-glass-border bg-glass px-3 py-2 text-xs text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-                                </div>
-                                <div class="guest-form__field-group grid gap-1 !mb-0">
-                                    <label class="guest-form__label text-xs font-semibold text-hp-text">Middle Name</label>
-                                    <input type="text" name="middle_name" placeholder="Middle name" class="guest-form__input w-full rounded-xl border border-glass-border bg-glass px-3 py-2 text-xs text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-                                </div>
-                                <div class="guest-form__field-group grid gap-1 !mb-0">
-                                    <label class="guest-form__label text-xs font-semibold text-hp-text">Last Name <span class="text-red-500">*</span></label>
-                                    <input type="text" name="last_name" required placeholder="Last name" class="guest-form__input w-full rounded-xl border border-glass-border bg-glass px-3 py-2 text-xs text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-                                </div>
-                            </div>
-                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 !mb-0">
-                                <div class="guest-form__field-group grid gap-1 !mb-0">
-                                    <label class="guest-form__label text-xs font-semibold text-hp-text">Age <span class="text-red-500">*</span></label>
-                                    <input type="number" name="age" min="0" max="130" required placeholder="Age" class="guest-form__input w-full rounded-xl border border-glass-border bg-glass px-3 py-2 text-xs text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-                                </div>
-                                <div class="guest-form__field-group grid gap-1 !mb-0">
-                                    <label class="guest-form__label text-xs font-semibold text-hp-text">Gender <span class="text-red-500">*</span></label>
-                                    <select name="gender" required class="guest-form__select w-full rounded-xl border border-glass-border bg-glass px-3 py-2 text-xs font-semibold text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-                                        <option value="Male" selected>Male</option>
-                                        <option value="Female">Female</option>
-                                    </select>
-                                </div>
-                                <div class="guest-form__field-group grid gap-1 !mb-0">
-                                    <label class="guest-form__label text-xs font-semibold text-hp-text">Nationality <span class="text-red-500">*</span></label>
-                                    <select name="is_foreigner" class="guest-form__select w-full rounded-xl border border-glass-border bg-glass px-3 py-2 text-xs font-semibold text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-                                        <option value="0" selected>Filipino</option>
-                                        <option value="1">Foreigner</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 !mb-0">
-                                <div class="guest-form__field-group grid gap-1 !mb-0">
-                                    <label class="guest-form__label text-xs font-semibold text-hp-text">Phone</label>
-                                    <input type="text" name="phone" placeholder="Optional phone" class="guest-form__input w-full rounded-xl border border-glass-border bg-glass px-3 py-2 text-xs text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-                                </div>
-                                <div class="guest-form__field-group grid gap-1 !mb-0">
-                                    <label class="guest-form__label text-xs font-semibold text-hp-text">Email</label>
-                                    <input type="email" name="email" placeholder="Optional email" class="guest-form__input w-full rounded-xl border border-glass-border bg-glass px-3 py-2 text-xs text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-                                </div>
-                            </div>
-                            <div class="guest-form__field-group hidden flex-col gap-1 w-full !mb-0" id="checkInCompanionAmenityWrap">
-                                <label class="guest-form__label text-xs font-semibold text-hp-text">Assign to Amenity</label>
-                                <select name="amenity_id" id="checkInCompanionAmenity" class="guest-form__select w-full rounded-xl border border-glass-border bg-glass px-3 py-2 text-xs font-semibold text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-                                    <option value="" selected>No amenity</option>
-                                </select>
-                                <div id="checkInCompanionAmenityBenefitBadge" class="hidden mt-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[0.72rem] font-semibold text-emerald-800 dark:text-emerald-300 items-center gap-1.5">
-                                    <i class="bi bi-gift-fill text-emerald-600 dark:text-emerald-400 text-xs shrink-0"></i>
-                                    <span id="checkInCompanionAmenityBenefitText">Includes Free Entrance & Free Pool Access</span>
-                                </div>
-                            </div>
-                            <div class="flex items-center justify-between rounded-xl border border-sky-500/30 bg-sky-500/5 p-2.5 dark:border-sky-500/20 !mb-0" id="checkInCompanionPoolWrap">
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <i class="bi bi-water text-base text-sky-600 dark:text-sky-400 shrink-0"></i>
-                                    <div class="min-w-0">
-                                        <p class="m-0 text-xs font-bold text-sky-900 dark:text-sky-200 truncate">Pool Pass</p>
-                                        <p class="m-0 text-[0.68rem] text-hp-text-muted truncate" id="checkInCompanionPoolSubtext">Grant pool access</p>
-                                    </div>
-                                </div>
-                                <div class="flex items-center gap-2 shrink-0">
-                                    <span id="checkInCompanionPoolBenefitBadge" class="hidden text-[0.68rem] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-md">Free Benefit</span>
-                                    <label class="relative inline-flex cursor-pointer items-center shrink-0">
-                                        <input type="checkbox" name="has_pool_access" id="checkInCompanionHasPool" value="1" class="h-4 w-4 accent-hp-green rounded cursor-pointer">
-                                    </label>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="guest-form__actions flex flex-wrap justify-end pt-1 !mt-1 !border-t-0">
-                            <button type="submit" class="guest-form__button inline-flex items-center gap-2 cursor-pointer rounded-xl border-0 bg-hp-green px-5 py-2.5 text-xs font-bold text-white transition-all duration-200 hover:bg-hp-green-dark shadow-sm active:scale-[0.98]">
-                                <i class="bi bi-person-plus-fill"></i>
-                                <span>Add Single Companion</span>
-                            </button>
-                        </div>
-                    </form>
-
-                    <!-- BULK COMPANIONS FORM -->
-                    <form id="checkInBulkCompanionForm" class="guest-form--tab-content guest-form--tab-content--active flex flex-col gap-3" data-checkin-companion-content="bulk" action="#">
-                        <div class="rounded-2xl border border-glass-border bg-glass/60 dark:bg-white/5 p-4 flex flex-col gap-3">
-                            <!-- Row 1: Gender & Nationality -->
-                            <div class="grid grid-cols-2 gap-3 !mb-0">
-                                <div class="guest-form__field-group grid gap-1 !mb-0">
-                                    <label class="guest-form__label text-xs font-semibold text-hp-text">Gender</label>
-                                    <div class="flex overflow-hidden rounded-xl border border-glass-border bg-glass h-10">
-                                        <label class="flex-1 text-center cursor-pointer flex items-center justify-center">
+                        <!-- BULK COMPANIONS FORM -->
+                        <form id="checkInBulkCompanionForm" class="guest-form--tab-content guest-form--tab-content--active space-y-4" data-checkin-companion-content="bulk" action="#">
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div>
+                                    <label class="mb-1.5 block text-xs font-semibold text-neutral-700 dark:text-neutral-300">Gender</label>
+                                    <div class="grid grid-cols-2 overflow-hidden rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900">
+                                        <label class="cursor-pointer text-center border-r border-neutral-300 dark:border-neutral-700">
                                             <input type="radio" name="gender" value="Male" checked class="peer sr-only">
-                                            <span class="w-full h-full flex items-center justify-center py-2 text-xs font-semibold transition-colors peer-checked:bg-hp-green peer-checked:text-white border-r border-glass-border">Male</span>
+                                            <span class="block py-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300 transition-colors peer-checked:bg-emerald-800 peer-checked:text-white">Male</span>
                                         </label>
-                                        <label class="flex-1 text-center cursor-pointer flex items-center justify-center">
+                                        <label class="cursor-pointer text-center">
                                             <input type="radio" name="gender" value="Female" class="peer sr-only">
-                                            <span class="w-full h-full flex items-center justify-center py-2 text-xs font-semibold transition-colors peer-checked:bg-hp-green peer-checked:text-white">Female</span>
+                                            <span class="block py-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300 transition-colors peer-checked:bg-emerald-800 peer-checked:text-white">Female</span>
                                         </label>
                                     </div>
                                 </div>
-                                <div class="guest-form__field-group grid gap-1 !mb-0">
-                                    <label class="guest-form__label text-xs font-semibold text-hp-text">Nationality</label>
-                                    <div class="flex overflow-hidden rounded-xl border border-glass-border bg-glass h-10">
-                                        <label class="flex-1 text-center cursor-pointer flex items-center justify-center">
+                                <div>
+                                    <label class="mb-1.5 block text-xs font-semibold text-neutral-700 dark:text-neutral-300">Nationality</label>
+                                    <div class="grid grid-cols-2 overflow-hidden rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900">
+                                        <label class="cursor-pointer text-center border-r border-neutral-300 dark:border-neutral-700">
                                             <input type="radio" name="is_foreigner" value="0" checked class="peer sr-only">
-                                            <span class="w-full h-full flex items-center justify-center py-2 text-xs font-semibold transition-colors peer-checked:bg-hp-green peer-checked:text-white border-r border-glass-border">Filipino</span>
+                                            <span class="block py-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300 transition-colors peer-checked:bg-emerald-800 peer-checked:text-white">Filipino</span>
                                         </label>
-                                        <label class="flex-1 text-center cursor-pointer flex items-center justify-center">
+                                        <label class="cursor-pointer text-center">
                                             <input type="radio" name="is_foreigner" value="1" class="peer sr-only">
-                                            <span class="w-full h-full flex items-center justify-center py-2 text-xs font-semibold transition-colors peer-checked:bg-hp-green peer-checked:text-white">Foreigner</span>
+                                            <span class="block py-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300 transition-colors peer-checked:bg-emerald-800 peer-checked:text-white">Foreigner</span>
                                         </label>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Row 2: Age Group & Group Quantity -->
-                            <div class="grid grid-cols-2 gap-3 !mb-0">
-                                <div class="guest-form__field-group grid gap-1 !mb-0">
-                                    <label class="guest-form__label text-xs font-semibold text-hp-text">Age Group</label>
-                                    <div class="grid grid-cols-2 overflow-hidden rounded-xl border border-glass-border bg-glass text-center h-[68px]">
-                                        <label class="cursor-pointer border-b border-r border-glass-border flex items-center justify-center">
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div>
+                                    <label class="mb-1.5 block text-xs font-semibold text-neutral-700 dark:text-neutral-300">Age Group</label>
+                                    <div class="grid grid-cols-2 overflow-hidden rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 text-center">
+                                        <label class="cursor-pointer border-b border-r border-neutral-300 dark:border-neutral-700">
                                             <input type="radio" name="age_group" value="0-12" class="peer sr-only">
-                                            <span class="w-full h-full flex items-center justify-center py-1 text-xs font-semibold transition-colors peer-checked:bg-hp-green peer-checked:text-white">Kids (0-12)</span>
+                                            <span class="block px-1.5 py-1.5 text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 transition-colors peer-checked:bg-emerald-800 peer-checked:text-white">Kids (0-12)</span>
                                         </label>
-                                        <label class="cursor-pointer border-b border-glass-border flex items-center justify-center">
+                                        <label class="cursor-pointer border-b border-neutral-300 dark:border-neutral-700">
                                             <input type="radio" name="age_group" value="13-17" class="peer sr-only">
-                                            <span class="w-full h-full flex items-center justify-center py-1 text-xs font-semibold transition-colors peer-checked:bg-hp-green peer-checked:text-white">Teens (13-17)</span>
+                                            <span class="block px-1.5 py-1.5 text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 transition-colors peer-checked:bg-emerald-800 peer-checked:text-white">Teens (13-17)</span>
                                         </label>
-                                        <label class="cursor-pointer border-r border-glass-border flex items-center justify-center">
+                                        <label class="cursor-pointer border-r border-neutral-300 dark:border-neutral-700">
                                             <input type="radio" name="age_group" value="18-59" checked class="peer sr-only">
-                                            <span class="w-full h-full flex items-center justify-center py-1 text-xs font-semibold transition-colors peer-checked:bg-hp-green peer-checked:text-white">Adults (18-59)</span>
+                                            <span class="block px-1.5 py-1.5 text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 transition-colors peer-checked:bg-emerald-800 peer-checked:text-white">Adults (18-59)</span>
                                         </label>
-                                        <label class="cursor-pointer flex items-center justify-center">
+                                        <label class="cursor-pointer">
                                             <input type="radio" name="age_group" value="60+" class="peer sr-only">
-                                            <span class="w-full h-full flex items-center justify-center py-1 text-xs font-semibold transition-colors peer-checked:bg-hp-green peer-checked:text-white">Seniors (60+)</span>
+                                            <span class="block px-1.5 py-1.5 text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 transition-colors peer-checked:bg-emerald-800 peer-checked:text-white">Seniors (60+)</span>
                                         </label>
                                     </div>
                                 </div>
 
-                                <div class="guest-form__field-group grid gap-1 !mb-0">
-                                    <label class="guest-form__label text-xs font-semibold text-hp-text">Group Quantity</label>
-                                    <div class="flex items-center gap-1.5 rounded-xl border border-glass-border bg-glass p-1.5 h-[68px]">
-                                        <button type="button" id="checkInBulkQtyMinusBtn" class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-black/5 dark:bg-white/10 text-base font-extrabold text-hp-text transition-colors hover:bg-black/10 active:scale-95">−</button>
-                                        <input type="number" name="quantity" id="checkInBulkCompanionQuantity" value="1" min="1" max="500" class="no-spinners m-0 w-full flex-1 border-0 bg-transparent text-center font-display text-lg font-bold text-hp-green-dark dark:text-hp-green focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none">
-                                        <button type="button" id="checkInBulkQtyPlusBtn" class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-black/5 dark:bg-white/10 text-base font-extrabold text-hp-text transition-colors hover:bg-black/10 active:scale-95">+</button>
+                                <div>
+                                    <label class="mb-1.5 block text-xs font-semibold text-neutral-700 dark:text-neutral-300" for="checkInBulkCompanionQuantity">Quantity</label>
+                                    <div class="flex h-10 items-center rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 px-1">
+                                        <button type="button" id="checkInBulkQtyMinusBtn" class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-white dark:bg-neutral-800 text-sm font-bold text-neutral-700 dark:text-neutral-200 shadow-2xs hover:bg-neutral-100">−</button>
+                                        <input type="number" name="quantity" id="checkInBulkCompanionQuantity" value="1" min="1" max="500" class="no-spinners m-0 w-full flex-1 border-0 bg-transparent text-center font-mono text-sm font-bold text-neutral-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none">
+                                        <button type="button" id="checkInBulkQtyPlusBtn" class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-white dark:bg-neutral-800 text-sm font-bold text-neutral-700 dark:text-neutral-200 shadow-2xs hover:bg-neutral-100">+</button>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Row 3: Assign to Amenity -->
-                            <div class="guest-form__field-group hidden flex-col gap-1 w-full !mb-0" id="checkInBulkCompanionAmenityWrap">
-                                <label class="guest-form__label text-xs font-semibold text-hp-text" for="checkInBulkCompanionAmenity">Assign to Amenity</label>
-                                <select name="amenity_id" id="checkInBulkCompanionAmenity" class="guest-form__select w-full rounded-xl border border-glass-border bg-glass px-3 py-2 text-xs font-semibold text-hp-text transition-colors focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
+                            <div class="hidden flex-col gap-1" id="checkInBulkCompanionAmenityWrap">
+                                <div class="mb-1 flex items-center justify-between">
+                                    <label class="text-xs font-semibold text-neutral-700 dark:text-neutral-300 m-0" for="checkInBulkCompanionAmenity">Assign to Amenity</label>
+                                    <span class="text-[11px] text-neutral-400">Optional</span>
+                                </div>
+                                <select name="amenity_id" id="checkInBulkCompanionAmenity" class="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 px-3 py-2 text-xs font-semibold text-neutral-900 dark:text-white focus:border-emerald-700 focus:outline-none">
                                     <option value="" selected>No amenity</option>
                                 </select>
-                                <div id="checkInBulkCompanionAmenityBenefitBadge" class="hidden mt-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[0.72rem] font-semibold text-emerald-800 dark:text-emerald-300 items-center gap-1.5">
+                                <div id="checkInBulkCompanionAmenityBenefitBadge" class="hidden mt-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-300 items-center gap-1.5">
                                     <i class="bi bi-gift-fill text-emerald-600 dark:text-emerald-400 text-xs shrink-0"></i>
-                                    <span id="checkInBulkCompanionAmenityBenefitText">Includes Free Entrance & Free Pool Access</span>
+                                    <span id="checkInBulkCompanionAmenityBenefitText">Includes Free Entrance &amp; Free Pool Access</span>
                                 </div>
                             </div>
 
-                            <!-- Row 4: Pool Access Checkbox Card -->
-                            <div class="flex items-center justify-between rounded-xl border border-sky-500/30 bg-sky-500/5 p-2.5 dark:border-sky-500/20 w-full !mb-0" id="checkInBulkCompanionPoolWrap">
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <i class="bi bi-water text-base text-sky-600 dark:text-sky-400 shrink-0"></i>
-                                    <div class="min-w-0">
-                                        <p class="m-0 text-xs font-bold text-sky-900 dark:text-sky-200 truncate">Pool Access Pass</p>
-                                        <p class="m-0 text-[0.68rem] text-hp-text-muted truncate" id="checkInBulkCompanionPoolSubtext">Grant pool access for these companions</p>
-                                    </div>
+                            <div class="flex items-center justify-between rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/50 px-3.5 py-2.5" id="checkInBulkCompanionPoolWrap">
+                                <div class="min-w-0 pr-3">
+                                    <p class="m-0 text-xs font-semibold text-neutral-900 dark:text-white truncate">Pool Access Pass</p>
+                                    <p class="m-0 text-[11px] text-neutral-500 truncate" id="checkInBulkCompanionPoolSubtext">Grant pool access for these companions</p>
                                 </div>
                                 <div class="flex items-center gap-2 shrink-0">
-                                    <span id="checkInBulkCompanionPoolBenefitBadge" class="hidden text-[0.68rem] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-md">Free Benefit</span>
-                                    <label class="relative inline-flex cursor-pointer items-center shrink-0">
-                                        <input type="checkbox" name="has_pool_access" id="checkInBulkCompanionHasPool" value="1" class="h-4 w-4 accent-hp-green rounded cursor-pointer">
-                                    </label>
+                                    <span id="checkInBulkCompanionPoolBenefitBadge" class="hidden rounded bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">Free Benefit</span>
+                                    <input type="checkbox" name="has_pool_access" id="checkInBulkCompanionHasPool" value="1" class="h-4 w-4 accent-emerald-700 rounded cursor-pointer">
                                 </div>
                                 <input type="hidden" name="pool_access_quantity" id="checkInBulkPoolQuantity" value="0">
                             </div>
-                        </div>
-                        <!-- Row 5: Add Companions Submit Button -->
-                        <div class="guest-form__actions flex flex-wrap justify-end pt-1 !mt-1 !border-t-0">
-                            <button type="submit" class="guest-form__button inline-flex items-center gap-2 cursor-pointer rounded-xl border-0 bg-hp-green px-5 py-2.5 text-xs font-bold text-white transition-all duration-200 hover:bg-hp-green-dark shadow-sm active:scale-[0.98]">
-                                <i class="bi bi-people-fill"></i>
-                                <span>Add Companions</span>
-                            </button>
-                        </div>
-                    </form>
-                </div>
 
-                <!-- RIGHT SIDE: STAGED COMPANION PREVIEW (Col 2) -->
-                <div class="min-w-0 w-full flex flex-col gap-3 check-in-companion-preview">
-                    <div class="rounded-2xl border border-glass-border bg-hp-cream/70 dark:bg-white/5 p-3.5 sm:p-4 shadow-xs flex flex-col min-w-0 w-full" id="checkInModalCompanionPreviewSection">
-                        <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-glass-border/40 pb-2.5">
-                            <div class="flex items-center gap-2">
-                                <i class="bi bi-person-lines-fill text-hp-green text-base"></i>
-                                <h4 class="m-0 text-sm font-bold text-hp-text dark:text-[#f3f4f6]">Staged Companions</h4>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <span id="checkInModalCompanionPreviewCountBadge" class="rounded-full bg-hp-green/15 px-2.5 py-0.5 text-xs font-bold text-hp-green">0 companions</span>
-                                <button type="button" id="toggleCheckInModalCompanionFilterBtn" class="flex h-7 items-center gap-1.5 px-2.5 rounded-lg border border-glass-border bg-glass text-xs font-semibold text-hp-text hover:bg-glass-hover hover:border-glass-border-strong transition-colors cursor-pointer" title="Toggle Search & Filter">
-                                    <i class="bi bi-funnel text-xs text-hp-green"></i>
-                                    <span class="text-[0.72rem]">Filter</span>
-                                </button>
-                                <button type="button" id="checkInModalCompanionClearAllBtn" class="hidden text-xs font-semibold text-red-500 hover:text-red-700 transition-colors cursor-pointer">
-                                    Clear
+                            <div class="flex items-center justify-between pt-1 gap-3">
+                                <label class="inline-flex items-center gap-2 cursor-pointer select-none" for="checkInBlockSameGroup" title="When checked, prevents adding a duplicate group; uncheck to auto-add into the existing group">
+                                    <input type="checkbox" id="checkInBlockSameGroup" checked class="h-4 w-4 accent-emerald-700 rounded cursor-pointer">
+                                    <span class="text-xs font-semibold text-neutral-700 dark:text-neutral-300">Block same group</span>
+                                </label>
+                                <button type="submit" class="inline-flex h-9 items-center gap-1.5 cursor-pointer rounded-lg border-0 bg-emerald-800 px-4 text-xs font-semibold text-white transition-colors hover:bg-emerald-900">
+                                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                                    <span>Add Companions</span>
                                 </button>
                             </div>
-                        </div>
+                        </form>
+                    </div>
 
-                        <!-- Modal Staged Search & Filter Toolbar (Default is hidden) -->
-                        <div id="checkInModalCompanionFilterToolbar" class="mb-3 hidden flex-wrap items-center gap-1.5 rounded-xl border border-glass-border/70 bg-glass/70 p-2 transition-all animate-fade-in">
-                            <!-- Search single companion by name -->
-                            <div class="relative flex-1 min-w-[130px]">
-                                <i class="bi bi-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[0.65rem] text-hp-text-muted/70"></i>
-                                <input type="text" id="checkInModalCompanionSearchInput" placeholder="Search single name..." class="w-full rounded-lg border border-glass-border bg-glass py-1 pl-7 pr-2 text-[0.72rem] text-hp-text placeholder:text-hp-text-muted/60 focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-                            </div>
-                            
-                            <!-- Filter bulk: Gender -->
-                            <div class="w-auto min-w-[90px]">
-                                <select id="checkInModalCompanionFilterGender" class="w-full rounded-lg border border-glass-border bg-glass px-2 py-1 text-[0.72rem] font-medium text-hp-text focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-                                    <option value="">Gender</option>
-                                    <option value="Male">Male</option>
-                                    <option value="Female">Female</option>
-                                </select>
-                            </div>
-
-                            <!-- Filter bulk: Age Group -->
-                            <div class="w-auto min-w-[100px]">
-                                <select id="checkInModalCompanionFilterAgeGroup" class="w-full rounded-lg border border-glass-border bg-glass px-2 py-1 text-[0.72rem] font-medium text-hp-text focus:border-hp-green focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-[#f3f4f6]">
-                                    <option value="">Age Group</option>
-                                    <option value="0-12">Kids (0-12)</option>
-                                    <option value="13-17">Teens (13-17)</option>
-                                    <option value="18-59">Adults (18-59)</option>
-                                    <option value="60+">Seniors (60+)</option>
-                                </select>
+                    <!-- RIGHT SIDE: STAGED COMPANIONS -->
+                    <div class="lg:col-span-6 min-w-0 space-y-4">
+                        <div class="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-900/40 p-4" id="checkInModalCompanionPreviewSection">
+                            <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 dark:border-neutral-800 pb-2.5">
+                                <h4 class="m-0 text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">Staged Companions</h4>
+                                <div class="flex items-center gap-2">
+                                    <span id="checkInModalCompanionPreviewCountBadge" class="rounded-md bg-neutral-200/70 dark:bg-neutral-800 px-2 py-0.5 text-[11px] font-semibold text-neutral-700 dark:text-neutral-300">0 companions</span>
+                                    <button type="button" id="toggleCheckInModalCompanionFilterBtn" class="inline-flex h-7 items-center gap-1 px-2.5 rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-[11px] font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 transition-colors cursor-pointer" title="Toggle Search & Filter">
+                                        <i class="bi bi-funnel text-[11px]"></i>
+                                        <span>Filter</span>
+                                    </button>
+                                    <button type="button" id="checkInModalCompanionClearAllBtn" class="hidden text-xs font-semibold text-red-600 hover:text-red-700 cursor-pointer border-0 bg-transparent p-0">Clear</button>
+                                </div>
                             </div>
 
-                            <button type="button" id="checkInModalCompanionFilterResetBtn" class="hidden items-center gap-1 rounded-lg border border-glass-border bg-glass px-2 py-1 text-[0.68rem] font-semibold text-hp-text-muted hover:text-red-500 hover:border-red-500/30 transition-colors cursor-pointer" title="Reset filters">
-                                <i class="bi bi-x-circle"></i>
-                            </button>
-                        </div>
+                            <!-- Modal Staged Search & Filter Toolbar -->
+                            <div id="checkInModalCompanionFilterToolbar" class="mb-2.5 hidden flex-wrap items-center gap-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-2">
+                                <div class="relative flex-1 min-w-[130px]">
+                                    <i class="bi bi-search absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-neutral-400"></i>
+                                    <input type="text" id="checkInModalCompanionSearchInput" placeholder="Search single name..." class="h-7 w-full rounded-md border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 pl-7 pr-2 text-[11px] text-neutral-900 dark:text-white focus:border-emerald-700 focus:outline-none">
+                                </div>
+                                <div class="w-auto min-w-[90px]">
+                                    <select id="checkInModalCompanionFilterGender" class="h-7 w-full rounded-md border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 px-2 text-[11px] font-medium text-neutral-800 dark:text-white focus:border-emerald-700 focus:outline-none">
+                                        <option value="">Gender</option>
+                                        <option value="Male">Male</option>
+                                        <option value="Female">Female</option>
+                                    </select>
+                                </div>
+                                <div class="w-auto min-w-[100px]">
+                                    <select id="checkInModalCompanionFilterAgeGroup" class="h-7 w-full rounded-md border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 px-2 text-[11px] font-medium text-neutral-800 dark:text-white focus:border-emerald-700 focus:outline-none">
+                                        <option value="">Age Group</option>
+                                        <option value="0-12">Kids (0-12)</option>
+                                        <option value="13-17">Teens (13-17)</option>
+                                        <option value="18-59">Adults (18-59)</option>
+                                        <option value="60+">Seniors (60+)</option>
+                                    </select>
+                                </div>
+                                <button type="button" id="checkInModalCompanionFilterResetBtn" class="hidden items-center gap-1 rounded-md border border-neutral-300 bg-white px-2 py-1 text-[11px] font-semibold text-neutral-600 hover:text-red-600 cursor-pointer" title="Reset filters">
+                                    <i class="bi bi-x-circle"></i>
+                                </button>
+                            </div>
 
-                        <!-- Scrollable Staged List Container -->
-                        <div id="checkInModalCompanionPreviewList" class="grid gap-2 max-h-[440px] overflow-y-auto overflow-x-hidden min-w-0 w-full pr-1">
-                            <!-- Populated dynamically via JS -->
+                            <!-- Scrollable Staged List Container -->
+                            <div id="checkInModalCompanionPreviewList" class="grid gap-2 max-h-[280px] overflow-y-auto pr-1 [scrollbar-width:thin]">
+                                <!-- Populated dynamically via JS -->
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- MODAL FOOTER ACTIONS -->
-            <div class="shrink-0 mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-glass-border/40 pt-3">
-                <div class="text-xs font-medium text-hp-text-muted">
+            <!-- PINNED MODAL FOOTER -->
+            <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#1a1e1b] px-6 py-3.5">
+                <div class="text-xs font-medium text-neutral-500">
                     <span id="checkInModalCompanionFooterSummary">0 companions added so far</span>
                 </div>
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <button type="button" class="guest-form__secondary cursor-pointer rounded-xl border border-glass-border bg-glass px-4 py-2.5 text-xs font-semibold text-hp-text transition-all duration-200 hover:bg-glass-hover hover:border-glass-border-strong" data-close-check-in-companion-modal="true">Cancel</button>
-                    <button type="button" id="checkInModalConfirmAllCompanionsBtn" class="inline-flex items-center gap-2 cursor-pointer rounded-xl border-0 bg-hp-green px-6 py-2.5 text-xs font-bold text-white transition-all duration-200 hover:bg-hp-green-dark shadow-md active:scale-[0.98]" data-close-check-in-companion-modal="true">
-                        <i class="bi bi-check2-circle text-base"></i>
-                        <span>Add All Companions Created</span>
+                <div class="flex items-center gap-2">
+                    <button type="button" class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-4 text-xs font-semibold text-neutral-700 dark:text-neutral-200 transition-colors hover:bg-neutral-100" data-close-check-in-companion-modal="true">Cancel</button>
+                    <button type="button" id="checkInModalConfirmAllCompanionsBtn" class="inline-flex h-9 items-center gap-1.5 cursor-pointer rounded-lg border-0 bg-emerald-800 px-4 text-xs font-semibold text-white transition-colors hover:bg-emerald-900" data-close-check-in-companion-modal="true">
+                        <i class="bi bi-check2-circle text-sm"></i>
+                        <span>Confirm</span>
                     </button>
                 </div>
             </div>

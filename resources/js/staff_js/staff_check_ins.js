@@ -8525,7 +8525,7 @@ window.AppPage['staff_check_ins'] = function () {
         const chosenAmenityId = String(formData.get('amenity_id') || '');
 
         // Check if matching bulk companion group already exists
-        const isDuplicateBulk = bulkCompanionGroups.some(g => {
+        const existingBulkGroup = bulkCompanionGroups.find(g => {
             const matchGender = (g.gender || '').trim().toLowerCase() === gender.toLowerCase();
             const matchAgeGroup = (g.age_group || '').trim().toLowerCase() === ageGroup.toLowerCase();
             const matchNationality = Boolean(g.is_foreigner) === isForeigner;
@@ -8534,7 +8534,8 @@ window.AppPage['staff_check_ins'] = function () {
             return matchGender && matchAgeGroup && matchNationality && matchAmenity;
         });
 
-        if (isDuplicateBulk) {
+        const walkInBlockSameGroup = document.getElementById('walkInBlockSameGroup')?.checked ?? true;
+        if (existingBulkGroup && walkInBlockSameGroup) {
             const nationalityLabel = isForeigner ? 'Foreigner' : 'Filipino';
             showDuplicateCompanionModal(`A group with the same demographics (${gender}, Age Group: ${ageGroup}, ${nationalityLabel}) already exists. You can adjust its quantity directly in the preview list on the right.`);
             return;
@@ -8564,17 +8565,24 @@ window.AppPage['staff_check_ins'] = function () {
             freeQty = 0;
         }
 
-        bulkCompanionGroups.push({
-            gender,
-            age_group: ageGroup,
-            age_type: ageType,
-            is_foreigner: isForeigner,
-            quantity: quantity,
-            pool_quantity: poolQty,
-            free_quantity: freeQty,
-            has_free_entrance: freeQty === quantity,
-            amenity_id: chosenAmenityId,
-        });
+        if (existingBulkGroup && !walkInBlockSameGroup) {
+            existingBulkGroup.quantity = Math.min((existingBulkGroup.quantity || 0) + quantity, 500);
+            existingBulkGroup.pool_quantity = Math.min(existingBulkGroup.quantity, (existingBulkGroup.pool_quantity || 0) + poolQty);
+            existingBulkGroup.free_quantity = Math.min(existingBulkGroup.quantity, (existingBulkGroup.free_quantity || 0) + freeQty);
+            existingBulkGroup.has_free_entrance = existingBulkGroup.free_quantity === existingBulkGroup.quantity;
+        } else {
+            bulkCompanionGroups.push({
+                gender,
+                age_group: ageGroup,
+                age_type: ageType,
+                is_foreigner: isForeigner,
+                quantity: quantity,
+                pool_quantity: poolQty,
+                free_quantity: freeQty,
+                has_free_entrance: freeQty === quantity,
+                amenity_id: chosenAmenityId,
+            });
+        }
 
         autoSyncPoolAccessPolicy();
         renderCompanions();

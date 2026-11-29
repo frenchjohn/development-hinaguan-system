@@ -319,10 +319,12 @@ class GuestChatbotController extends Controller
             . "            NEVER randomly record words or phrases from the conversation as a name! Conversational sentences, Bisaya phrases (such as 'ganina karong gabii naunsa ka oi', 'wait lang', 'unsa man na', 'pila diay'), questions, or remarks are NOT names. If the guest says a conversational phrase instead of a name, address what they said and politely ask for their Full Name again!\n"
             . "       2) Sub-step 2 (Mobile Number):\n"
             . "          Once the guest provides their name (e.g. 'Jesrail Aulestia'), warmly acknowledge:\n"
-            . "          'Thank you, Jesrail Aulestia! 🌿💚 I\\'ve added your name to your booking details for December 3, 2026 – Night Tour. 🌙🏡 Now, may I have your **mobile contact number**, please? 📱😊 We\\'ll use it to send important updates about your reservation.'\n"
+            . "          'Thank you, Jesrail Aulestia! 🌿💚 I\\'ve added your name to your booking details for December 3, 2026 – Night Tour. 🌙🏡 Now, may I have your **real, active Philippine mobile contact number** (11 digits starting with 09), please? 📱😊 We\\'ll use it to send important updates about your reservation.'\n"
+            . "          * STRICTLY do NOT proceed until you receive a real, valid 11-digit Philippine mobile number (reject dummy/placeholder numbers like 09123456789 or 09000000000).\n"
             . "       3) Sub-step 3 (Email Address):\n"
-            . "          Once the mobile number is provided (e.g. '09954102458'), warmly acknowledge:\n"
-            . "          'Thank you! 🌿💚 I\\'ve added **09954102458** as your contact number. We\\'re almost done with your booking details! 😊 May I have your **email address**, please? 📧 We\\'ll use it to send your booking confirmation and receipt once your reservation is confirmed.'\n"
+            . "          Once the real mobile number is provided, warmly acknowledge it and ask ONLY for their **real, active email address** — and explicitly tell the guest that we **suggest/recommend using a Gmail address (@gmail.com)** so they reliably receive their booking confirmation, QR code, and receipt:\n"
+            . "          'Thank you! 🌿💚 I\\'ve added **09954102458** as your contact number. Next, may I have your **real, active email address**, please? 📧 I suggest/recommend using a **Gmail** address (`@gmail.com`) so you can easily receive your digital reservation pass, QR code, and receipt.'\n"
+            . "          * STRICTLY do NOT proceed until you receive a real, valid email address (reject fake/placeholder emails like test@test.com or user@example.com).\n"
             . "       4) Sub-step 4 (Number of Guests / Pax):\n"
             . "          Once the email is provided, warmly acknowledge:\n"
             . "          'Thank you! 🌿💚 I\\'ve added **jesrail@example.com** to your booking details. We\\'re almost done with your booking details! 😊 How many **guests** in total will be visiting with you? 👥 (Maximum capacity for your selected amenities: 2 pax)'\n"
@@ -3744,21 +3746,47 @@ class GuestChatbotController extends Controller
         }
 
         // 4. Secretly extract guest details (phone, email, name, guests_count)
-        // 4.1 Phone (Supports "09930457138 thats all", "+63 993 045 7138", etc.)
+        // 4.1 Phone (Supports "09930457138 thats all", "+63 993 045 7138", etc., rejecting dummy/fake numbers)
+        $rejectedFakePhone = false;
         if (preg_match('/(?:(?:\+?63\s*|0)?(9\d{2}[\s\-]?\d{3}[\s\-]?\d{4}|9\d{9}))/i', $userMessage, $pMatch)) {
             $cleanDigits = preg_replace('/\D/', '', $pMatch[1]);
             if (strlen($cleanDigits) === 10 && str_starts_with($cleanDigits, '9')) {
-                $draft['guest']['phone'] = '0' . $cleanDigits;
+                $candidatePhone = '0' . $cleanDigits;
+                $dummyPhones = [
+                    '09123456789', '09123456780', '09987654321', '09876543210',
+                    '09012345678', '09123123123', '09998887777', '09112223333',
+                ];
+                if (preg_match('/^09(\d)\1{8}$/', $candidatePhone) || in_array($candidatePhone, $dummyPhones, true)) {
+                    $rejectedFakePhone = true;
+                } else {
+                    $draft['guest']['phone'] = $candidatePhone;
+                }
             }
         }
 
-        // 4.2 Email
+        // 4.2 Email (rejects fake/placeholder domains or local parts)
         $hadEmailBefore = !empty($draft['guest']['email']);
         $emailExtractedInThisTurn = false;
+        $rejectedFakeEmail = false;
         if (preg_match('/\b([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\b/', $userMessage, $eMatch)) {
-            $draft['guest']['email'] = strtolower(trim($eMatch[1]));
-            $emailExtractedInThisTurn = true;
+            $candidateEmail = strtolower(trim($eMatch[1]));
+            [$localPart, $emailDomain] = array_pad(explode('@', $candidateEmail, 2), 2, '');
+            $dummyDomains = [
+                'example.com', 'example.org', 'example.net', 'test.com', 'fake.com',
+                'sample.com', 'domain.com', 'email.com', 'mailinator.com', 'tempmail.com',
+                '10minutemail.com', 'yopmail.com', 'guerrillamail.com', 'asdf.com',
+                'none.com', 'xyz.com', 'invalid.com',
+            ];
+            $dummyLocals = ['test', 'fake', 'sample', 'dummy', 'asdf', 'none', 'example', 'na'];
+            if (in_array($emailDomain, $dummyDomains, true) || in_array($localPart, $dummyLocals, true)) {
+                $rejectedFakeEmail = true;
+            } else {
+                $draft['guest']['email'] = $candidateEmail;
+                $emailExtractedInThisTurn = true;
+            }
         }
+        $draft['_rejected_fake_phone'] = $rejectedFakePhone;
+        $draft['_rejected_fake_email'] = $rejectedFakeEmail;
 
         // 4.3 Headcount / Pax
         $hadGuestsCountBefore = !empty($draft['guest']['guests_count']);
@@ -4109,11 +4137,13 @@ class GuestChatbotController extends Controller
             } elseif (!$hasPhone) {
                 $stageContext = "- Current Stage: Step 3 — Primary Booker Details (Sub-step 2: Mobile Number).\n"
                     . "  * Guest Name Provided: {$booker}\n"
-                    . "  * ACTION: Greet {$booker} warmly and ask ONLY for their Philippine Mobile Number (e.g. 0917 123 4567) for gate entry check-in and SMS confirmation. DO NOT ask for email or guest count yet!\n";
+                    . (!empty($bookingDraft['_rejected_fake_phone']) ? "  * NOTICE: The guest provided an invalid or placeholder/dummy phone number. Politely ask for their REAL, active 11-digit Philippine mobile number (starting with 09).\n" : "")
+                    . "  * ACTION: Greet {$booker} warmly and ask ONLY for their real, active Philippine Mobile Number (11 digits starting with 09, e.g. 0917 123 4567) for gate entry check-in and SMS confirmation. STRICTLY DO NOT proceed, DO NOT ask for email or guest count yet, and DO NOT output [PROCEED_PAYMENT_BUTTON] until you receive their real mobile number!\n";
             } elseif (!$hasEmail) {
                 $stageContext = "- Current Stage: Step 3 — Primary Booker Details (Sub-step 3: Email Address).\n"
                     . "  * Guest Name: {$booker} | Phone: {$phone}\n"
-                    . "  * ACTION: Thank {$booker} and ask ONLY for their Email Address to send the digital reservation pass and QR code. DO NOT ask for guest count yet!\n";
+                    . (!empty($bookingDraft['_rejected_fake_email']) ? "  * NOTICE: The guest provided an invalid or placeholder/dummy email address. Politely ask for their REAL, active email address (Gmail recommended).\n" : "")
+                    . "  * ACTION: Thank {$booker} and ask ONLY for their real, active Email Address to send the digital reservation pass and QR code. Explicitly tell the guest that you suggest/recommend using a Gmail address (@gmail.com) for reliable delivery. STRICTLY DO NOT proceed, DO NOT ask for guest count yet, and DO NOT output [PROCEED_PAYMENT_BUTTON] until you receive their real email address!\n";
             } elseif (!$hasPax) {
                 $stageContext = "- Current Stage: Step 3 — Primary Booker Details (Sub-step 4: Number of Guests / Pax).\n"
                     . "  * Guest Name: {$booker} | Phone: {$phone} | Email: " . ($bookingDraft['guest']['email'] ?? '') . "\n"

@@ -43,10 +43,10 @@
                 $countComments = $feedbacks->filter(fn($f) => !empty(trim($f->description)))->count();
             @endphp
 
-            <header class="fb-hero">
+            <header class="fb-hero !mb-4 md:!mb-8">
                 <span class="fb-hero__label">Guest Reviews</span>
-                <h1 class="fb-hero__title">Stories From Our Guests</h1>
-                <p class="fb-hero__desc">Every visit leaves a mark. Read honest, verified experiences from guests who explored Hinaguan Nature Park. Reviews are exclusively invited from verified guests following checkout.</p>
+                <h1 class="fb-hero__title !text-2xl md:!text-4xl !mb-2">Stories From Our Guests</h1>
+                <p class="fb-hero__desc !text-xs md:!text-sm">Every visit leaves a mark. Read honest, verified experiences from guests who explored Hinaguan Nature Park. Reviews are exclusively invited from verified guests following checkout.</p>
 
                 @if (session('success'))
                     <div class="fb-alert fb-alert--success" role="status">{{ session('success') }}</div>
@@ -54,50 +54,52 @@
             </header>
 
             {{-- Shopee-style Rating Summary & Filter Box --}}
-            <section class="shopee-rating-card" aria-label="Review summary and filters">
-                <div class="shopee-rating-card__left">
-                    <div class="shopee-rating-card__score-wrap">
-                        <span class="shopee-rating-card__score" id="fbSummaryAvg">{{ $avgRating }}</span>
-                        <span class="shopee-rating-card__score-sub">out of 5</span>
+            <section class="shopee-rating-card !flex !flex-col md:!flex-row !gap-3 md:!gap-8 !rounded-xl !border !border-slate-200 !bg-white !p-3.5 md:!p-6 !mb-4 md:!mb-8 !shadow-xs" aria-label="Review summary and filters">
+                <div class="shopee-rating-card__left !w-full md:!w-56 !min-w-0 !flex !flex-row md:!flex-col !items-center !justify-between md:!justify-center !border-r-0 md:!border-r !border-b md:!border-b-0 !border-slate-100 !pb-3 md:!pb-0 md:!pr-6 !px-0 !gap-2">
+                    <div class="flex items-center gap-2.5 md:flex-col md:gap-1">
+                        <div class="shopee-rating-card__score-wrap !items-baseline">
+                            <span class="shopee-rating-card__score !text-3xl md:!text-5xl" id="fbSummaryAvg">{{ $avgRating }}</span>
+                            <span class="shopee-rating-card__score-sub !text-xs">out of 5</span>
+                        </div>
+                        <div class="shopee-rating-card__stars !m-0" aria-hidden="true">
+                            @for ($s = 1; $s <= 5; $s++)
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="!h-4 !w-4 md:!h-5 md:!w-5 {{ $totalFeedbacks && $s <= ceil($feedbacks->avg('stars')) ? 'is-filled' : '' }}"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                            @endfor
+                        </div>
                     </div>
-                    <div class="shopee-rating-card__stars" aria-hidden="true">
-                        @for ($s = 1; $s <= 5; $s++)
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="{{ $totalFeedbacks && $s <= ceil($feedbacks->avg('stars')) ? 'is-filled' : '' }}"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                        @endfor
-                    </div>
-                    <span class="shopee-rating-card__total-text">
+                    <span class="shopee-rating-card__total-text !text-xs !text-slate-500 !whitespace-nowrap">
                         <span id="fbSummaryCount">{{ $totalFeedbacks }}</span> Total Review{{ $totalFeedbacks === 1 ? '' : 's' }}
                     </span>
                 </div>
 
-                <div class="shopee-rating-card__right">
-                    <div class="shopee-filter-pills" role="tablist" aria-label="Filter reviews">
-                        <button type="button" class="shopee-pill is-active" data-shopee-filter="all">All (<span class="shopee-pill__count" id="countPillAll">{{ $totalFeedbacks }}</span>)</button>
-                        <button type="button" class="shopee-pill" data-shopee-filter="5">5 Star (<span class="shopee-pill__count" id="countPill5">{{ $count5 }}</span>)</button>
-                        <button type="button" class="shopee-pill" data-shopee-filter="4">4 Star (<span class="shopee-pill__count" id="countPill4">{{ $count4 }}</span>)</button>
-                        <button type="button" class="shopee-pill" data-shopee-filter="3">3 Star (<span class="shopee-pill__count" id="countPill3">{{ $count3 }}</span>)</button>
-                        <button type="button" class="shopee-pill" data-shopee-filter="2">2 Star (<span class="shopee-pill__count" id="countPill2">{{ $count2 }}</span>)</button>
-                        <button type="button" class="shopee-pill" data-shopee-filter="1">1 Star (<span class="shopee-pill__count" id="countPill1">{{ $count1 }}</span>)</button>
-                        <button type="button" class="shopee-pill" data-shopee-filter="media">With Media (<span class="shopee-pill__count" id="countPillMedia">{{ $countMedia }}</span>)</button>
-                        <button type="button" class="shopee-pill" data-shopee-filter="comments">With Comments (<span class="shopee-pill__count" id="countPillComments">{{ $countComments }}</span>)</button>
+                <div class="shopee-rating-card__right !w-full !min-w-0 !gap-2.5">
+                    <div class="shopee-filter-pills !flex !flex-nowrap md:!flex-wrap !overflow-x-auto md:!overflow-visible !gap-1.5 !pb-1 md:!pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="Filter reviews">
+                        <button type="button" class="shopee-pill is-active !shrink-0 !whitespace-nowrap !rounded-md !px-3 !py-1.5 !text-xs" data-shopee-filter="all">All (<span class="shopee-pill__count" id="countPillAll">{{ $totalFeedbacks }}</span>)</button>
+                        <button type="button" class="shopee-pill !shrink-0 !whitespace-nowrap !rounded-md !px-3 !py-1.5 !text-xs" data-shopee-filter="5">5 Star (<span class="shopee-pill__count" id="countPill5">{{ $count5 }}</span>)</button>
+                        <button type="button" class="shopee-pill !shrink-0 !whitespace-nowrap !rounded-md !px-3 !py-1.5 !text-xs" data-shopee-filter="4">4 Star (<span class="shopee-pill__count" id="countPill4">{{ $count4 }}</span>)</button>
+                        <button type="button" class="shopee-pill !shrink-0 !whitespace-nowrap !rounded-md !px-3 !py-1.5 !text-xs" data-shopee-filter="3">3 Star (<span class="shopee-pill__count" id="countPill3">{{ $count3 }}</span>)</button>
+                        <button type="button" class="shopee-pill !shrink-0 !whitespace-nowrap !rounded-md !px-3 !py-1.5 !text-xs" data-shopee-filter="2">2 Star (<span class="shopee-pill__count" id="countPill2">{{ $count2 }}</span>)</button>
+                        <button type="button" class="shopee-pill !shrink-0 !whitespace-nowrap !rounded-md !px-3 !py-1.5 !text-xs" data-shopee-filter="1">1 Star (<span class="shopee-pill__count" id="countPill1">{{ $count1 }}</span>)</button>
+                        <button type="button" class="shopee-pill !shrink-0 !whitespace-nowrap !rounded-md !px-3 !py-1.5 !text-xs" data-shopee-filter="media">With Media (<span class="shopee-pill__count" id="countPillMedia">{{ $countMedia }}</span>)</button>
+                        <button type="button" class="shopee-pill !shrink-0 !whitespace-nowrap !rounded-md !px-3 !py-1.5 !text-xs" data-shopee-filter="comments">With Comments (<span class="shopee-pill__count" id="countPillComments">{{ $countComments }}</span>)</button>
                     </div>
 
-                    <div class="shopee-rating-card__actions">
-                        <div class="shopee-search-wrap">
+                    <div class="shopee-rating-card__actions !flex !flex-row !items-center !gap-2">
+                        <div class="shopee-search-wrap !flex-1 !min-w-0">
                             <svg class="shopee-search-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                             </svg>
-                            <input type="search" id="feedbackListSearch" placeholder="Search guest reviews..." class="shopee-search-input" autocomplete="off">
+                            <input type="search" id="feedbackListSearch" placeholder="Search guest reviews..." class="shopee-search-input !h-9 !text-xs md:!text-sm" autocomplete="off">
                         </div>
-                        <button type="button" class="fb-btn fb-btn--gold shopee-write-btn" data-open-verified-info>
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
-                            Verified Reviews
+                        <button type="button" class="fb-btn fb-btn--gold shopee-write-btn !w-auto !shrink-0 !whitespace-nowrap !h-9 !px-3 !text-xs" data-open-verified-info>
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-3.5 w-3.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
+                            <span>Verified</span>
                         </button>
                     </div>
                 </div>
             </section>
 
-            <section class="fb-review-grid" id="feedbackReviewList" aria-live="polite">
+            <section class="!mx-auto !max-w-[72rem] !rounded-xl !border !border-slate-200 !bg-white !overflow-hidden" id="feedbackReviewList" aria-live="polite">
                 @forelse ($feedbacks as $feedback)
                     @php
                         $imagesCount = $feedback->images ? $feedback->images->count() : 0;
@@ -105,7 +107,7 @@
                         $reviewerName = $feedback->full_name ?: 'Anonymous Guest';
                     @endphp
                     <article
-                        class="fb-review-card shopee-review-card"
+                        class="fb-review-card !flex !flex-row !items-start !gap-3.5 !rounded-none !border-x-0 !border-t-0 !border-b !border-slate-200 last:!border-b-0 !bg-white !p-4 sm:!p-6 !shadow-none !m-0 hover:!bg-slate-50/50 transition-colors cursor-pointer"
                         data-guest-name="{{ strtolower($reviewerName) }}"
                         data-stars="{{ $feedback->stars }}"
                         data-has-media="{{ $imagesCount > 0 ? '1' : '0' }}"
@@ -130,78 +132,51 @@
                             ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
                         </script>
 
-                        <div class="fb-review-card__top">
-                            <span class="fb-review-card__avatar" aria-hidden="true">{{ $feedback->initials }}</span>
-                            <div class="fb-review-card__meta">
-                                <div class="shopee-review-card__user-row">
-                                    <h3 class="fb-review-card__name">{{ $reviewerName }}</h3>
+                        {{-- Left Column: Circular Avatar --}}
+                        <span class="fb-review-card__avatar !h-9 !w-9 sm:!h-10 sm:!w-10 !shrink-0 !rounded-full !text-xs" aria-hidden="true">{{ $feedback->initials }}</span>
+
+                        {{-- Right Column: Shopee-style Review Content --}}
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs sm:text-sm font-medium text-slate-800">{{ $reviewerName }}</div>
+
+                            <div class="fb-review-card__stars !mt-1 !mb-0" aria-label="{{ $feedback->stars }} out of 5 stars">
+                                @for ($s = 1; $s <= 5; $s++)
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="!h-3.5 !w-3.5 {{ $s <= $feedback->stars ? 'is-filled' : '' }}"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                                @endfor
+                            </div>
+
+                            <time class="mt-1 block text-[11px] sm:text-xs text-slate-400" datetime="{{ $feedback->created_at->toDateString() }}">
+                                {{ $feedback->created_at->format('Y-m-d H:i') }} | Hinaguan Nature Park Experience
+                            </time>
+
+                            @if ($hasComment)
+                                <p class="mt-2.5 mb-0 text-xs sm:text-sm leading-relaxed text-slate-700">{{ $feedback->description }}</p>
+                            @endif
+
+                            @if ($imagesCount > 0)
+                                <div class="mt-3 flex flex-wrap gap-2" aria-label="Attached review photos">
+                                    @foreach ($feedback->images->take(4) as $imgIdx => $img)
+                                        <button type="button" class="fb-gallery-thumb relative !h-16 !w-16 sm:!h-[72px] sm:!w-[72px] !rounded !overflow-hidden !border !border-slate-200 !p-0" data-img-index="{{ $imgIdx }}" aria-label="View photo {{ $imgIdx + 1 }} by {{ $reviewerName }}">
+                                            <img src="{{ $img->image_url }}" alt="Review photo {{ $imgIdx + 1 }} by {{ $reviewerName }}" class="h-full w-full object-cover" loading="lazy">
+                                            @if ($imgIdx === 3 && $imagesCount > 4)
+                                                <span class="absolute inset-0 flex items-center justify-center bg-black/50 text-xs font-bold text-white">+{{ $imagesCount - 4 }}</span>
+                                            @endif
+                                        </button>
+                                    @endforeach
                                 </div>
-                                <time class="fb-review-card__date" datetime="{{ $feedback->created_at->toDateString() }}">
-                                    {{ $feedback->created_at->format('Y-m-d H:i') }} | Hinaguan Nature Park Experience
-                                </time>
-                            </div>
-                            <div class="fb-review-card__badge" aria-hidden="true">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                                <span>{{ $feedback->stars }}.0</span>
-                            </div>
-                        </div>
+                            @endif
 
-                        <div class="fb-review-card__stars" aria-label="{{ $feedback->stars }} out of 5 stars">
-                            @for ($s = 1; $s <= 5; $s++)
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="{{ $s <= $feedback->stars ? 'is-filled' : '' }}"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                            @endfor
-                        </div>
-
-                        <p class="fb-review-card__text">{{ $feedback->description }}</p>
-
-                        @if ($imagesCount > 0)
-                            <div class="fb-review-card__gallery" aria-label="Attached review photos">
-                                @if ($imagesCount === 1)
-                                    <button type="button" class="fb-gallery-thumb fb-gallery-thumb--single" data-img-index="0" aria-label="View photo by {{ $reviewerName }}">
-                                        <img src="{{ $feedback->images[0]->image_url }}" alt="Review photo by {{ $reviewerName }}" loading="lazy">
-                                    </button>
-                                @elseif ($imagesCount === 2)
-                                    <div class="fb-gallery-grid fb-gallery-grid--2">
-                                        <button type="button" class="fb-gallery-thumb" data-img-index="0" aria-label="View photo 1 by {{ $reviewerName }}">
-                                            <img src="{{ $feedback->images[0]->image_url }}" alt="Review photo 1 by {{ $reviewerName }}" loading="lazy">
-                                        </button>
-                                        <button type="button" class="fb-gallery-thumb" data-img-index="1" aria-label="View photo 2 by {{ $reviewerName }}">
-                                            <img src="{{ $feedback->images[1]->image_url }}" alt="Review photo 2 by {{ $reviewerName }}" loading="lazy">
-                                        </button>
-                                    </div>
-                                @else
-                                    <div class="fb-gallery-grid fb-gallery-grid--multiple">
-                                        <button type="button" class="fb-gallery-thumb" data-img-index="0" aria-label="View photo 1 by {{ $reviewerName }}">
-                                            <img src="{{ $feedback->images[0]->image_url }}" alt="Review photo 1 by {{ $reviewerName }}" loading="lazy">
-                                        </button>
-                                        <button type="button" class="fb-gallery-thumb fb-gallery-thumb--overlay" data-img-index="1" aria-label="View {{ $imagesCount - 1 }} more photos">
-                                            <img src="{{ $feedback->images[1]->image_url }}" alt="Review photo 2 by {{ $reviewerName }}" loading="lazy">
-                                            <span class="fb-gallery-thumb__badge">+{{ $imagesCount - 1 }}</span>
-                                        </button>
-                                    </div>
-                                @endif
-                            </div>
-                        @endif
-
-                        {{-- Shopee-style Management / Seller Response Box --}}
-                        @if ($feedback->replied)
-                            <div class="fb-shopee-reply" aria-label="Park Management Response">
-                                <div class="fb-shopee-reply__header">
-                                    <svg class="fb-shopee-reply__badge-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd" />
-                                    </svg>
-                                    <span class="fb-shopee-reply__title">Park Management Response:</span>
+                            {{-- Shopee-style Seller/Management Response (1-line preview; full text in modal) --}}
+                            @if ($feedback->replied)
+                                <div class="mt-3 rounded bg-slate-100/90 px-3.5 py-2.5 text-xs" aria-label="Park Management Response">
+                                    <div class="mb-1 font-medium text-slate-800">Park Management Response:</div>
+                                    <p class="m-0 line-clamp-1 leading-relaxed text-slate-600">{{ $feedback->replied }}</p>
                                 </div>
-                                <p class="fb-shopee-reply__text">{{ $feedback->replied }}</p>
-                            </div>
-                        @endif
-
-                        <div class="fb-review-card__footer">
-                            <span class="fb-review-card__readmore">Click to read full review &rarr;</span>
+                            @endif
                         </div>
                     </article>
                 @empty
-                    <p class="fb-empty" id="feedbackEmptyState">No reviews yet. Be the first to share your experience!</p>
+                    <p class="fb-empty p-8 text-center text-sm text-slate-500" id="feedbackEmptyState">No reviews yet. Be the first to share your experience!</p>
                 @endforelse
             </section>
             <p class="fb-empty hidden" id="feedbackNoFilterResults">No reviews match your filters.</p>
@@ -243,15 +218,10 @@
                     <div class="fb-detail-gallery__grid" id="reviewDetailGalleryGrid"></div>
                 </div>
 
-                {{-- Shopee Management Response in Modal --}}
-                <div class="fb-shopee-reply fb-detail-reply hidden" id="reviewDetailReplySection" aria-label="Park Management Response">
-                    <div class="fb-shopee-reply__header">
-                        <svg class="fb-shopee-reply__badge-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd" />
-                        </svg>
-                        <span class="fb-shopee-reply__title">Park Management Response:</span>
-                    </div>
-                    <p class="fb-shopee-reply__text" id="reviewDetailReplyText"></p>
+                {{-- Management Response in Modal --}}
+                <div class="mt-4 hidden rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs" id="reviewDetailReplySection" aria-label="Park Management Response">
+                    <div class="mb-1 font-semibold text-slate-800">Park Management Response</div>
+                    <p class="m-0 whitespace-pre-line leading-relaxed text-slate-600" id="reviewDetailReplyText"></p>
                 </div>
             </div>
         </div>
