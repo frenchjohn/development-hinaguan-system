@@ -1189,15 +1189,40 @@ window.AppPage['staff_records'] = function () {
         reservationModalBody.innerHTML = html;
 
         // Wire Single Reopen Button Inside Reservation Modal Footer
-        // STRICT RULE: ONLY Cancelled or No Show reservations are eligible to reopen. NEVER Checked Out!
+        // STRICT RULE: ONLY Cancelled or No Show reservations are eligible to reopen. NEVER Checked Out or past expected check-in!
         const modalFooterInfo = document.getElementById('reservationModalFooterInfo');
-        const isReopenable = (isCancelled || isNoShow) && !isCheckedOut;
+        const isStatusReopenable = (isCancelled || isNoShow) && !isCheckedOut;
+
+        const nowDate = new Date();
+        const pad2 = (n) => String(n).padStart(2, '0');
+        const todayIso = `${nowDate.getFullYear()}-${pad2(nowDate.getMonth() + 1)}-${pad2(nowDate.getDate())}`;
+        const rawExpectedDate = String(reservation.reservation_date || '').slice(0, 10);
+        const expectedSlot = String(reservation.start_slot || 'Daytime').toLowerCase();
+        const isPastExpectedCheckIn = Boolean(rawExpectedDate) && (
+            rawExpectedDate < todayIso
+            || (rawExpectedDate === todayIso && !expectedSlot.includes('night') && nowDate.getHours() >= 17)
+        );
+        const isReopenable = isStatusReopenable && !isPastExpectedCheckIn;
 
         if (modalReopenBtn) {
-            if (isReopenable) {
+            if (isStatusReopenable) {
                 modalReopenBtn.classList.remove('hidden');
                 modalReopenBtn.style.display = 'inline-flex';
-                modalReopenBtn.onclick = (e) => {
+                if (isPastExpectedCheckIn) {
+                    modalReopenBtn.disabled = true;
+                    modalReopenBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                    modalReopenBtn.classList.remove('hover:bg-amber-700', 'cursor-pointer', 'active:scale-95');
+                    modalReopenBtn.title = 'Cannot reopen: expected check-in has already passed';
+                    modalReopenBtn.onclick = (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    };
+                } else {
+                    modalReopenBtn.disabled = false;
+                    modalReopenBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    modalReopenBtn.classList.add('hover:bg-amber-700', 'cursor-pointer', 'active:scale-95');
+                    modalReopenBtn.title = 'Reopen this reservation';
+                    modalReopenBtn.onclick = (e) => {
                     e.preventDefault();
                     e.stopPropagation();
 
@@ -1280,17 +1305,23 @@ window.AppPage['staff_records'] = function () {
                         reopenConfirmModal.setAttribute('aria-hidden', 'false');
                     }
                 };
+                }
             } else {
                 modalReopenBtn.classList.add('hidden');
                 modalReopenBtn.style.display = 'none';
+                modalReopenBtn.disabled = false;
                 modalReopenBtn.onclick = null;
             }
         }
 
         if (modalFooterInfo) {
-            modalFooterInfo.innerHTML = isReopenable
-                ? '<span class="text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1.5"><svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>Eligible to Reopen (Returns to Pending)</span>'
-                : '<span class="text-[#889b8a]">Hinaguan Nature Park Archive Record</span>';
+            if (isStatusReopenable && isPastExpectedCheckIn) {
+                modalFooterInfo.innerHTML = '<span class="text-rose-600 dark:text-rose-400 font-semibold flex items-center gap-1.5"><i class="bi bi-clock-history"></i>Cannot reopen — expected check-in has already passed</span>';
+            } else if (isReopenable) {
+                modalFooterInfo.innerHTML = '<span class="text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1.5"><svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" /></svg>Eligible to Reopen (Returns to Pending)</span>';
+            } else {
+                modalFooterInfo.innerHTML = '<span class="text-[#889b8a]">Hinaguan Nature Park Archive Record</span>';
+            }
         }
 
         guestModal.classList.remove('is-open');
@@ -1365,8 +1396,10 @@ window.AppPage['staff_records'] = function () {
         }
     };
 
-    // Which reservation type tab is active ('all', 'walk_in', or 'online')
-    let currentTypeTab = 'all';
+    // Which reservation type tab is active ('all', 'walk_in', or 'online') — persisted across auto-refresh
+    const RESV_TYPE_TAB_STORAGE_KEY = 'staff_records_active_resv_type';
+    const savedTypeTab = sessionStorage.getItem(RESV_TYPE_TAB_STORAGE_KEY);
+    let currentTypeTab = ['all', 'online', 'walk_in'].includes(savedTypeTab) ? savedTypeTab : 'all';
 
     // Hide static section-header rows — not needed with tab switching
     document.querySelectorAll('.reservation-section-header').forEach(r => r.style.display = 'none');
@@ -1380,24 +1413,30 @@ window.AppPage['staff_records'] = function () {
             r.style.display = currentTypeTab === 'online' ? '' : 'none';
         });
     };
-    syncEmptyPlaceholders();
+
+    const syncResvTypeTabsUI = () => {
+        document.querySelectorAll('.resv-type-tab').forEach(b => {
+            const active = b.getAttribute('data-resv-type') === currentTypeTab;
+            const spans = b.querySelectorAll('span');
+            const badge = spans.length > 1 ? spans[1] : null;
+            if (active) {
+                b.className = 'resv-type-tab resv-type-tab--active inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#178a52] px-2.5 py-1 text-xs font-bold text-white shadow-2xs transition-all';
+                if (badge) badge.className = 'rounded-full bg-white/25 px-1.5 py-0.2 text-[10px] font-bold text-white';
+            } else {
+                b.className = 'resv-type-tab inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] transition-all';
+                if (badge) badge.className = 'rounded-full bg-gray-200/80 dark:bg-neutral-800 px-1.5 py-0.2 text-[10px] font-bold text-[var(--ink-muted)]';
+            }
+        });
+        syncEmptyPlaceholders();
+    };
+    syncResvTypeTabsUI();
 
     // Tab button click handlers
     document.querySelectorAll('.resv-type-tab').forEach(btn => {
         btn.addEventListener('click', () => {
-            currentTypeTab = btn.getAttribute('data-resv-type');
-            document.querySelectorAll('.resv-type-tab').forEach(b => {
-                const active = b.getAttribute('data-resv-type') === currentTypeTab;
-                const badge = b.querySelector('span');
-                if (active) {
-                    b.className = 'resv-type-tab resv-type-tab--active inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#178a52] px-4 py-2 text-xs font-bold text-white shadow-sm transition-all';
-                    if (badge) badge.className = 'rounded-full bg-white/25 px-1.5 py-0.5 text-[0.65rem] font-bold';
-                } else {
-                    b.className = 'resv-type-tab inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#dbe3de] bg-white px-4 py-2 text-xs font-bold text-[#0d2c1d] shadow-sm transition-all hover:bg-[#f4f7f5] dark:border-[#282c29] dark:bg-[#181b19] dark:text-[#f5f5f0] dark:hover:bg-[#141715]';
-                    if (badge) badge.className = 'rounded-full bg-gray-100 px-1.5 py-0.5 text-[0.65rem] font-bold text-[#5a6b5c] dark:bg-white/10 dark:text-[#a8b8a8]';
-                }
-            });
-            syncEmptyPlaceholders();
+            currentTypeTab = btn.getAttribute('data-resv-type') || 'all';
+            sessionStorage.setItem(RESV_TYPE_TAB_STORAGE_KEY, currentTypeTab);
+            syncResvTypeTabsUI();
             reservationPage = 1;
             applyReservationFilters();
         });

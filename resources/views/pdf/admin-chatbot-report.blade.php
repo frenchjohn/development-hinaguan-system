@@ -109,7 +109,7 @@
         <tr>
             <td style="vertical-align: top;">
                 <p class="brand-name">Hinaguan Nature Park</p>
-                <p class="brand-location">Jasaan, Misamis Oriental &bull; Executive Admin Report</p>
+                <p class="brand-location">Jasaan, Misamis Oriental &bull; {{ $reportScope ?? 'Executive Admin Report' }}</p>
             </td>
             <td class="report-meta" style="vertical-align: top;">
                 <div><strong>Generated:</strong> {{ $generatedAt ?? now()->format('M d, Y h:i A') }}</div>

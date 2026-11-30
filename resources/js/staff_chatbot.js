@@ -68,9 +68,27 @@ function initStaffChatbot() {
         return text;
     };
 
-    // Format bot responses with clean markdown rendering
+    // Format bot responses with clean markdown rendering (including tables)
     const formatBotMessage = (text) => {
-        let formatted = escapeHtml(sanitizeChatbotContent(text));
+        const cleanText = sanitizeChatbotContent(text).replace(/\[PDF_REPORT\][\s\S]*?\[\/PDF_REPORT\]/gi, '').trim();
+        let formatted = escapeHtml(cleanText);
+
+        // Convert Markdown tables into clean HTML tables
+        formatted = formatted.replace(/(?:^\|.+\|\r?\n\|[\s:|\-]+\|\r?\n(?:\|.+\|(?:\r?\n|$))+)/gm, (tableBlock) => {
+            const lines = tableBlock.trim().split(/\r?\n/).filter(Boolean);
+            if (lines.length < 2) return tableBlock;
+            const parseRow = (line) => line.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+            const headers = parseRow(lines[0]);
+            const bodyLines = lines.slice(2);
+            const thead = `<thead><tr>${headers.map(h => `<th class="bg-emerald-800 text-white px-2.5 py-1.5 font-semibold whitespace-nowrap border-b border-emerald-900">${h}</th>`).join('')}</tr></thead>`;
+            const tbody = `<tbody>${bodyLines.map((rowLine, idx) => {
+                const cells = parseRow(rowLine);
+                const bg = idx % 2 === 1 ? 'bg-emerald-50/40 dark:bg-white/[0.03]' : 'bg-white dark:bg-transparent';
+                return `<tr class="${bg}">${headers.map((_, i) => `<td class="px-2.5 py-1.5 border-b border-slate-200/70 dark:border-white/10 align-top">${cells[i] ?? ''}</td>`).join('')}</tr>`;
+            }).join('')}</tbody>`;
+            return `<div class="my-2 overflow-x-auto rounded-lg border border-slate-200 dark:border-white/15"><table class="staff-chat-table w-full text-left text-[11px] border-collapse">${thead}${tbody}</table></div>`;
+        });
+
         // Headers
         formatted = formatted.replace(/^###\s+(.*)$/gm, '<h5 class="font-bold text-sm text-emerald-800 dark:text-emerald-300 mt-2 mb-1">$1</h5>');
         formatted = formatted.replace(/^##\s+(.*)$/gm, '<h4 class="font-bold text-base text-emerald-800 dark:text-emerald-300 mt-2 mb-1">$1</h4>');
@@ -83,7 +101,7 @@ function initStaffChatbot() {
         // Convert numbered lists
         formatted = formatted.replace(/^(\d+)\.\s+(.*)$/gm, '$1. $2');
         // Convert newlines to <br>
-        formatted = formatted.replace(/\n/g, '<br>');
+        formatted = formatted.replace(/<\/div>\n/g, '</div>').replace(/\n/g, '<br>');
         return formatted;
     };
 
@@ -128,7 +146,7 @@ function initStaffChatbot() {
     };
 
     // Add message to chat UI
-    const addMessage = (content, isBot = true, modelTag = null) => {
+    const addMessage = (content, isBot = true, modelTag = null, pdfMeta = null) => {
         if (isBot) {
             content = sanitizeChatbotContent(content);
         }
@@ -155,6 +173,65 @@ function initStaffChatbot() {
                     </div>
                 </div>
             `;
+
+            const contentEl = messageDiv.querySelector('.chatbot-message__content');
+            if (contentEl && pdfMeta?.pdf_url) {
+                const actionWrap = document.createElement('div');
+                actionWrap.className = 'mt-2.5 flex flex-wrap gap-2';
+                const previewLink = document.createElement('a');
+                previewLink.href = pdfMeta.pdf_url;
+                previewLink.target = '_blank';
+                previewLink.rel = 'noopener noreferrer';
+                previewLink.className = 'inline-flex items-center gap-1.5 rounded-lg bg-[#155e3c] px-3 py-1.5 text-xs font-semibold text-white no-underline shadow-xs transition hover:bg-[#114b30]';
+                previewLink.innerHTML = `<i class="bi bi-file-earmark-pdf-fill"></i><span>Preview PDF${pdfMeta.pdf_title ? ': ' + escapeHtml(pdfMeta.pdf_title) : ''}</span>`;
+                actionWrap.appendChild(previewLink);
+                contentEl.appendChild(actionWrap);
+            } else if (contentEl && contentEl.querySelector('table.staff-chat-table')) {
+                const tableEl = contentEl.querySelector('table.staff-chat-table');
+                const exportWrap = document.createElement('div');
+                exportWrap.className = 'mt-2 flex flex-wrap gap-2';
+                const exportBtn = document.createElement('button');
+                exportBtn.type = 'button';
+                exportBtn.className = 'inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-700/30 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-900 transition hover:bg-emerald-100 dark:border-emerald-400/30 dark:bg-emerald-950/40 dark:text-emerald-200';
+                exportBtn.innerHTML = '<i class="bi bi-file-earmark-pdf"></i><span>Preview PDF</span>';
+                exportBtn.addEventListener('click', async () => {
+                    const columns = Array.from(tableEl.querySelectorAll('thead th')).map(th => th.textContent.trim());
+                    const rows = Array.from(tableEl.querySelectorAll('tbody tr')).map(tr =>
+                        Array.from(tr.querySelectorAll('td')).map(td => td.textContent.trim())
+                    );
+                    if (!columns.length) return;
+                    const origHtml = exportBtn.innerHTML;
+                    exportBtn.disabled = true;
+                    exportBtn.innerHTML = '<span>Generating PDF...</span>';
+                    try {
+                        const res = await fetch('/chatbot/pdf/export', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': getCsrfToken(),
+                                'Accept': 'application/pdf',
+                            },
+                            body: JSON.stringify({
+                                title: 'Hinaguan Nature Park - Staff Report',
+                                columns,
+                                rows,
+                            }),
+                        });
+                        if (!res.ok) throw new Error('Export failed');
+                        const blob = await res.blob();
+                        const url = URL.createObjectURL(blob);
+                        window.open(url, '_blank', 'noopener,noreferrer');
+                    } catch (err) {
+                        console.error('Table PDF export failed:', err);
+                        alert('Unable to preview PDF right now.');
+                    } finally {
+                        exportBtn.disabled = false;
+                        exportBtn.innerHTML = origHtml;
+                    }
+                });
+                exportWrap.appendChild(exportBtn);
+                contentEl.appendChild(exportWrap);
+            }
         } else {
             messageDiv.innerHTML = `
                 <div class="chatbot-message__body">
@@ -192,7 +269,7 @@ function initStaffChatbot() {
                     chatbotWidget.classList.add('is-conversation');
                     messages = dbMessages;
                     dbMessages.forEach((msg) => {
-                        addMessage(msg.content, msg.isBot);
+                        addMessage(msg.content, msg.isBot, null, msg.pdf_url ? { pdf_url: msg.pdf_url, pdf_title: msg.pdf_title } : null);
                     });
                 } else {
                     showWelcomeMessage();
@@ -577,7 +654,7 @@ function initStaffChatbot() {
             }
 
             if (data.reply) {
-                addMessage(data.reply, true, data.active_model);
+                addMessage(data.reply, true, data.active_model, data.pdf_url ? { pdf_url: data.pdf_url, pdf_title: data.pdf_title } : null);
                 messages.push({ content: data.reply, isBot: true });
             } else {
                 addMessage('I apologize, but I encountered an error. Please try again.', true);

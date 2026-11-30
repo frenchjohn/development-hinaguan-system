@@ -605,6 +605,102 @@
                     </div>
                 </div>
 
+                {{-- ============================================================ --}}
+                {{-- GUEST DEMOGRAPHICS (GENDER, AGE & NATIONALITY FROM RECORDS) --}}
+                {{-- ============================================================ --}}
+                <div class="rounded-2xl border border-glass-border bg-glass p-5 shadow-glass">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-glass-border pb-3 mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 text-[#1c5c3c] dark:text-[#6ab88c]">
+                                <i class="bi bi-people-fill text-sm"></i>
+                            </div>
+                            <div>
+                                <h2 class="m-0 text-base font-display font-bold text-hp-text">Guest Demographics (Handled Records)</h2>
+                                <p class="m-0 text-[11px] text-hp-text-muted">Gender, age bracket, and nationality breakdown from your handled guest profiles</p>
+                            </div>
+                        </div>
+                        <span class="inline-flex items-center rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-[#1c5c3c] dark:text-[#6ab88c]">
+                            {{ $demographics['total'] ?? 0 }} Profiled Guest(s)
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {{-- Gender --}}
+                        <div class="rounded-xl border border-glass-border bg-white/40 dark:bg-black/20 p-4">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i class="bi bi-gender-ambiguous text-sm text-[#1c5c3c] dark:text-[#6ab88c]"></i>
+                                <h3 class="m-0 text-xs font-bold uppercase tracking-wider text-hp-text-muted">Gender</h3>
+                            </div>
+                            <div class="space-y-2 text-xs">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-hp-text font-medium">Male</span>
+                                    <span class="font-bold text-hp-text tabular-nums">{{ $demographics['male'] ?? 0 }}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-hp-text font-medium">Female</span>
+                                    <span class="font-bold text-hp-text tabular-nums">{{ $demographics['female'] ?? 0 }}</span>
+                                </div>
+                                @if(($demographics['other_gender'] ?? 0) > 0)
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-hp-text-muted font-medium">Other / Unspecified</span>
+                                        <span class="font-bold text-hp-text tabular-nums">{{ $demographics['other_gender'] }}</span>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+
+                        {{-- Age Brackets --}}
+                        <div class="rounded-xl border border-glass-border bg-white/40 dark:bg-black/20 p-4">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i class="bi bi-calendar2-heart text-sm text-sky-600 dark:text-sky-400"></i>
+                                <h3 class="m-0 text-xs font-bold uppercase tracking-wider text-hp-text-muted">Age Brackets</h3>
+                            </div>
+                            <div class="space-y-2 text-xs">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-hp-text font-medium">Kids (0–12)</span>
+                                    <span class="font-bold text-hp-text tabular-nums">{{ $demographics['kids'] ?? 0 }}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-hp-text font-medium">Teens (13–17)</span>
+                                    <span class="font-bold text-hp-text tabular-nums">{{ $demographics['teens'] ?? 0 }}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-hp-text font-medium">Adults (18–59)</span>
+                                    <span class="font-bold text-hp-text tabular-nums">{{ $demographics['adults'] ?? 0 }}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-hp-text font-medium">Seniors (60+)</span>
+                                    <span class="font-bold text-hp-text tabular-nums">{{ $demographics['seniors'] ?? 0 }}</span>
+                                </div>
+                                @if(($demographics['unknown_age'] ?? 0) > 0)
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-hp-text-muted font-medium">Age Not Set</span>
+                                        <span class="font-bold text-hp-text tabular-nums">{{ $demographics['unknown_age'] }}</span>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+
+                        {{-- Nationality --}}
+                        <div class="rounded-xl border border-glass-border bg-white/40 dark:bg-black/20 p-4">
+                            <div class="flex items-center gap-2 mb-3">
+                                <i class="bi bi-globe-asia-australia text-sm text-amber-600 dark:text-amber-400"></i>
+                                <h3 class="m-0 text-xs font-bold uppercase tracking-wider text-hp-text-muted">Nationality</h3>
+                            </div>
+                            <div class="space-y-2 text-xs">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-hp-text font-medium">Filipino (Local)</span>
+                                    <span class="font-bold text-hp-text tabular-nums">{{ $demographics['filipino'] ?? 0 }}</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-hp-text font-medium">Foreigner</span>
+                                    <span class="font-bold text-hp-text tabular-nums">{{ $demographics['foreigner'] ?? 0 }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 {{-- End reportsDataContainer --}}
                 </div>
 
@@ -680,7 +776,7 @@
                             <tr class="ledger-row hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors"
                                 data-action="{{ $row['action'] }}"
                                 data-amount="{{ $row['payment_amount'] }}"
-                                data-search="{{ strtolower($row['guest_name'] . ' ' . $row['action'] . ' ' . $row['title'] . ' ' . $row['description'] . ' res#' . $row['reservation_id']) }}">
+                                data-search="{{ strtolower($row['guest_name'] . ' ' . ($row['guest_demographics'] ?? '') . ' ' . $row['action'] . ' ' . $row['title'] . ' ' . $row['description'] . ' res#' . $row['reservation_id']) }}">
                                 {{-- Timestamp --}}
                                 <td class="px-5 py-3 whitespace-nowrap">
                                     <div class="font-bold text-hp-text">{{ $row['time_raw'] }}</div>
@@ -726,6 +822,9 @@
                                             <span class="text-[0.68rem] font-bold text-[#1c5c3c] dark:text-[#6ab88c]">#{{ $row['reservation_id'] }}</span>
                                         </div>
                                         <div class="text-[0.68rem] text-hp-text-muted">{{ $row['guests_count'] }} guest(s)</div>
+                                        @if(!empty($row['guest_demographics']))
+                                            <div class="text-[0.65rem] text-emerald-700 dark:text-emerald-300 mt-0.5">{{ $row['guest_demographics'] }}</div>
+                                        @endif
                                     @else
                                         <span class="text-hp-text-muted">General Log</span>
                                     @endif
@@ -866,6 +965,28 @@
                         </tbody>
                     </table>
 
+                    <table class="w-full text-xs border-collapse mt-4 mb-2">
+                        <thead>
+                            <tr class="bg-gray-100 text-left uppercase text-[0.68rem]">
+                                <th class="p-2 border border-gray-300" colspan="2">Guest Demographics Count ({{ $demographics['total'] ?? 0 }} Profiled)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="p-2 border border-gray-300 font-semibold w-1/3">Nationality</td>
+                                <td class="p-2 border border-gray-300">Filipino: <strong>{{ $demographics['filipino'] ?? 0 }}</strong> &nbsp;|&nbsp; Foreigner: <strong>{{ $demographics['foreigner'] ?? 0 }}</strong></td>
+                            </tr>
+                            <tr>
+                                <td class="p-2 border border-gray-300 font-semibold">Gender</td>
+                                <td class="p-2 border border-gray-300">Male: <strong>{{ $demographics['male'] ?? 0 }}</strong> &nbsp;|&nbsp; Female: <strong>{{ $demographics['female'] ?? 0 }}</strong>@if(($demographics['other_gender'] ?? 0) > 0) &nbsp;|&nbsp; Other: <strong>{{ $demographics['other_gender'] }}</strong>@endif</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2 border border-gray-300 font-semibold">Age Brackets</td>
+                                <td class="p-2 border border-gray-300">Kids (0–12): <strong>{{ $demographics['kids'] ?? 0 }}</strong> &nbsp;|&nbsp; Teens (13–17): <strong>{{ $demographics['teens'] ?? 0 }}</strong> &nbsp;|&nbsp; Adults (18–59): <strong>{{ $demographics['adults'] ?? 0 }}</strong> &nbsp;|&nbsp; Seniors (60+): <strong>{{ $demographics['seniors'] ?? 0 }}</strong>@if(($demographics['unknown_age'] ?? 0) > 0) &nbsp;|&nbsp; N/A: <strong>{{ $demographics['unknown_age'] }}</strong>@endif</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
                     <div class="mt-8 pt-4 border-t border-gray-400 grid grid-cols-3 gap-6 text-center text-[0.7rem]">
                         <div>
                             <div class="border-b border-black mb-1 h-10"></div>
@@ -965,6 +1086,28 @@
                 <tr class="bg-gray-100 font-bold">
                     <td class="p-2 border border-gray-300 text-base" colspan="2">TOTAL NET CASH DRAWER TURNOVER</td>
                     <td class="p-2 border border-gray-300 text-right text-base">₱{{ number_format($totalCollections, 2) }}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <table class="w-full text-xs border-collapse mt-5 mb-4">
+            <thead>
+                <tr class="bg-gray-100 text-left uppercase text-[0.7rem]">
+                    <th class="p-2 border border-gray-300" colspan="2">Guest Demographics Count ({{ $demographics['total'] ?? 0 }} Profiled)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="p-2 border border-gray-300 font-semibold w-1/3">Nationality</td>
+                    <td class="p-2 border border-gray-300">Filipino: <strong>{{ $demographics['filipino'] ?? 0 }}</strong> &nbsp;|&nbsp; Foreigner: <strong>{{ $demographics['foreigner'] ?? 0 }}</strong></td>
+                </tr>
+                <tr>
+                    <td class="p-2 border border-gray-300 font-semibold">Gender</td>
+                    <td class="p-2 border border-gray-300">Male: <strong>{{ $demographics['male'] ?? 0 }}</strong> &nbsp;|&nbsp; Female: <strong>{{ $demographics['female'] ?? 0 }}</strong>@if(($demographics['other_gender'] ?? 0) > 0) &nbsp;|&nbsp; Other: <strong>{{ $demographics['other_gender'] }}</strong>@endif</td>
+                </tr>
+                <tr>
+                    <td class="p-2 border border-gray-300 font-semibold">Age Brackets</td>
+                    <td class="p-2 border border-gray-300">Kids (0–12): <strong>{{ $demographics['kids'] ?? 0 }}</strong> &nbsp;|&nbsp; Teens (13–17): <strong>{{ $demographics['teens'] ?? 0 }}</strong> &nbsp;|&nbsp; Adults (18–59): <strong>{{ $demographics['adults'] ?? 0 }}</strong> &nbsp;|&nbsp; Seniors (60+): <strong>{{ $demographics['seniors'] ?? 0 }}</strong>@if(($demographics['unknown_age'] ?? 0) > 0) &nbsp;|&nbsp; N/A: <strong>{{ $demographics['unknown_age'] }}</strong>@endif</td>
                 </tr>
             </tbody>
         </table>

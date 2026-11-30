@@ -532,6 +532,7 @@ export function initStaffCheckInsExtras(ctx) {
         renderSelectedAmenities();
         updateGrandTotal();
         closeWalkInCalendarModal();
+        prefetchAmenityAvailability(walkInSchedule);
     });
 
     // ==========================================
@@ -547,6 +548,51 @@ export function initStaffCheckInsExtras(ctx) {
     let cachedAmenityList = [];
     let amenityStatusFilter = 'available'; // Default is 'available' per user request!
     let amenityCategoryFilter = 'all';
+    const amenityAvailabilityCache = new Map();
+    const inFlightAmenityRequests = new Map();
+    const AMENITY_CACHE_TTL_MS = 30000;
+
+    const getScheduleCacheKey = (schedule = walkInSchedule) =>
+        `${schedule.startDate}|${schedule.endDate}|${schedule.startSlot}|${schedule.endSlot}`;
+
+    const fetchAmenityAvailabilityForStay = async (schedule = walkInSchedule, { force = false } = {}) => {
+        const key = getScheduleCacheKey(schedule);
+        if (!force) {
+            const cached = amenityAvailabilityCache.get(key);
+            if (cached && (Date.now() - cached.fetchedAt) < AMENITY_CACHE_TTL_MS) {
+                return cached.amenities;
+            }
+        }
+        if (inFlightAmenityRequests.has(key)) {
+            return inFlightAmenityRequests.get(key);
+        }
+
+        const params = new URLSearchParams({
+            start_date: schedule.startDate,
+            end_date: schedule.endDate,
+            start_slot: schedule.startSlot,
+            end_slot: schedule.endSlot,
+        });
+
+        const promise = fetch(`/api/amenities/availability?${params.toString()}`)
+            .then(async (res) => {
+                if (!res.ok) throw new Error('Failed to fetch availability');
+                const data = await res.json();
+                const amenities = data.amenities || [];
+                amenityAvailabilityCache.set(key, { amenities, fetchedAt: Date.now() });
+                return amenities;
+            })
+            .finally(() => {
+                inFlightAmenityRequests.delete(key);
+            });
+
+        inFlightAmenityRequests.set(key, promise);
+        return promise;
+    };
+
+    const prefetchAmenityAvailability = (schedule = walkInSchedule) => {
+        fetchAmenityAvailabilityForStay(schedule).catch(() => {});
+    };
 
     // Categorization helper: groups like Payags, A-Houses, Cottages, etc.
     const categorizeAmenity = (name = '') => {
@@ -754,6 +800,43 @@ export function initStaffCheckInsExtras(ctx) {
         }
     };
 
+    const applyAmenityListData = (amenities) => {
+        cachedAmenityList = amenities || [];
+
+        const availableCount = cachedAmenityList.filter(a => a.is_available).length;
+        const occupiedCount = cachedAmenityList.filter(a => !a.is_available).length;
+        const allCount = cachedAmenityList.length;
+
+        const countAvailEl = document.getElementById('walkInCountAvailable');
+        const countOccEl = document.getElementById('walkInCountOccupied');
+        const countAllEl = document.getElementById('walkInCountAll');
+        if (countAvailEl) countAvailEl.textContent = availableCount;
+        if (countOccEl) countOccEl.textContent = occupiedCount;
+        if (countAllEl) countAllEl.textContent = allCount;
+
+        if (walkInAmenityCategorySelect) {
+            const uniqueCategories = Array.from(new Set(cachedAmenityList.map(a => categorizeAmenity(a.amenities_name)))).sort();
+            const currentVal = walkInAmenityCategorySelect.value;
+            walkInAmenityCategorySelect.innerHTML = '<option value="all">All Categories</option>';
+            uniqueCategories.forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.textContent = cat;
+                walkInAmenityCategorySelect.appendChild(opt);
+            });
+            if (uniqueCategories.includes(currentVal)) {
+                walkInAmenityCategorySelect.value = currentVal;
+                amenityCategoryFilter = currentVal;
+            } else {
+                walkInAmenityCategorySelect.value = 'all';
+                amenityCategoryFilter = 'all';
+            }
+        }
+
+        syncStatusFilterPills();
+        renderCategorizedAmenities();
+    };
+
     const loadAvailableAmenitiesForStay = async () => {
         const container = document.getElementById('amenitiesContainer');
         if (!container) return;
@@ -771,6 +854,23 @@ export function initStaffCheckInsExtras(ctx) {
             }
         }
 
+        const key = getScheduleCacheKey(walkInSchedule);
+        const cached = amenityAvailabilityCache.get(key);
+
+        if (cached) {
+            applyAmenityListData(cached.amenities);
+            if ((Date.now() - cached.fetchedAt) >= AMENITY_CACHE_TTL_MS) {
+                fetchAmenityAvailabilityForStay(walkInSchedule, { force: true })
+                    .then((fresh) => {
+                        if (amenityModal?.classList.contains('is-open') && getScheduleCacheKey(walkInSchedule) === key) {
+                            applyAmenityListData(fresh);
+                        }
+                    })
+                    .catch(() => {});
+            }
+            return;
+        }
+
         container.innerHTML = `
             <div class="flex items-center justify-center py-8 text-sm text-hp-text-muted">
                 <svg class="mr-2 h-5 w-5 animate-spin text-hp-green" fill="none" viewBox="0 0 24 24">
@@ -782,57 +882,18 @@ export function initStaffCheckInsExtras(ctx) {
         `;
 
         try {
-            const params = new URLSearchParams({
-                start_date: walkInSchedule.startDate,
-                end_date: walkInSchedule.endDate,
-                start_slot: walkInSchedule.startSlot,
-                end_slot: walkInSchedule.endSlot,
-            });
-
-            const res = await fetch(`/api/amenities/availability?${params.toString()}`);
-            if (!res.ok) throw new Error('Failed to fetch availability');
-            const data = await res.json();
-            cachedAmenityList = data.amenities || [];
-
-            // Update Counts on pills
-            const availableCount = cachedAmenityList.filter(a => a.is_available).length;
-            const occupiedCount = cachedAmenityList.filter(a => !a.is_available).length;
-            const allCount = cachedAmenityList.length;
-
-            const countAvailEl = document.getElementById('walkInCountAvailable');
-            const countOccEl = document.getElementById('walkInCountOccupied');
-            const countAllEl = document.getElementById('walkInCountAll');
-            if (countAvailEl) countAvailEl.textContent = availableCount;
-            if (countOccEl) countOccEl.textContent = occupiedCount;
-            if (countAllEl) countAllEl.textContent = allCount;
-
-            // Populate category dropdown
-            if (walkInAmenityCategorySelect) {
-                const uniqueCategories = Array.from(new Set(cachedAmenityList.map(a => categorizeAmenity(a.amenities_name)))).sort();
-                const currentVal = walkInAmenityCategorySelect.value;
-                walkInAmenityCategorySelect.innerHTML = '<option value="all">All Categories</option>';
-                uniqueCategories.forEach(cat => {
-                    const opt = document.createElement('option');
-                    opt.value = cat;
-                    opt.textContent = cat;
-                    walkInAmenityCategorySelect.appendChild(opt);
-                });
-                if (uniqueCategories.includes(currentVal)) {
-                    walkInAmenityCategorySelect.value = currentVal;
-                    amenityCategoryFilter = currentVal;
-                } else {
-                    walkInAmenityCategorySelect.value = 'all';
-                    amenityCategoryFilter = 'all';
-                }
+            const amenities = await fetchAmenityAvailabilityForStay(walkInSchedule);
+            if (getScheduleCacheKey(walkInSchedule) === key) {
+                applyAmenityListData(amenities);
             }
-
-            syncStatusFilterPills();
-            renderCategorizedAmenities();
         } catch (err) {
             console.error('Failed to load available amenities:', err);
             container.innerHTML = '<p class="guest-empty px-4 py-8 text-center text-red-500">Failed to load amenity availability. Please close and retry.</p>';
         }
     };
+
+    // Warm the default stay schedule in the background so opening Amenities is instant
+    setTimeout(() => prefetchAmenityAvailability(walkInSchedule), 300);
 
     // Filter listeners
     walkInAmenityStatusFilters?.addEventListener('click', (e) => {

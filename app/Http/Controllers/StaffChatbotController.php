@@ -23,11 +23,14 @@ use App\Models\UserActivityRead;
 use App\Services\OpenAiKeyService;
 use App\Services\OpenRouterKeyService;
 use App\Services\WeatherService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class StaffChatbotController extends Controller
 {
@@ -158,6 +161,12 @@ class StaffChatbotController extends Controller
             . "  * If the staff member asks in Bisaya / Cebuano (e.g., 'pila tanan kita karon', 'kinsa ang naka-check in', 'naa bay nagpa-resched', 'pila kuwang ni...', 'tagpila ang cottage'), reply warmly and naturally in Bisaya!\n"
             . "  * If the staff member asks in Tagalog / Taglish (e.g., 'magkano sales ngayon', 'sino naka check in', 'may resched ba', 'paki-check balance'), reply warmly and naturally in Tagalog/Taglish!\n"
             . "  * If the staff member asks in English, reply in English!\n\n"
+            . "PDF REPORT GENERATION (LIMITED TO STAFF OPERATIONAL DATA):\n"
+            . "- Whenever the staff member asks for a **PDF**, **preview**, **report**, **list**, **table**, or **comparison** (such as checked-in guests, due/overdue checkouts, reservations for a date, guest demographics, reschedule requests, or amenity rates):\n"
+            . "  1. STRICTLY DO NOT output a Markdown table or a long bulleted list of rows in the chatbox! Keep the visible message to 1–2 brief sentences confirming the PDF report is ready to preview.\n"
+            . "  2. ALWAYS append a valid JSON block wrapped in `[PDF_REPORT]` and `[/PDF_REPORT]` at the very end of your message:\n"
+            . "     `[PDF_REPORT]{\"title\":\"Report Title\",\"subtitle\":\"Date or Scope\",\"summary\":[\"Metric: Value\"],\"columns\":[\"Col 1\",\"Col 2\"],\"rows\":[[\"Val 1\",\"Val 2\"]],\"notes\":\"Optional note\",\"orientation\":\"portrait\"}[/PDF_REPORT]`\n"
+            . "  3. Set `orientation` to `\"landscape\"` if there are 6 or more columns, otherwise `\"portrait\"`. NEVER include staff accounts, admin accounts, or credentials.\n\n"
             . "=== LIVE STAFF OPERATIONS & DATABASE CONTEXT ===\n"
             . $staffContext;
 
@@ -336,19 +345,27 @@ class StaffChatbotController extends Controller
 
         // 3. Deliver Output or Fallback to Local Database Intelligence Engine
         if (!empty($rawReply)) {
-            $reply = $this->cleanChatbotReply($rawReply);
+            $pdfMeta = $this->extractAndStorePdfReport($rawReply, $userId, $authUser['name'] ?? 'Staff Member', $userMessage);
+            $reply = $this->cleanChatbotReply($pdfMeta['reply']);
+            $storedContent = $reply;
+            if (!empty($pdfMeta['pdf_url'])) {
+                $storedContent .= "\n[PDF_LINK:" . $pdfMeta['pdf_url'] . "|" . ($pdfMeta['pdf_title'] ?? 'Preview PDF') . "]";
+            }
+
             if ($userId) {
                 ChatbotMessage::create([
                     'user_type' => 'staff',
                     'user_id' => $userId,
                     'role' => 'assistant',
-                    'content' => $reply,
+                    'content' => $storedContent,
                     'model' => $activeModel ?: 'ai',
                 ]);
             }
 
             return response()->json([
                 'reply' => $reply,
+                'pdf_url' => $pdfMeta['pdf_url'],
+                'pdf_title' => $pdfMeta['pdf_title'],
                 'active_model' => $activeModel,
                 'fallback_reason' => $fallbackReason,
                 'openai_status' => OpenAiKeyService::getStatus(),
@@ -394,6 +411,13 @@ class StaffChatbotController extends Controller
             ->get(['id', 'role', 'content', 'created_at'])
             ->map(function ($msg) use ($confusedFallback) {
                 $content = $msg->content;
+                $pdfUrl = null;
+                $pdfTitle = null;
+                if (preg_match('/\[PDF_LINK:([^|\]]+)\|([^\]]*)\]/', $content, $pdfMatch)) {
+                    $pdfUrl = trim($pdfMatch[1]);
+                    $pdfTitle = trim($pdfMatch[2]);
+                    $content = trim(str_replace($pdfMatch[0], '', $content));
+                }
                 if (preg_match('/(?:user\s+safety|response\s+safety)/i', $content)) {
                     $content = $confusedFallback;
                 }
@@ -401,6 +425,8 @@ class StaffChatbotController extends Controller
                     'id' => $msg->id,
                     'role' => $msg->role,
                     'content' => $content,
+                    'pdf_url' => $pdfUrl,
+                    'pdf_title' => $pdfTitle,
                     'isBot' => $msg->role === 'assistant',
                     'created_at' => $msg->created_at?->toIso8601String(),
                 ];
@@ -1488,6 +1514,234 @@ class StaffChatbotController extends Controller
             . "• **{$pendingCount}** online reservations pending approval\n"
             . "• **{$reschedCount}** reschedule requests awaiting review\n\n"
             . "You can ask me about **Due Checkouts Today**, **Demographics**, **Checked-In Guests**, **Reschedule Requests**, or look up any Reservation ID or guest name!";
+    }
+
+    /**
+     * Extract [PDF_REPORT]{...}[/PDF_REPORT] from the AI reply (with limited staff DB fallback), cache it, and return clean text + PDF URL.
+     */
+    private function extractAndStorePdfReport(string $rawReply, ?int $userId, string $staffName = 'Staff Member', string $userMessage = ''): array
+    {
+        $cleanReply = $rawReply;
+        $parsed = null;
+
+        if (preg_match('/\[PDF_REPORT\](.*?)\[\/PDF_REPORT\]/is', $rawReply, $matches)) {
+            $cleanReply = trim(str_replace($matches[0], '', $rawReply));
+            $cleanReply = trim(preg_replace('/(?:^\|.+\|\r?\n\|[\s:|\-]+\|\r?\n(?:\|.+\|(?:\r?\n|$))+)/m', '', $cleanReply));
+            $jsonStr = trim($matches[1]);
+            $jsonStr = preg_replace('/^```(?:json)?\s*|\s*```$/i', '', $jsonStr);
+            $jsonStr = preg_replace('/,\s*([\]}])/m', '$1', $jsonStr);
+            $jsonStr = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', ' ', $jsonStr);
+            $decoded = json_decode($jsonStr, true);
+            if (is_array($decoded) && !empty($decoded['columns']) && is_array($decoded['columns'])) {
+                $parsed = $decoded;
+            }
+        }
+
+        $wantsReport = preg_match('/\b(pdf|preview|report|list|table|compare|comparable|export|download)\b/i', $userMessage)
+            || stripos($cleanReply, 'ready to preview') !== false
+            || stripos($cleanReply, 'ready to download') !== false;
+
+        if (!$parsed && $wantsReport) {
+            $parsed = $this->buildFallbackPdfReportFromDb($userMessage);
+        }
+
+        if (!is_array($parsed) || empty($parsed['columns']) || !is_array($parsed['columns'])) {
+            return ['reply' => $cleanReply, 'pdf_url' => null, 'pdf_title' => null];
+        }
+
+        $token = Str::random(32);
+        $reportData = [
+            'user_id' => $userId,
+            'reportScope' => 'Staff Operations Report',
+            'title' => (string) ($parsed['title'] ?? 'Hinaguan Nature Park - Staff Report'),
+            'subtitle' => (string) ($parsed['subtitle'] ?? ''),
+            'summary' => is_array($parsed['summary'] ?? null) ? $parsed['summary'] : [],
+            'columns' => array_values($parsed['columns']),
+            'rows' => is_array($parsed['rows'] ?? null) ? array_values($parsed['rows']) : [],
+            'notes' => (string) ($parsed['notes'] ?? ''),
+            'orientation' => ($parsed['orientation'] ?? 'portrait') === 'landscape' ? 'landscape' : 'portrait',
+            'generatedAt' => now()->format('M d, Y h:i A'),
+            'generatedBy' => $staffName,
+        ];
+
+        Cache::put("staff_chatbot_pdf_{$token}", $reportData, now()->addHours(2));
+
+        return [
+            'reply' => $cleanReply !== '' ? $cleanReply : "Your PDF report **{$reportData['title']}** is ready to preview below.",
+            'pdf_url' => route('chatbot.pdf', ['token' => $token]),
+            'pdf_title' => $reportData['title'],
+        ];
+    }
+
+    /**
+     * Build a structured PDF report from limited staff-accessible operational tables only.
+     */
+    private function buildFallbackPdfReportFromDb(string $message): ?array
+    {
+        $now = now();
+
+        if (preg_match('/\b(resched|rebook)\b/i', $message)) {
+            $reqs = RescheduleRequest::with('reservation')->orderByDesc('id')->take(50)->get();
+            $rows = $reqs->map(fn ($r) => [
+                '#' . $r->id,
+                '#' . $r->reservation_id,
+                $r->reservation?->booker_name ?? 'Guest',
+                $r->original_date ?: 'N/A',
+                $r->requested_date ?: 'N/A',
+                ucfirst((string) $r->status),
+                (string) ($r->reason ?: '—'),
+            ])->values()->all();
+
+            return [
+                'title' => 'Reschedule Requests Report',
+                'subtitle' => 'Staff Operations View',
+                'summary' => ['Total Requests: ' . $reqs->count()],
+                'columns' => ['Req #', 'Res #', 'Guest', 'Original Date', 'Requested Date', 'Status', 'Reason'],
+                'rows' => $rows,
+                'orientation' => 'landscape',
+            ];
+        }
+
+        if (preg_match('/\b(due|overdue|checkout|check-out)\b/i', $message)) {
+            $todayStr = $now->toDateString();
+            $due = Reservation::with(['reservationAmenities.amenity'])
+                ->where('status', 'Checked In')
+                ->whereNull('check_out')
+                ->where(function ($q) use ($todayStr) {
+                    $q->whereDate('end_date', '<=', $todayStr)
+                      ->orWhere(function ($q2) use ($todayStr) {
+                          $q2->whereNull('end_date')->whereDate('reservation_date', '<=', $todayStr);
+                      });
+                })->get();
+
+            $rows = $due->map(function ($r) {
+                $ams = $r->reservationAmenities->map(fn ($ra) => $ra->amenity?->amenities_name ?? 'Amenity')->implode(', ') ?: 'None';
+                return [
+                    '#' . $r->id,
+                    $r->booker_name ?: 'Guest',
+                    $r->end_date ?: $r->reservation_date,
+                    $r->end_slot ?: $r->start_slot,
+                    $ams,
+                    (string) ($r->number_of_guests ?? 0),
+                    'PHP ' . number_format((float) $r->remaining_balance, 2),
+                ];
+            })->values()->all();
+
+            return [
+                'title' => 'Due & Overdue Checkouts Report',
+                'subtitle' => 'As of ' . $now->format('M d, Y'),
+                'summary' => ['Total Due/Overdue: ' . $due->count()],
+                'columns' => ['ID', 'Booker', 'Checkout Date', 'Slot', 'Amenities', 'Pax', 'Balance Due'],
+                'rows' => $rows,
+                'orientation' => 'landscape',
+            ];
+        }
+
+        // Default: Checked-in / Today / Scoped Reservations & Amenities (staff operational view)
+        $query = Reservation::with(['reservationAmenities.amenity']);
+        $subtitle = 'Recent Reservations & Operations';
+
+        if (preg_match('/\b(checked\s*in|in-?park|active|currently)\b/i', $message)) {
+            $query->where('status', 'Checked In');
+            $subtitle = 'Currently Checked-In Guests';
+        } elseif (preg_match('/\btoday\b/i', $message)) {
+            $query->whereDate('reservation_date', $now->toDateString());
+            $subtitle = $now->format('F d, Y');
+        } elseif (preg_match('/\bthis\s+month\b/i', $message)) {
+            $query->whereMonth('reservation_date', $now->month)->whereYear('reservation_date', $now->year);
+            $subtitle = $now->format('F Y');
+        } elseif (preg_match('/\b(\d{4}-\d{2}-\d{2})\b/', $message, $isoM)) {
+            $query->whereDate('reservation_date', $isoM[1]);
+            $subtitle = $isoM[1];
+        }
+
+        $reservations = $query->orderByDesc('reservation_date')->orderByDesc('id')->take(100)->get();
+        $rows = $reservations->map(function ($r) {
+            $ams = $r->reservationAmenities->map(fn ($ra) => $ra->amenity?->amenities_name ?? 'Amenity')->implode(', ') ?: 'None';
+            return [
+                '#' . $r->id,
+                $r->reservation_date ?: 'N/A',
+                $r->booker_name ?: 'Guest',
+                $r->start_slot ?: 'N/A',
+                $ams,
+                (string) ($r->number_of_guests ?? 0),
+                $r->status ?: 'N/A',
+                'PHP ' . number_format((float) $r->remaining_balance, 2),
+            ];
+        })->values()->all();
+
+        return [
+            'title' => 'Staff Operations Reservation Report',
+            'subtitle' => $subtitle,
+            'summary' => [
+                'Total Reservations: ' . $reservations->count(),
+                'Total Guests: ' . (int) $reservations->sum('number_of_guests'),
+            ],
+            'columns' => ['ID', 'Date', 'Booker', 'Slot', 'Booked Amenities', 'Pax', 'Status', 'Balance'],
+            'rows' => $rows,
+            'orientation' => 'landscape',
+        ];
+    }
+
+    /**
+     * Stream/download a cached PDF report generated by Staff Bren.
+     */
+    public function downloadPdf(Request $request, string $token)
+    {
+        $authUser = session('auth_user');
+        if (!$authUser || !in_array($authUser['role'] ?? '', ['staff', 'admin'], true)) {
+            abort(403, 'Unauthorized');
+        }
+
+        $reportData = Cache::get("staff_chatbot_pdf_{$token}");
+        if (!$reportData || (!empty($reportData['user_id']) && (int) $reportData['user_id'] !== (int) $authUser['id'])) {
+            abort(404, 'PDF report expired or not found. Please ask Bren to generate it again.');
+        }
+
+        $filename = Str::slug($reportData['title'] ?: 'staff-report') . '.pdf';
+        $pdf = Pdf::loadView('pdf.admin-chatbot-report', $reportData)
+            ->setPaper('a4', $reportData['orientation'] ?? 'portrait');
+
+        return $request->boolean('download') ? $pdf->download($filename) : $pdf->stream($filename);
+    }
+
+    /**
+     * Export any rendered Markdown table from the staff chatbot UI directly to PDF.
+     */
+    public function exportPdf(Request $request)
+    {
+        $authUser = session('auth_user');
+        if (!$authUser || !in_array($authUser['role'] ?? '', ['staff', 'admin'], true)) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $data = $request->validate([
+            'title' => ['nullable', 'string', 'max:200'],
+            'subtitle' => ['nullable', 'string', 'max:250'],
+            'columns' => ['required', 'array', 'min:1'],
+            'rows' => ['required', 'array'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $colCount = count($data['columns']);
+        $reportData = [
+            'reportScope' => 'Staff Operations Report',
+            'title' => $data['title'] ?: 'Hinaguan Nature Park - Staff Report',
+            'subtitle' => $data['subtitle'] ?? 'Generated from Staff Bren AI Assistant',
+            'summary' => ['Total Rows: ' . count($data['rows'])],
+            'columns' => array_values($data['columns']),
+            'rows' => array_values($data['rows']),
+            'notes' => $data['notes'] ?? '',
+            'orientation' => $colCount >= 6 ? 'landscape' : 'portrait',
+            'generatedAt' => now()->format('M d, Y h:i A'),
+            'generatedBy' => $authUser['name'] ?? 'Staff Member',
+        ];
+
+        $filename = Str::slug($reportData['title']) . '.pdf';
+        $pdf = Pdf::loadView('pdf.admin-chatbot-report', $reportData)
+            ->setPaper('a4', $reportData['orientation']);
+
+        return $pdf->stream($filename);
     }
 }
 

@@ -478,6 +478,13 @@ $getAmenityStatusForContinuousRange = function (string $startDate, ?string $endD
             $reqMap["{$d}_{$s}"] = true;
         }
 
+        $todayStr = now()->toDateString();
+        $settings = \App\Models\ParkSetting::first();
+        $daytimeEnd = $settings->daytime_end ?? '18:00';
+        $currentTime = now()->format('H:i');
+        $currentSlot = ($currentTime < $daytimeEnd) ? 'Daytime' : 'Nighttime';
+        $todaySlotKey = "{$todayStr}_{$currentSlot}";
+
         foreach ($activeAmenities as $ra) {
             if (! $ra->amenity_id) continue;
             $res = $ra->reservation;
@@ -499,15 +506,8 @@ $getAmenityStatusForContinuousRange = function (string $startDate, ?string $endD
                 }
             }
 
-            if (! $matched && $isCheckedIn) {
-                $todayStr = now()->toDateString();
-                $settings = \App\Models\ParkSetting::first();
-                $daytimeEnd = $settings->daytime_end ?? '18:00';
-                $currentTime = now()->format('H:i');
-                $currentSlot = ($currentTime < $daytimeEnd) ? 'Daytime' : 'Nighttime';
-                if (isset($reqMap["{$todayStr}_{$currentSlot}"])) {
-                    $matched = true;
-                }
+            if (! $matched && $isCheckedIn && isset($reqMap[$todaySlotKey])) {
+                $matched = true;
             }
 
             if ($matched) {
@@ -552,6 +552,8 @@ Route::post('/chatbot', [StaffChatbotController::class, 'chat'])->name('chatbot.
 Route::get('/chatbot/history', [StaffChatbotController::class, 'history'])->name('chatbot.history');
 Route::post('/chatbot/clear', [StaffChatbotController::class, 'clear'])->name('chatbot.clear');
 Route::get('/chatbot/proactive', [StaffChatbotController::class, 'proactiveMessage'])->name('chatbot.proactive');
+Route::get('/chatbot/pdf/{token}', [StaffChatbotController::class, 'downloadPdf'])->name('chatbot.pdf');
+Route::post('/chatbot/pdf/export', [StaffChatbotController::class, 'exportPdf'])->name('chatbot.pdf.export');
 
 Route::post('/admin-chatbot', [AdminChatbotController::class, 'chat'])->name('admin.chatbot.chat');
 Route::get('/admin-chatbot/history', [AdminChatbotController::class, 'history'])->name('admin.chatbot.history');
@@ -6566,6 +6568,59 @@ Route::prefix('staff')->name('staff.')->group(function () use ($isAmenitySlotTak
         $totalReservationsHandled = $handledReservations->count();
         $totalGuestsHandled = $handledReservations->sum('number_of_guests');
 
+        // Guest demographics from handled reservation records (Gender, Age, Nationality)
+        $profiledCustomers = $handledReservations
+            ->flatMap(fn ($res) => $res->reservationGuests ?? collect())
+            ->map(fn ($rg) => $rg->customer)
+            ->filter()
+            ->unique('id');
+
+        $demographics = [
+            'total' => $profiledCustomers->count(),
+            'male' => 0,
+            'female' => 0,
+            'other_gender' => 0,
+            'kids' => 0,      // 0-12
+            'teens' => 0,     // 13-17
+            'adults' => 0,    // 18-59
+            'seniors' => 0,   // 60+
+            'unknown_age' => 0,
+            'filipino' => 0,
+            'foreigner' => 0,
+        ];
+
+        foreach ($profiledCustomers as $cust) {
+            $g = strtolower(trim((string) ($cust->gender ?? '')));
+            if ($g === 'male' || $g === 'm') {
+                $demographics['male']++;
+            } elseif ($g === 'female' || $g === 'f') {
+                $demographics['female']++;
+            } else {
+                $demographics['other_gender']++;
+            }
+
+            if ($cust->age !== null && $cust->age !== '' && is_numeric($cust->age)) {
+                $ageVal = (int) $cust->age;
+                if ($ageVal <= 12) {
+                    $demographics['kids']++;
+                } elseif ($ageVal <= 17) {
+                    $demographics['teens']++;
+                } elseif ($ageVal <= 59) {
+                    $demographics['adults']++;
+                } else {
+                    $demographics['seniors']++;
+                }
+            } else {
+                $demographics['unknown_age']++;
+            }
+
+            if ($cust->is_foreigner) {
+                $demographics['foreigner']++;
+            } else {
+                $demographics['filipino']++;
+            }
+        }
+
         // Revenue breakdown by category
         $checkInCollections = (float) $logs->where('action', 'checked_in')->sum('payment_amount');
 
@@ -6591,9 +6646,38 @@ Route::prefix('staff')->name('staff.')->group(function () use ($isAmenitySlotTak
         // Prepare ledger rows
         $ledgerRows = $logs->map(function ($log) use ($daytimeStart, $daytimeEnd) {
             $res = $log->reservation;
-            $guest = $res?->reservationGuests?->first()?->customer;
+            $resGuests = $res?->reservationGuests ?? collect();
+            $guest = $resGuests->firstWhere('is_main_guest', true)?->customer ?? $resGuests->first()?->customer;
             $guestName = $guest ? trim(($guest->first_name ?? '') . ' ' . ($guest->last_name ?? '')) : ($res?->booker_name ?? 'N/A');
             $guestsCount = $res?->number_of_guests ?? 0;
+
+            $customers = $resGuests->map(fn ($rg) => $rg->customer)->filter();
+            $demoParts = [];
+            if ($customers->isNotEmpty()) {
+                $mCount = $customers->filter(fn ($c) => strtolower(trim((string) ($c->gender ?? ''))) === 'male')->count();
+                $fCount = $customers->filter(fn ($c) => strtolower(trim((string) ($c->gender ?? ''))) === 'female')->count();
+                $oCount = $customers->count() - $mCount - $fCount;
+                $genderBits = [];
+                if ($mCount > 0) $genderBits[] = "{$mCount}M";
+                if ($fCount > 0) $genderBits[] = "{$fCount}F";
+                if ($oCount > 0) $genderBits[] = "{$oCount} Other";
+                if (!empty($genderBits)) $demoParts[] = implode('/', $genderBits);
+
+                $ages = $customers->pluck('age')->filter(fn ($a) => $a !== null && $a !== '' && is_numeric($a))->map(fn ($a) => (int) $a);
+                if ($ages->isNotEmpty()) {
+                    $minA = $ages->min();
+                    $maxA = $ages->max();
+                    $demoParts[] = $minA === $maxA ? "Age {$minA}" : "Ages {$minA}–{$maxA}";
+                }
+
+                $forCount = $customers->filter(fn ($c) => (bool) $c->is_foreigner)->count();
+                $filCount = $customers->count() - $forCount;
+                $natBits = [];
+                if ($filCount > 0) $natBits[] = "{$filCount} Filipino";
+                if ($forCount > 0) $natBits[] = "{$forCount} Foreigner";
+                if (!empty($natBits)) $demoParts[] = implode(', ', $natBits);
+            }
+            $guestDemographics = !empty($demoParts) ? implode(' • ', $demoParts) : '';
 
             $timeStr = $log->created_at ? $log->created_at->format('H:i:s') : '00:00:00';
             $sessionTag = ($timeStr >= $daytimeStart && $timeStr < $daytimeEnd) ? 'Daytime' : 'Overnight';
@@ -6610,6 +6694,7 @@ Route::prefix('staff')->name('staff.')->group(function () use ($isAmenitySlotTak
                 'reservation_id' => $log->reservation_id,
                 'guest_name' => $guestName,
                 'guests_count' => $guestsCount,
+                'guest_demographics' => $guestDemographics,
                 'payment_amount' => (float) $log->payment_amount,
                 'formatted_amount' => number_format($log->payment_amount, 2),
                 'metadata' => $log->metadata,
@@ -6643,6 +6728,7 @@ Route::prefix('staff')->name('staff.')->group(function () use ($isAmenitySlotTak
             'cancelledCount',
             'noShowCount',
             'ledgerRows',
+            'demographics',
             'parkSettings',
             'daytimeHoursFormatted',
             'overnightHoursFormatted'
@@ -11193,6 +11279,21 @@ Route::prefix('staff')->name('staff.')->group(function () use ($isAmenitySlotTak
             return response()->json([
                 'success' => false,
                 'message' => 'Only Cancelled or No Show reservations can be reopened. Checked Out reservations cannot be reopened.',
+            ], 422);
+        }
+
+        // STRICT GUARD: Cannot reopen if expected check-in date/session has already passed.
+        $expectedDateStr = $formatLocalDate($reservation, 'reservation_date');
+        $todayStr = now()->toDateString();
+        $startSlotLower = strtolower((string) ($reservation->start_slot ?? 'Daytime'));
+        $isPastExpected = ! empty($expectedDateStr) && (
+            $expectedDateStr < $todayStr
+            || ($expectedDateStr === $todayStr && ! str_contains($startSlotLower, 'night') && now()->hour >= 17)
+        );
+        if ($isPastExpected) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This reservation cannot be reopened because its expected check-in has already passed.',
             ], 422);
         }
 

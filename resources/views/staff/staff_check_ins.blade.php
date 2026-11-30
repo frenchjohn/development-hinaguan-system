@@ -117,6 +117,75 @@
 			border-left-color: rgba(23, 138, 82, 0.4);
 			border-top-color: rgba(23, 138, 82, 0.18);
 		}
+
+		/* ── Walk-In Stay Dates Modal (clean, flat calendar) ── */
+		#walkInCalendarModal .edit-calendar__day {
+			height: 2.25rem;
+			border-radius: 0.5rem;
+			border: 1px solid transparent;
+			background: transparent;
+			backdrop-filter: none;
+			-webkit-backdrop-filter: none;
+			color: #334155;
+			font-size: 0.78rem;
+			font-weight: 500;
+			box-shadow: none;
+		}
+		#walkInCalendarModal .edit-calendar__day.is-available {
+			background: transparent;
+			border-color: transparent;
+			color: #0f172a;
+			font-weight: 600;
+		}
+		#walkInCalendarModal .edit-calendar__day.is-available:hover {
+			background: #f1f5f9;
+			border-color: #cbd5e1;
+			transform: none;
+			box-shadow: none;
+		}
+		#walkInCalendarModal .edit-calendar__day.is-selected,
+		#walkInCalendarModal .edit-calendar__day.is-selected:hover {
+			background: #155e3c !important;
+			border-color: #155e3c !important;
+			color: #ffffff !important;
+			font-weight: 600;
+		}
+		#walkInCalendarModal .edit-calendar__day.is-disabled {
+			background: transparent;
+			border-color: transparent;
+			color: #cbd5e1;
+			opacity: 0.65;
+		}
+		[data-theme="dark"] #walkInCalendarModal .edit-calendar__day {
+			background: transparent;
+			border-color: transparent;
+			color: #cbd5e1;
+		}
+		[data-theme="dark"] #walkInCalendarModal .edit-calendar__day.is-available {
+			color: #f1f5f9;
+		}
+		[data-theme="dark"] #walkInCalendarModal .edit-calendar__day.is-available:hover {
+			background: rgba(255, 255, 255, 0.08);
+			border-color: rgba(255, 255, 255, 0.14);
+		}
+		[data-theme="dark"] #walkInCalendarModal .edit-calendar__day.is-disabled {
+			color: #525252;
+		}
+		#walkInCalendarModal .session-pill-btn {
+			padding: 0.4rem 0.75rem !important;
+			font-size: 0.75rem !important;
+			font-weight: 600 !important;
+			border-radius: 0.5rem !important;
+			border-width: 1px !important;
+			box-shadow: none !important;
+		}
+		#walkInCalendarModal .session-pill-btn[data-active="true"],
+		#walkInCalendarModal .session-pill-btn.is-active {
+			background-color: #155e3c !important;
+			background: #155e3c !important;
+			border-color: #155e3c !important;
+			box-shadow: none !important;
+		}
 	</style>
 </head>
 <body class="antialiased staff-portal">
@@ -1657,113 +1726,109 @@
 				</div>
 
 				<!-- Walk-In Range Calendar Modal -->
-				<div class="guest-modal guest-modal--calendar" id="walkInCalendarModal" aria-hidden="true" style="z-index: 1250 !important;">
+				<div class="guest-modal" id="walkInCalendarModal" aria-hidden="true" style="z-index: 1250 !important;">
 					<div class="guest-modal__backdrop absolute inset-0 bg-black/50 dark:bg-black/75" data-close-walkin-calendar="true"></div>
-					<div class="guest-modal__content guest-modal__content--range relative z-[1] w-full max-w-[620px] max-h-[92vh] flex flex-col rounded-2xl bg-glass p-5 shadow-glass dark:bg-[rgba(30,30,30,0.96)]" role="dialog" aria-modal="true" aria-labelledby="walkInCalendarModalTitle">
-						<!-- Header with cleanly aligned close button -->
-						<div class="guest-modal__header mb-2.5 flex items-center justify-between border-b border-[rgba(13,44,29,0.1)] pb-2.5 dark:border-white/10">
+					<div class="guest-modal__content relative z-[1] flex w-full max-w-[560px] max-h-[90vh] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-0 shadow-xl dark:border-white/10 dark:bg-neutral-900" role="dialog" aria-modal="true" aria-labelledby="walkInCalendarModalTitle">
+						<!-- Modal Header -->
+						<div class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-white/10">
 							<div class="min-w-0">
-								<h3 id="walkInCalendarModalTitle" class="guest-modal__title m-0 font-display text-base sm:text-lg text-hp-text">Select Stay Duration</h3>
-								<p class="m-0 text-xs text-hp-text-muted">Check-in is locked to <strong>Today</strong>. Select your Check-Out Date and Session.</p>
-								<div id="walkInCalAttachedNotice" class="hidden mt-1.5 text-[0.7rem] font-bold text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-lg"></div>
+								<h3 id="walkInCalendarModalTitle" class="m-0 text-base font-semibold text-slate-900 dark:text-white">Stay Dates</h3>
+								<p class="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">Check-in starts today. Pick your check-out date and session.</p>
 							</div>
-							<div class="flex items-center gap-2 shrink-0">
-								<span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-600 dark:text-emerald-400" id="walkInCalCurrentBadge">1D Stay</span>
-								<button type="button" class="cursor-pointer w-7 h-7 rounded-full border border-gray-300/80 bg-white/80 hover:bg-red-50 hover:border-red-300 text-gray-500 hover:text-red-600 dark:border-white/15 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:border-red-800/60 dark:hover:text-red-400 flex items-center justify-center transition-all duration-150 shadow-xs" data-close-walkin-calendar="true" aria-label="Close calendar">
-									<i class="bi bi-x-lg text-[0.65rem] font-bold"></i>
+							<div class="flex shrink-0 items-center gap-2">
+								<span class="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200" id="walkInCalCurrentBadge">1D Stay</span>
+								<button type="button" class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200" data-close-walkin-calendar="true" aria-label="Close calendar">
+									<i class="bi bi-x-lg text-xs"></i>
 								</button>
 							</div>
 						</div>
 
-						<!-- Check-in & Check-out Clear Summary Bar -->
-						<div class="mb-2.5 rounded-xl border border-glass-border bg-glass p-2.5 dark:border-white/10 dark:bg-white/5">
-							<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-								<!-- Check-In Box -->
-								<div class="flex items-center gap-2.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs">
-									<div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white font-black text-[0.7rem] shadow-xs">IN</div>
-									<div class="min-w-0">
-										<div class="text-[0.62rem] font-bold uppercase tracking-wider text-hp-text-muted">Check-In (Now)</div>
-										<div class="font-black text-emerald-800 dark:text-emerald-300 text-xs sm:text-[0.82rem] truncate" id="walkInTopCheckInText">
-											{{ now()->format('M d, Y') }} · {{ ($currentPeriod ?? '') === 'nighttime' ? 'Nighttime (8:00 PM)' : 'Daytime (8:00 AM)' }}
-										</div>
+						<!-- Modal Body -->
+						<div class="flex-1 overflow-y-auto px-5 py-4 space-y-3.5">
+							<div id="walkInCalAttachedNotice" class="hidden rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"></div>
+
+							<!-- Check-In & Check-Out Summary -->
+							<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+								<div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-white/10 dark:bg-white/[0.03]">
+									<div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Check-In (Today)</div>
+									<div class="mt-0.5 text-xs font-semibold leading-snug text-slate-900 dark:text-white" id="walkInTopCheckInText">
+										{{ now()->format('M d, Y') }} · {{ ($currentPeriod ?? '') === 'nighttime' ? 'Nighttime (8:00 PM)' : 'Daytime (8:00 AM)' }}
 									</div>
 								</div>
 
-								<!-- Check-Out Box (States the whole date & time) -->
-								<div class="flex items-center gap-2.5 rounded-lg border-2 border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs shadow-xs">
-									<div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-hp-green text-white shadow-xs">
-										<i class="bi bi-box-arrow-right text-sm"></i>
-									</div>
-									<div class="min-w-0 flex-1">
-										<div class="text-[0.62rem] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
-											Check-Out Date & Time
-										</div>
-										<div class="font-black text-hp-text dark:text-white text-xs sm:text-[0.85rem] tracking-tight truncate" id="walkInTopCheckoutFullText">
-											{{ (($currentPeriod ?? '') === 'nighttime' ? now()->addDay() : now())->format('M d, Y') }} · {{ ($currentPeriod ?? '') === 'nighttime' ? '8:00 AM (Next Morning)' : '5:00 PM (Daytime)' }}
-										</div>
+								<div class="rounded-lg border border-emerald-600/25 bg-emerald-50/60 px-3 py-2 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+									<div class="text-[11px] font-medium text-emerald-800 dark:text-emerald-300">Check-Out</div>
+									<div class="mt-0.5 text-xs font-semibold leading-snug text-slate-900 dark:text-white" id="walkInTopCheckoutFullText">
+										{{ (($currentPeriod ?? '') === 'nighttime' ? now()->addDay() : now())->format('M d, Y') }} · {{ ($currentPeriod ?? '') === 'nighttime' ? '8:00 AM (Next Morning)' : '5:00 PM (Daytime)' }}
 									</div>
 								</div>
 							</div>
 
-							<!-- Check-out Session Selector Toggle -->
-							<div class="mt-2 pt-2 border-t border-glass-border dark:border-white/10 flex items-center justify-between gap-2 flex-wrap">
-								<span class="text-[0.68rem] font-bold text-hp-text-muted">Choose Check-Out Session:</span>
-								<div class="flex gap-2 flex-1 max-w-[320px]" id="walkInEndSlotGroup">
-									<button type="button" class="session-pill-btn flex-1 flex items-center justify-center gap-1.5 py-1 px-2.5 text-xs" data-slot-type="end" data-slot-val="Daytime">
-										<i class="bi bi-sun-fill text-[0.8rem] text-amber-500"></i>
-										<span class="font-bold">Daytime (5 PM)</span>
+							<!-- Check-Out Session Selector -->
+							<div class="flex flex-wrap items-center justify-between gap-2.5">
+								<span class="text-xs font-medium text-slate-700 dark:text-slate-300">Check-out session</span>
+								<div class="flex items-center gap-2" id="walkInEndSlotGroup">
+									<button type="button" class="session-pill-btn whitespace-nowrap" data-slot-type="end" data-slot-val="Daytime">
+										<i class="bi bi-sun-fill text-xs text-amber-500"></i>
+										<span>Daytime (5 PM)</span>
 									</button>
-									<button type="button" class="session-pill-btn flex-1 flex items-center justify-center gap-1.5 py-1 px-2.5 text-xs" data-slot-type="end" data-slot-val="Nighttime">
-										<i class="bi bi-moon-stars-fill text-[0.8rem] text-indigo-400"></i>
-										<span class="font-bold">Nighttime (8 AM)</span>
+									<button type="button" class="session-pill-btn whitespace-nowrap" data-slot-type="end" data-slot-val="Nighttime">
+										<i class="bi bi-moon-stars-fill text-xs text-indigo-400"></i>
+										<span>Nighttime (8 AM)</span>
 									</button>
+								</div>
+							</div>
+
+							<!-- Calendar -->
+							<div class="rounded-lg border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-white/[0.02]">
+								<div class="mb-2 flex items-center justify-between gap-2">
+									<button type="button" class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-base leading-none text-slate-600 transition-colors hover:bg-slate-50 dark:border-white/12 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" id="walkInCalPrev" aria-label="Previous month">&lsaquo;</button>
+									<div class="flex min-w-0 items-center gap-2">
+										<div class="text-sm font-semibold capitalize text-slate-900 dark:text-white" id="walkInCalTitle">&mdash;</div>
+										<select class="h-7 cursor-pointer rounded-md border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 focus:border-[#155e3c] focus:outline-none dark:border-white/12 dark:bg-neutral-800 dark:text-slate-200" id="walkInCalYear" aria-label="Select year"></select>
+									</div>
+									<button type="button" class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-base leading-none text-slate-600 transition-colors hover:bg-slate-50 dark:border-white/12 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" id="walkInCalNext" aria-label="Next month">&rsaquo;</button>
+								</div>
+
+								<div class="grid grid-cols-7 gap-1 border-b border-slate-100 pb-1.5 dark:border-white/5">
+									<span class="text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">Su</span>
+									<span class="text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">Mo</span>
+									<span class="text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">Tu</span>
+									<span class="text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">We</span>
+									<span class="text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">Th</span>
+									<span class="text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">Fr</span>
+									<span class="text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">Sa</span>
+								</div>
+
+								<div class="edit-calendar__grid relative mt-1.5 grid min-h-[180px] grid-cols-7 gap-1" id="walkInCalGrid"></div>
+
+								<div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] text-slate-500 dark:border-white/10 dark:text-slate-400">
+									<div class="flex flex-wrap items-center gap-3">
+										<span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-[#155e3c]"></span> Selected</span>
+										<span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-slate-300 dark:bg-white/25"></span> Available</span>
+										<span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-rose-500"></span> Booked</span>
+									</div>
+									<span id="walkInCalStepHelp" class="font-medium text-slate-600 dark:text-slate-300">Click date to set Check-Out</span>
 								</div>
 							</div>
 						</div>
 
-						<!-- Calendar Component -->
-						<div class="edit-calendar edit-calendar--modal rounded-xl border border-glass-border bg-hp-cream p-3 transition-colors duration-300 dark:bg-white/5 dark:border-white/10">
-							<div class="edit-calendar__head mb-1.5 flex items-center justify-between gap-2">
-								<button type="button" class="edit-calendar__nav inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-glass-border bg-glass text-base leading-none text-hp-text transition-all duration-200 hover:border-hp-green hover:bg-hp-green/10 dark:border-white/12 dark:bg-white/6 dark:text-[#f3f4f6]" id="walkInCalPrev" aria-label="Previous month">&lsaquo;</button>
-								<div class="edit-calendar__title-wrap flex min-w-0 items-baseline gap-2">
-									<div class="edit-calendar__title text-sm font-bold capitalize text-hp-text dark:text-[#f3f4f6]" id="walkInCalTitle">&mdash;</div>
-									<select class="edit-calendar__year cursor-pointer rounded-md border border-glass-border bg-glass px-2 py-0.5 text-xs font-bold text-hp-text transition-all duration-200 hover:border-hp-green focus:border-hp-green focus:outline-none dark:border-white/12 dark:bg-white/6 dark:text-[#f3f4f6]" id="walkInCalYear" aria-label="Select year"></select>
-								</div>
-								<button type="button" class="edit-calendar__nav inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-glass-border bg-glass text-base leading-none text-hp-text transition-all duration-200 hover:border-hp-green hover:bg-hp-green/10 dark:border-white/12 dark:bg-white/6 dark:text-[#f3f4f6]" id="walkInCalNext" aria-label="Next month">&rsaquo;</button>
-							</div>
-
-							<div class="edit-calendar__weekdays mt-1 grid grid-cols-7 gap-1">
-								<span class="text-center text-[0.68rem] font-bold uppercase tracking-[0.06em] text-hp-text-muted">Su</span><span class="text-center text-[0.68rem] font-bold uppercase tracking-[0.06em] text-hp-text-muted">Mo</span><span class="text-center text-[0.68rem] font-bold uppercase tracking-[0.06em] text-hp-text-muted">Tu</span><span class="text-center text-[0.68rem] font-bold uppercase tracking-[0.06em] text-hp-text-muted">We</span><span class="text-center text-[0.68rem] font-bold uppercase tracking-[0.06em] text-hp-text-muted">Th</span><span class="text-center text-[0.68rem] font-bold uppercase tracking-[0.06em] text-hp-text-muted">Fr</span><span class="text-center text-[0.68rem] font-bold uppercase tracking-[0.06em] text-hp-text-muted">Sa</span>
-							</div>
-
-							<div class="edit-calendar__grid relative mt-1 grid min-h-[170px] grid-cols-7 gap-1 transition-opacity duration-250" id="walkInCalGrid"></div>
-
-							<div class="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-glass-border pt-1.5 text-[0.68rem] text-hp-text-muted dark:border-white/10">
-								<div class="flex flex-wrap items-center gap-2">
-									<span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-hp-green"></span> Selected Stay</span>
-									<span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-[rgba(13,44,29,0.2)] dark:bg-white/20"></span> Available</span>
-									<span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-rose-500"></span> Booked / Blocked</span>
-								</div>
-								<span id="walkInCalStepHelp" class="font-semibold text-hp-green dark:text-emerald-400">Click date to set Check-Out</span>
-							</div>
-						</div>
-
-						<!-- Modal Footer: Summary & Apply button -->
-						<div class="mt-2.5 flex items-center justify-between gap-3 border-t border-glass-border pt-2 dark:border-white/10">
+						<!-- Modal Footer -->
+						<div class="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-3 dark:border-white/10 dark:bg-white/[0.03]">
 							<div class="min-w-0">
-								<div class="text-xs font-black text-hp-text dark:text-white truncate" id="walkInCalCheckoutDateText">
+								<div class="truncate text-xs font-semibold text-slate-800 dark:text-white" id="walkInCalCheckoutDateText">
 									Check-Out: {{ now()->addDay()->format('M d, Y') }} · 8:00 AM (Next Morning)
 								</div>
-								<div class="text-[0.68rem] text-hp-text-muted truncate" id="walkInCalSummaryScheduleText">
+								<div class="truncate text-[11px] text-slate-500 dark:text-slate-400" id="walkInCalSummaryScheduleText">
 									1 Day Stay (1 Nighttime) • Check-In: {{ now()->format('M d, Y') }}
 								</div>
 							</div>
-							<div class="flex items-center gap-2 shrink-0">
+							<div class="flex shrink-0 items-center gap-2">
 								<!-- Hidden legacy elements for JS compatibility -->
 								<div id="walkInCalSummaryText" class="hidden"></div>
 								<div id="walkInCalSpanText" class="hidden"></div>
-								<button type="button" class="cursor-pointer rounded-xl border border-glass-border bg-glass px-3.5 py-1.5 text-xs font-semibold text-hp-text hover:bg-glass-hover" data-close-walkin-calendar="true">Cancel</button>
-								<button type="button" class="cursor-pointer rounded-xl border-0 bg-hp-green px-4 py-1.5 text-xs font-bold text-white transition-colors duration-150 hover:bg-hp-green-dark shadow-xs whitespace-nowrap" id="walkInCalApplyBtn">Apply Stay Schedule</button>
+								<button type="button" class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10" data-close-walkin-calendar="true">Cancel</button>
+								<button type="button" class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#155e3c] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#114b30] whitespace-nowrap" id="walkInCalApplyBtn">Apply Schedule</button>
 							</div>
 						</div>
 					</div>

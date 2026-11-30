@@ -116,6 +116,124 @@
             outline-offset: 1px !important;
             background-color: rgba(239, 68, 68, 0.15) !important;
         }
+
+        /* ── Reschedule Stay Modal (clean, flat calendar) ── */
+        #editCalendarModal .edit-calendar__day {
+            height: 2rem;
+            min-height: 2rem;
+            border-radius: 0.45rem;
+            border: 1px solid transparent !important;
+            background: transparent !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            color: #334155;
+            font-size: 0.76rem;
+            font-weight: 500;
+            box-shadow: none !important;
+            padding: 0 !important;
+        }
+        #editCalendarModal .edit-calendar__day.is-available {
+            background: transparent !important;
+            border-color: transparent !important;
+            color: #0f172a !important;
+            font-weight: 600;
+        }
+        #editCalendarModal .edit-calendar__day.is-available:hover {
+            background: #f1f5f9 !important;
+            border-color: #cbd5e1 !important;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+        #editCalendarModal .edit-calendar__day.is-in-range,
+        #editCalendarModal .edit-calendar__day.is-in-range:hover {
+            background: #dcfce7 !important;
+            border-color: transparent !important;
+            color: #14532d !important;
+            font-weight: 600;
+        }
+        #editCalendarModal .edit-calendar__day.is-range-hover,
+        #editCalendarModal .edit-calendar__day.is-range-hover:hover {
+            background: #ecfdf5 !important;
+            border-color: #86efac !important;
+            color: #155e3c !important;
+            font-weight: 600;
+        }
+        #editCalendarModal .edit-calendar__day.is-selected,
+        #editCalendarModal .edit-calendar__day.is-selected:hover,
+        #editCalendarModal .edit-calendar__day.is-range-start,
+        #editCalendarModal .edit-calendar__day.is-range-start:hover,
+        #editCalendarModal .edit-calendar__day.is-range-end,
+        #editCalendarModal .edit-calendar__day.is-range-end:hover {
+            background: #155e3c !important;
+            border-color: #155e3c !important;
+            color: #ffffff !important;
+            font-weight: 700;
+        }
+        #editCalendarModal .edit-calendar__day.is-disabled {
+            background: transparent !important;
+            border-color: transparent !important;
+            color: #cbd5e1 !important;
+            opacity: 0.65;
+            text-decoration: none !important;
+        }
+        [data-theme="dark"] #editCalendarModal .edit-calendar__day {
+            background: transparent !important;
+            border-color: transparent !important;
+            color: #cbd5e1 !important;
+        }
+        [data-theme="dark"] #editCalendarModal .edit-calendar__day.is-available {
+            color: #f1f5f9 !important;
+        }
+        [data-theme="dark"] #editCalendarModal .edit-calendar__day.is-available:hover {
+            background: rgba(255, 255, 255, 0.08) !important;
+            border-color: rgba(255, 255, 255, 0.14) !important;
+        }
+        [data-theme="dark"] #editCalendarModal .edit-calendar__day.is-in-range,
+        [data-theme="dark"] #editCalendarModal .edit-calendar__day.is-in-range:hover {
+            background: rgba(21, 94, 60, 0.35) !important;
+            color: #bbf7d0 !important;
+        }
+        [data-theme="dark"] #editCalendarModal .edit-calendar__day.is-range-hover,
+        [data-theme="dark"] #editCalendarModal .edit-calendar__day.is-range-hover:hover {
+            background: rgba(21, 94, 60, 0.22) !important;
+            border-color: rgba(134, 239, 172, 0.4) !important;
+            color: #86efac !important;
+        }
+        [data-theme="dark"] #editCalendarModal .edit-calendar__day.is-disabled {
+            color: #525252 !important;
+        }
+        #editCalendarModal .session-pill-btn {
+            flex: 1 1 0%;
+            min-width: 0;
+            padding: 0.38rem 0.5rem !important;
+            font-size: 0.72rem !important;
+            font-weight: 600 !important;
+            line-height: 1.2 !important;
+            gap: 0.3rem !important;
+            border-radius: 0.45rem !important;
+            border: 1px solid #e2e8f0 !important;
+            background: #ffffff !important;
+            color: #334155 !important;
+            box-shadow: none !important;
+        }
+        #editCalendarModal .session-pill-btn:hover:not([data-active="true"]):not(.is-active):not(:disabled) {
+            background: #f8fafc !important;
+            border-color: #cbd5e1 !important;
+            color: #0f172a !important;
+        }
+        #editCalendarModal .session-pill-btn[data-active="true"],
+        #editCalendarModal .session-pill-btn.is-active {
+            background-color: #155e3c !important;
+            background: #155e3c !important;
+            border-color: #155e3c !important;
+            color: #ffffff !important;
+            box-shadow: none !important;
+        }
+        [data-theme="dark"] #editCalendarModal .session-pill-btn {
+            background: rgba(255, 255, 255, 0.05) !important;
+            border-color: rgba(255, 255, 255, 0.12) !important;
+            color: #e2e8f0 !important;
+        }
     </style>
 </head>
 <body class="antialiased staff-portal">
@@ -645,128 +763,124 @@
         </div>
     </div>
 
-    <div class="guest-modal guest-modal--calendar fixed inset-0 z-[1250] hidden items-center justify-center is-open:flex" style="z-index: 1250 !important;" id="editCalendarModal" aria-hidden="true">
+    <div class="guest-modal fixed inset-0 z-[1250] hidden items-center justify-center is-open:flex" style="z-index: 1250 !important;" id="editCalendarModal" aria-hidden="true">
         <div class="guest-modal__backdrop absolute inset-0 bg-black/50 dark:bg-black/75" data-close-edit-calendar="true"></div>
-        <div class="guest-modal__content guest-modal__content--range relative z-[1] w-full max-w-[620px] max-h-[92vh] flex flex-col rounded-2xl bg-glass p-5 shadow-glass dark:bg-[rgba(30,30,30,0.96)]" role="dialog" aria-modal="true" aria-labelledby="editCalendarModalTitle">
-            <div class="guest-modal__header mb-2.5 flex items-center justify-between border-b border-[rgba(13,44,29,0.1)] pb-2.5 dark:border-white/10">
+        <div class="guest-modal__content relative z-[1] flex w-full max-w-[660px] max-h-[92vh] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-0 shadow-xl dark:border-white/10 dark:bg-neutral-900" role="dialog" aria-modal="true" aria-labelledby="editCalendarModalTitle">
+            <!-- Modal Header -->
+            <div class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 py-3 dark:border-white/10">
                 <div class="min-w-0">
-                    <h3 id="editCalendarModalTitle" class="guest-modal__title m-0 font-display text-base sm:text-lg text-hp-text">Reschedule Stay</h3>
-                    <p class="m-0 text-xs text-hp-text-muted">Select continuous stay dates (up to 5 years ahead)</p>
+                    <h3 id="editCalendarModalTitle" class="m-0 text-base font-semibold text-slate-900 dark:text-white">Reschedule Stay</h3>
+                    <p class="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">Select continuous stay dates (up to 5 years ahead).</p>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <span class="edit-calendar__modal-date whitespace-nowrap rounded-full border border-glass-border bg-[rgba(200,164,93,0.12)] px-2.5 py-0.5 text-xs font-semibold text-[#8a7a4d] dark:border-[rgba(200,164,93,0.35)] dark:bg-[rgba(200,164,93,0.14)] dark:text-[#c8a45d]" id="editCalModalCurrent"></span>
-                    <button type="button" class="cursor-pointer w-7 h-7 rounded-full border border-gray-300/80 bg-white/80 hover:bg-red-50 hover:border-red-300 text-gray-500 hover:text-red-600 dark:border-white/15 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:border-red-800/60 dark:hover:text-red-400 flex items-center justify-center transition-all duration-150 shadow-xs" data-close-edit-calendar="true" aria-label="Close calendar">
-                        <i class="bi bi-x-lg text-[0.65rem] font-bold"></i>
+                <div class="flex shrink-0 items-center gap-2">
+                    <span class="whitespace-nowrap rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200" id="editCalModalCurrent"></span>
+                    <button type="button" class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200" data-close-edit-calendar="true" aria-label="Close calendar">
+                        <i class="bi bi-x-lg text-xs"></i>
                     </button>
                 </div>
             </div>
 
-            <!-- Check-in & Check-out Clear Summary Bar -->
-            <div class="mb-2.5 rounded-xl border border-glass-border bg-glass p-2.5 dark:border-white/10 dark:bg-white/5">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <!-- Check-In Box -->
-                    <div class="flex items-center gap-2.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs">
-                        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white font-black text-[0.7rem] shadow-xs">IN</div>
-                        <div class="min-w-0">
-                            <div class="text-[0.62rem] font-bold uppercase tracking-wider text-hp-text-muted">Check-In Session</div>
-                            <div class="font-black text-emerald-800 dark:text-emerald-300 text-xs sm:text-[0.82rem] truncate" id="editTopCheckInText">
-                                —
-                            </div>
+            <!-- Modal Body -->
+            <div class="flex-1 overflow-y-auto px-5 py-3 space-y-2.5">
+                <!-- Check-In & Check-Out Summary -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-white/10 dark:bg-white/[0.03]">
+                        <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Check-In</div>
+                        <div class="mt-0.5 text-xs font-semibold leading-snug text-slate-900 dark:text-white" id="editTopCheckInText">
+                            —
                         </div>
                     </div>
 
-                    <!-- Check-Out Box (States the whole date & time) -->
-                    <div class="flex items-center gap-2.5 rounded-lg border-2 border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs shadow-xs">
-                        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-hp-green text-white shadow-xs">
-                            <i class="bi bi-box-arrow-right text-sm"></i>
-                        </div>
-                        <div class="min-w-0 flex-1">
-                            <div class="text-[0.62rem] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
-                                Check-Out Date & Time
-                            </div>
-                            <div class="font-black text-hp-text dark:text-white text-xs sm:text-[0.85rem] tracking-tight truncate" id="editTopCheckoutFullText">
-                                —
-                            </div>
+                    <div class="rounded-lg border border-emerald-600/25 bg-emerald-50/60 px-3 py-2 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+                        <div class="text-[11px] font-medium text-emerald-800 dark:text-emerald-300">Check-Out</div>
+                        <div class="mt-0.5 text-xs font-semibold leading-snug text-slate-900 dark:text-white" id="editTopCheckoutFullText">
+                            —
                         </div>
                     </div>
                 </div>
 
                 <!-- Session Pickers -->
-                <div class="mt-2 pt-2 border-t border-glass-border dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <span class="text-[0.65rem] font-bold text-hp-text-muted block mb-1">Check-In Session:</span>
-                        <div class="grid grid-cols-2 gap-1.5" id="editStartSlotGroup">
-                            <button type="button" class="session-pill-btn flex items-center justify-center gap-1 py-1 px-2 text-xs" data-slot-type="start" data-slot-val="Daytime">
-                                <i class="bi bi-sun-fill text-[0.75rem] text-amber-500"></i>
+                        <span class="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-300">Check-in session</span>
+                        <div class="flex items-center gap-1.5" id="editStartSlotGroup">
+                            <button type="button" class="session-pill-btn whitespace-nowrap" data-slot-type="start" data-slot-val="Daytime">
+                                <i class="bi bi-sun-fill text-xs text-amber-500 shrink-0"></i>
                                 <span>Daytime (8 AM)</span>
                             </button>
-                            <button type="button" class="session-pill-btn flex items-center justify-center gap-1 py-1 px-2 text-xs" data-slot-type="start" data-slot-val="Nighttime">
-                                <i class="bi bi-moon-stars-fill text-[0.75rem] text-indigo-400"></i>
+                            <button type="button" class="session-pill-btn whitespace-nowrap" data-slot-type="start" data-slot-val="Nighttime">
+                                <i class="bi bi-moon-stars-fill text-xs text-indigo-400 shrink-0"></i>
                                 <span>Overnight (5 PM)</span>
                             </button>
                         </div>
                     </div>
                     <div>
-                        <span class="text-[0.65rem] font-bold text-hp-text-muted block mb-1">Check-Out Session:</span>
-                        <div class="grid grid-cols-2 gap-1.5" id="editEndSlotGroup">
-                            <button type="button" class="session-pill-btn flex items-center justify-center gap-1 py-1 px-2 text-xs" data-slot-type="end" data-slot-val="Daytime">
-                                <i class="bi bi-sun-fill text-[0.75rem] text-amber-500"></i>
+                        <span class="mb-1 block text-[11px] font-medium text-slate-600 dark:text-slate-300">Check-out session</span>
+                        <div class="flex items-center gap-1.5" id="editEndSlotGroup">
+                            <button type="button" class="session-pill-btn whitespace-nowrap" data-slot-type="end" data-slot-val="Daytime">
+                                <i class="bi bi-sun-fill text-xs text-amber-500 shrink-0"></i>
                                 <span>Daytime (5 PM)</span>
                             </button>
-                            <button type="button" class="session-pill-btn flex items-center justify-center gap-1 py-1 px-2 text-xs" data-slot-type="end" data-slot-val="Nighttime">
-                                <i class="bi bi-moon-stars-fill text-[0.75rem] text-indigo-400"></i>
+                            <button type="button" class="session-pill-btn whitespace-nowrap" data-slot-type="end" data-slot-val="Nighttime">
+                                <i class="bi bi-moon-stars-fill text-xs text-indigo-400 shrink-0"></i>
                                 <span>Overnight (8 AM)</span>
                             </button>
                         </div>
                     </div>
                 </div>
+
+                <!-- Calendar -->
+                <div class="rounded-lg border border-slate-200 bg-white p-2.5 dark:border-white/10 dark:bg-white/[0.02]">
+                    <div class="mb-1.5 flex items-center justify-between gap-2">
+                        <button type="button" class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-base leading-none text-slate-600 transition-colors hover:bg-slate-50 dark:border-white/12 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" id="editCalPrev" aria-label="Previous month">&lsaquo;</button>
+                        <div class="flex min-w-0 items-center gap-2">
+                            <div class="text-sm font-semibold capitalize text-slate-900 dark:text-white" id="editCalTitle">&mdash;</div>
+                            <select class="h-7 cursor-pointer rounded-md border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700 focus:border-[#155e3c] focus:outline-none dark:border-white/12 dark:bg-neutral-800 dark:text-slate-200" id="editCalYear" aria-label="Select year"></select>
+                        </div>
+                        <button type="button" class="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-base leading-none text-slate-600 transition-colors hover:bg-slate-50 dark:border-white/12 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10" id="editCalNext" aria-label="Next month">&rsaquo;</button>
+                    </div>
+
+                    <div class="grid grid-cols-7 gap-1 border-b border-slate-100 pb-1 dark:border-white/5">
+                        <span class="text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">Su</span>
+                        <span class="text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">Mo</span>
+                        <span class="text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">Tu</span>
+                        <span class="text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">We</span>
+                        <span class="text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">Th</span>
+                        <span class="text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">Fr</span>
+                        <span class="text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">Sa</span>
+                    </div>
+
+                    <div class="edit-calendar__grid relative mt-1 grid min-h-[160px] grid-cols-7 gap-1" id="editCalGrid"></div>
+
+                    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-1.5 text-[11px] text-slate-500 dark:border-white/10 dark:text-slate-400">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-[#155e3c]"></span> Selected Range</span>
+                            <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-slate-300 dark:bg-white/25"></span> Unavailable</span>
+                        </div>
+                        <span id="editCalStepHelp" class="font-medium text-slate-600 dark:text-slate-300">Click date to set check-in</span>
+                    </div>
+                </div>
             </div>
 
-            <!-- Calendar Component -->
-            <div class="edit-calendar edit-calendar--modal rounded-xl border border-glass-border bg-hp-cream p-3 transition-colors duration-300 dark:bg-white/5 dark:border-white/10">
-                <div class="edit-calendar__head mb-1.5 flex items-center justify-between gap-2">
-                    <button type="button" class="edit-calendar__nav inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-glass-border bg-glass text-base leading-none text-hp-text transition-all duration-200 hover:border-hp-green hover:bg-hp-green/10 dark:border-white/12 dark:bg-white/6 dark:text-[#f3f4f6]" id="editCalPrev" aria-label="Previous month">&lsaquo;</button>
-                    <div class="edit-calendar__title-wrap flex min-w-0 items-baseline gap-2">
-                        <div class="edit-calendar__title text-sm font-bold capitalize text-hp-text dark:text-[#f3f4f6]" id="editCalTitle">&mdash;</div>
-                        <select class="edit-calendar__year cursor-pointer rounded-md border border-glass-border bg-glass px-2 py-0.5 text-xs font-bold text-hp-text transition-all duration-200 hover:border-hp-green focus:border-hp-green focus:outline-none dark:border-white/12 dark:bg-white/6 dark:text-[#f3f4f6]" id="editCalYear" aria-label="Select year"></select>
-                    </div>
-                    <button type="button" class="edit-calendar__nav inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-glass-border bg-glass text-base leading-none text-hp-text transition-all duration-200 hover:border-hp-green hover:bg-hp-green/10 dark:border-white/12 dark:bg-white/6 dark:text-[#f3f4f6]" id="editCalNext" aria-label="Next month">&rsaquo;</button>
-                </div>
-
-                <div class="edit-calendar__weekdays mt-1 grid grid-cols-7 gap-1">
-                    <span class="text-center text-[0.68rem] font-bold uppercase tracking-[0.06em] text-hp-text-muted">Su</span><span class="text-center text-[0.68rem] font-bold uppercase tracking-[0.06em] text-hp-text-muted">Mo</span><span class="text-center text-[0.68rem] font-bold uppercase tracking-[0.06em] text-hp-text-muted">Tu</span><span class="text-center text-[0.68rem] font-bold uppercase tracking-[0.06em] text-hp-text-muted">We</span><span class="text-center text-[0.68rem] font-bold uppercase tracking-[0.06em] text-hp-text-muted">Th</span><span class="text-center text-[0.68rem] font-bold uppercase tracking-[0.06em] text-hp-text-muted">Fr</span><span class="text-center text-[0.68rem] font-bold uppercase tracking-[0.06em] text-hp-text-muted">Sa</span>
-                </div>
-
-                <div class="edit-calendar__grid relative mt-1 grid min-h-[170px] grid-cols-7 gap-1 transition-opacity duration-250" id="editCalGrid"></div>
-
-                <div class="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-glass-border pt-1.5 text-[0.68rem] text-hp-text-muted dark:border-white/10">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-hp-green"></span> Selected Range</span>
-                        <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-[rgba(13,44,29,0.2)] dark:bg-white/20"></span> Unavailable</span>
-                    </div>
-                    <span id="editCalStepHelp" class="font-semibold text-hp-green dark:text-emerald-400">Click date to set check-in</span>
-                </div>
-            </div>
-
-            <!-- Unified Single Action Footer with Prominent Check-Out Date & Time -->
-            <div class="mt-2.5 flex items-center justify-between gap-3 border-t border-glass-border pt-2 dark:border-white/10">
+            <!-- Modal Footer -->
+            <div class="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-3 dark:border-white/10 dark:bg-white/[0.03]">
                 <div class="min-w-0">
-                    <div class="text-xs font-black text-hp-text dark:text-white truncate" id="editCalCheckoutDateText">
+                    <div class="truncate text-xs font-semibold text-slate-800 dark:text-white" id="editCalCheckoutDateText">
                         —
                     </div>
-                    <div class="text-[0.68rem] text-hp-text-muted mt-0.5 truncate" id="editCalSummaryScheduleText">
+                    <div class="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400" id="editCalSummaryScheduleText">
                         Check-In: <span id="editCalCheckInText">—</span>
                     </div>
-                    <div class="text-[0.68rem] font-bold text-emerald-700 dark:text-emerald-400 mt-0.5" id="editCalCostSummary">
+                    <div class="mt-0.5 text-[11px] font-semibold text-[#155e3c] dark:text-emerald-400" id="editCalCostSummary">
                         ₱0.00
                     </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
+                <div class="flex shrink-0 items-center gap-2">
                     <div id="editCalSummaryText" class="hidden"></div>
                     <div id="editTopCheckoutBadge" class="hidden"></div>
                     <div id="editCalDaysBadgeText" class="hidden"></div>
-                    <button type="button" class="cursor-pointer rounded-xl border border-glass-border bg-glass px-3.5 py-1.5 text-xs font-semibold text-hp-text hover:bg-glass-hover" data-close-edit-calendar="true">Cancel</button>
-                    <button type="button" class="cursor-pointer rounded-xl border-0 bg-hp-green px-4 py-1.5 text-xs font-bold text-white transition-colors duration-150 hover:bg-hp-green-dark shadow-xs whitespace-nowrap" id="editCalApplyBtn">Apply Schedule</button>
+                    <button type="button" class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10" data-close-edit-calendar="true">Cancel</button>
+                    <button type="button" class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#155e3c] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#114b30] whitespace-nowrap" id="editCalApplyBtn">Apply Schedule</button>
                 </div>
             </div>
         </div>
@@ -2120,41 +2234,41 @@
              onclick="window.closeWeatherAlertModal && window.closeWeatherAlertModal()"></div>
 
         {{-- Dialog Panel --}}
-        <div class="relative z-10 w-full max-w-2xl max-h-[90vh] sm:max-h-[85vh] flex flex-col rounded-3xl sm:rounded-2xl bg-white dark:bg-[#161a18] shadow-2xl overflow-hidden border border-[#e5e9e6] dark:border-white/10 my-auto"
+        <div class="relative z-10 w-full max-w-2xl max-h-[88vh] flex flex-col rounded-xl bg-white dark:bg-neutral-900 shadow-xl overflow-hidden border border-slate-200 dark:border-white/10 my-auto"
              onclick="event.stopPropagation()">
 
             {{-- Modal Header --}}
-            <div class="shrink-0 flex items-start justify-between gap-3 px-6 py-4 border-b border-[#e5e9e6] dark:border-white/10 bg-[#f7faf8] dark:bg-white/[0.02]">
-                <div class="flex items-center gap-3">
-                    <span id="weatherModalHeaderIcon" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400">
+            <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-200 dark:border-white/10">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span id="weatherModalHeaderIcon" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm bg-amber-50 text-amber-600 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/25">
                         <i class="bi bi-cloud-rain-fill"></i>
                     </span>
-                    <div>
-                        <h3 id="weatherAlertModalTitle" class="m-0 text-base font-bold text-[#183d28] dark:text-[#e8f5e9]">Weather Advisory</h3>
-                        <p class="m-0 text-xs text-[#718076] dark:text-[#9baaa1]">Upcoming reservations affected by forecast weather</p>
+                    <div class="min-w-0">
+                        <h3 id="weatherAlertModalTitle" class="m-0 text-base font-semibold text-slate-900 dark:text-white">Weather Advisory</h3>
+                        <p class="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">Upcoming reservations affected by forecast weather.</p>
                     </div>
                 </div>
                 <button type="button" id="closeWeatherAlertModal"
-                    class="group cursor-pointer w-8 h-8 rounded-full border border-gray-300/80 bg-white/80 hover:bg-red-50 hover:border-red-300 text-gray-500 hover:text-red-600 dark:border-white/15 dark:bg-white/10 dark:text-gray-300 dark:hover:bg-red-950/40 dark:hover:border-red-800/60 dark:hover:text-red-400 flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105 active:scale-95 mt-0.5"
+                    class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200"
                     aria-label="Close"
                     data-close-weather-modal="true"
                     onclick="window.closeWeatherAlertModal && window.closeWeatherAlertModal()">
-                    <i class="bi bi-x-lg text-xs font-bold transition-transform duration-200 group-hover:rotate-90 pointer-events-none"></i>
+                    <i class="bi bi-x-lg text-xs pointer-events-none"></i>
                 </button>
             </div>
 
             {{-- Modal Body --}}
-            <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4" id="weatherAlertModalBody">
+            <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4" id="weatherAlertModalBody">
                 {{-- Rendered by JS --}}
             </div>
 
             {{-- Modal Footer --}}
-            <div class="shrink-0 px-6 py-3.5 border-t border-[#e5e9e6] dark:border-white/10 bg-gray-50/50 dark:bg-white/[0.01] flex items-center justify-between gap-3">
-                <p class="m-0 text-[11px] text-[#718076] dark:text-[#9baaa1]">
-                    <i class="bi bi-info-circle mr-1"></i>Forecast via WeatherAPI · 3-day window only
+            <div class="shrink-0 px-5 py-3 border-t border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.03] flex items-center justify-between gap-3">
+                <p class="m-0 text-[11px] text-slate-500 dark:text-slate-400">
+                    <i class="bi bi-info-circle mr-1"></i>Forecast via WeatherAPI · 3-day window
                 </p>
                 <button type="button" id="closeWeatherAlertModalFooterBtn"
-                    class="cursor-pointer rounded-xl border border-gray-300 dark:border-white/15 bg-white dark:bg-white/5 px-4 py-2 text-xs sm:text-sm font-semibold text-[#183d28] dark:text-[#f3f4f6] transition-colors hover:bg-gray-100 dark:hover:bg-white/10"
+                    class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-slate-300 dark:border-white/15 bg-white dark:bg-transparent px-4 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-100 dark:hover:bg-white/10"
                     data-close-weather-modal="true"
                     onclick="window.closeWeatherAlertModal && window.closeWeatherAlertModal()">
                     Close
@@ -2234,18 +2348,18 @@
             // Update header icon to red if any severe
             if (headerIcon) {
                 if (alerts.some(isSevere)) {
-                    headerIcon.className = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base bg-red-100 text-red-600 dark:bg-red-500/20 dark:text-red-400';
-                    headerIcon.innerHTML = '<i class="bi bi-hurricane"></i>';
+                    headerIcon.className = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm bg-red-50 text-red-600 border border-red-200 dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/25';
+                    headerIcon.innerHTML = '<i class="bi bi-exclamation-triangle-fill"></i>';
                 } else {
-                    headerIcon.className = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400';
+                    headerIcon.className = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm bg-amber-50 text-amber-600 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-400 dark:border-amber-500/25';
                     headerIcon.innerHTML = '<i class="bi bi-cloud-rain-fill"></i>';
                 }
             }
 
             if (!alerts.length) {
                 body.innerHTML = `
-                    <div class="py-12 text-center text-sm text-[#718076] dark:text-[#9baaa1]">
-                        <i class="bi bi-sun text-3xl text-amber-500 block mb-2"></i>
+                    <div class="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+                        <i class="bi bi-sun text-2xl text-amber-500 block mb-2"></i>
                         No weather alerts found for upcoming reservations.
                     </div>
                 `;
@@ -2272,18 +2386,24 @@
                 const dayLabel   = isToday ? 'Today' : (isTomorrow ? 'Tomorrow' : (first.day_name || ''));
                 const hasSevere  = dateAlerts.some(isSevere);
 
-                // Date section header
                 const section = document.createElement('div');
-                section.className = 'space-y-3';
+                section.className = 'space-y-2';
 
                 const dateRow = document.createElement('div');
-                dateRow.className = 'flex items-center gap-2 mb-1';
+                dateRow.className = 'flex items-center justify-between gap-2';
                 dateRow.innerHTML = `
-                    <span class="text-xs font-bold uppercase tracking-wider text-[#718076] dark:text-[#9baaa1]">${escapeHtml(dayLabel)}</span>
-                    <span class="text-xs text-[#9baaa1] dark:text-[#6b7876]">${escapeHtml(first.date_label || date)}</span>
-                    ${hasSevere ? '<span class="inline-flex items-center gap-1 rounded-full bg-red-100 dark:bg-red-950/40 px-2 py-0.5 text-[10px] font-bold text-red-700 dark:text-red-400"><i class="bi bi-exclamation-triangle-fill text-[9px]"></i> SEVERE</span>' : ''}
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold uppercase tracking-wide text-slate-700 dark:text-slate-200">${escapeHtml(dayLabel)}</span>
+                        <span class="text-xs text-slate-400 dark:text-slate-500">${escapeHtml(first.date_label || date)}</span>
+                    </div>
+                    ${hasSevere
+                        ? '<span class="rounded border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 dark:border-red-500/30 dark:bg-red-500/15 dark:text-red-300">Severe Forecast</span>'
+                        : '<span class="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">Rain Forecast</span>'}
                 `;
                 section.appendChild(dateRow);
+
+                const list = document.createElement('div');
+                list.className = 'divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.02]';
 
                 dateAlerts.forEach(alert => {
                     const meta = severityMeta(alert);
@@ -2297,72 +2417,53 @@
                     const resId      = escapeHtml(alert.reservation_id);
                     const sessionLbl = escapeHtml(alert.session_label || '');
 
-                    const card = document.createElement('div');
-                    card.className = `rounded-2xl border ${meta.border} ${meta.bg} p-4 shadow-2xs`;
-                    card.innerHTML = `
-                        <div class="flex items-start gap-3">
-                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-base ${meta.iconColor}">
-                                ${alert.icon
-                                    ? `<img src="${alert.icon}" alt="${condition}" class="h-8 w-8 drop-shadow-sm" loading="lazy">`
-                                    : `<i class="bi ${meta.icon}"></i>`}
-                            </span>
-                            <div class="flex-1 min-w-0">
-                                <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                                    <span class="font-bold text-sm text-[#183d28] dark:text-[#e8f5e9]">#${resId}</span>
-                                    <span class="text-[#718076] dark:text-[#9baaa1] text-xs">·</span>
-                                    <span class="font-semibold text-sm text-[#374151] dark:text-[#d1fae5] truncate max-w-[160px]">${bookerName}</span>
-                                    <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${meta.pill}">
-                                        <i class="bi bi-droplet-fill text-[9px]"></i>${rainChance}% rain
-                                    </span>
-                                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${meta.badgeColor}">${meta.label}</span>
-                                    ${sessionLbl ? `<span class="inline-flex items-center gap-0.5 rounded-full bg-sky-100 dark:bg-sky-950/40 px-2 py-0.5 text-[10px] font-semibold text-sky-700 dark:text-sky-400"><i class="bi bi-clock text-[9px]"></i>${sessionLbl}</span>` : ''}
-                                </div>
-                                <div class="text-xs text-[#718076] dark:text-[#9baaa1] space-y-0.5">
-                                    <p class="m-0"><i class="bi bi-cloud-fill mr-1"></i>${condition}${tempStr ? ' · ' + tempStr : ''}</p>
-                                    <p class="m-0"><i class="bi bi-building mr-1"></i>${escapeHtml(amenities)}</p>
-                                </div>
-                                ${meta.suggestion ? `
-                                <div class="mt-2.5 rounded-xl border border-red-200/80 dark:border-red-500/15 bg-white/70 dark:bg-black/30 p-3">
-                                    <p class="m-0 text-xs font-semibold text-red-700 dark:text-red-400 mb-1">
-                                        <i class="bi bi-exclamation-triangle-fill mr-1"></i>Severe weather — guest may not be able to proceed
-                                    </p>
-                                    <p class="m-0 text-[11px] text-[#718076] dark:text-[#9baaa1] mb-2.5">
-                                        Consider sending a reschedule request via SMS so the guest can pick a safer date.
-                                    </p>
-                                    <button type="button"
-                                        class="weather-alert-resched-btn inline-flex items-center gap-1.5 rounded-xl border border-red-300/80 bg-red-600 hover:bg-red-700 active:bg-red-800 dark:bg-red-700 dark:hover:bg-red-600 px-3.5 py-1.5 text-xs font-bold text-white transition-all cursor-pointer shadow-xs active:scale-95"
-                                        data-reservation-id="${resId}"
-                                        data-booker-name="${bookerName}"
-                                        data-date-label="${escapeHtml(alert.date_label || date)}"
-                                        data-condition="${condition}"
-                                        data-session-label="${sessionLbl}"
-                                        title="Send reschedule SMS to guest">
-                                        <i class="bi bi-send-fill text-[10px]"></i>
-                                        Send Reschedule Request via SMS
-                                    </button>
-                                </div>` : `
-                                <div class="mt-2.5 rounded-xl border border-[#e5e9e6] dark:border-white/10 bg-white/70 dark:bg-black/30 p-2.5">
-                                    <p class="m-0 text-[11px] text-[#718076] dark:text-[#9baaa1]">
-                                        <i class="bi bi-info-circle mr-1"></i>Heads up — rain is forecast but the event can likely proceed. Monitor the weather closer to the date.
-                                    </p>
-                                    <button type="button"
-                                        class="weather-alert-resched-btn mt-2 inline-flex items-center gap-1.5 rounded-xl border border-amber-300/80 bg-white dark:bg-[#242a26] hover:bg-amber-50 dark:hover:bg-amber-950/30 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 transition-all cursor-pointer shadow-2xs active:scale-95"
-                                        data-reservation-id="${resId}"
-                                        data-booker-name="${bookerName}"
-                                        data-date-label="${escapeHtml(alert.date_label || date)}"
-                                        data-condition="${condition}"
-                                        data-session-label="${sessionLbl}"
-                                        title="Optionally send a reschedule request">
-                                        <i class="bi bi-send text-[10px]"></i>
-                                        Suggest Reschedule (Optional)
-                                    </button>
-                                </div>`}
+                    const row = document.createElement('div');
+                    row.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3';
+                    row.innerHTML = `
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-sm font-semibold text-slate-900 dark:text-white">#${resId} · ${bookerName}</span>
+                                ${sessionLbl ? `<span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">${sessionLbl}</span>` : ''}
+                                <span class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold ${meta.pill}">
+                                    ${rainChance}% rain · ${meta.level === 'SEVERE' ? 'Severe' : (meta.level === 'STRONG' ? 'Heavy' : 'Moderate')}
+                                </span>
+                            </div>
+                            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                                <span>${condition}${tempStr ? ' (' + tempStr + ')' : ''}</span>
+                                <span aria-hidden="true">·</span>
+                                <span class="truncate">${escapeHtml(amenities)}</span>
                             </div>
                         </div>
+                        <div class="shrink-0">
+                            ${meta.suggestion ? `
+                            <button type="button"
+                                class="weather-alert-resched-btn inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-red-600 px-3 text-xs font-semibold text-white transition-colors hover:bg-red-700 whitespace-nowrap"
+                                data-reservation-id="${resId}"
+                                data-booker-name="${bookerName}"
+                                data-date-label="${escapeHtml(alert.date_label || date)}"
+                                data-condition="${condition}"
+                                data-session-label="${sessionLbl}"
+                                title="Send reschedule SMS to guest">
+                                <i class="bi bi-send text-[11px]"></i>
+                                Send Reschedule SMS
+                            </button>` : `
+                            <button type="button"
+                                class="weather-alert-resched-btn inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10 whitespace-nowrap"
+                                data-reservation-id="${resId}"
+                                data-booker-name="${bookerName}"
+                                data-date-label="${escapeHtml(alert.date_label || date)}"
+                                data-condition="${condition}"
+                                data-session-label="${sessionLbl}"
+                                title="Optionally send a reschedule request">
+                                <i class="bi bi-send text-[11px]"></i>
+                                Suggest Reschedule
+                            </button>`}
+                        </div>
                     `;
-                    section.appendChild(card);
+                    list.appendChild(row);
                 });
 
+                section.appendChild(list);
                 fragment.appendChild(section);
             });
 
