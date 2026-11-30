@@ -1638,7 +1638,7 @@
                 </button>
             </div>
 
-            <div class="flex-1 overflow-y-auto pr-1 space-y-3">
+            <div class="flex-1 overflow-y-auto px-1 py-0.5 space-y-3">
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div class="grid gap-1">
                         <label class="text-xs font-semibold text-slate-700 dark:text-slate-200" for="checkInMainFirstName">First name <span class="text-red-500">*</span></label>

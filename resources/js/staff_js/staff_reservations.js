@@ -7167,14 +7167,31 @@ window.AppPage['staff_reservations'] = function () {
         const { isValid, firstInvalid } = validateCheckInMainGuestFields(true);
 
         if (!isValid) {
+            const noticeMsg = 'Please fill out the Main Guest information (first name, last name, age, and gender) before checking in.';
+            if (typeof showToast === 'function') {
+                showToast(noticeMsg, 'warning');
+            }
+            if (typeof switchCheckInTab === 'function') {
+                switchCheckInTab('checkInGuestsTab');
+            }
+            const mainGuestCard = document.getElementById('checkInMainGuestCard');
+            if (mainGuestCard) {
+                mainGuestCard.classList.add('ring-2', 'ring-inset', 'ring-amber-400', 'border-amber-400');
+                mainGuestCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(() => {
+                    mainGuestCard.classList.remove('ring-2', 'ring-inset', 'ring-amber-400', 'border-amber-400');
+                }, 2500);
+            }
             const err = document.getElementById('checkInMainGuestModalError');
             if (err) {
-                err.textContent = 'Please complete the main guest information (first name, last name, age, and gender required) before checking in.';
+                err.textContent = noticeMsg;
                 err.classList.remove('hidden');
             }
+            if (typeof openCheckInMainGuestModal === 'function') {
+                openCheckInMainGuestModal();
+            }
             if (firstInvalid) {
-                firstInvalid.focus();
-                firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(() => firstInvalid.focus(), 50);
             }
             return;
         }

@@ -792,8 +792,8 @@
                 </div>
 
                 <div class="flex items-center justify-end gap-2.5 border-t border-[var(--border)] bg-[var(--surface-2)] px-6 py-3.5">
-                    <button type="button" id="cancelEventModalBtn" class="btn btn--ghost">Cancel</button>
-                    <button type="submit" id="saveEventSubmitBtn" class="btn btn--primary">Save Event</button>
+                    <button type="button" id="cancelEventModalBtn" class="btn btn--ghost !m-0 inline-flex h-10 items-center justify-center">Cancel</button>
+                    <button type="submit" id="saveEventSubmitBtn" class="btn btn--primary !m-0 inline-flex h-10 items-center justify-center">Save Event</button>
                 </div>
             </form>
         </div>

@@ -1171,15 +1171,16 @@ window.AppPage['admin_settings'] = function () {
     if (viewEventModalEditBtn) {
         viewEventModalEditBtn.addEventListener('click', function () {
             if (!currentViewingEventData) return;
+            const eventData = { ...currentViewingEventData };
             closeViewEventModal();
 
             clearEventErrors();
-            if (eventIdInput) eventIdInput.value = currentViewingEventData.id;
-            if (eventTitleInput) eventTitleInput.value = currentViewingEventData.title;
-            if (eventDateInput) eventDateInput.value = currentViewingEventData.date;
-            if (eventDayInput) eventDayInput.value = currentViewingEventData.day || getDayOfWeek(currentViewingEventData.date);
-            if (eventTimeInput) eventTimeInput.value = currentViewingEventData.time || '';
-            if (eventDescInput) eventDescInput.value = currentViewingEventData.desc;
+            if (eventIdInput) eventIdInput.value = eventData.id;
+            if (eventTitleInput) eventTitleInput.value = eventData.title;
+            if (eventDateInput) eventDateInput.value = eventData.date;
+            if (eventDayInput) eventDayInput.value = eventData.day || getDayOfWeek(eventData.date);
+            if (eventTimeInput) eventTimeInput.value = eventData.time || '';
+            if (eventDescInput) eventDescInput.value = eventData.desc;
 
             if (parkEventModalTitle) parkEventModalTitle.textContent = 'Edit Park Event';
             if (parkEventModalSubtitle) parkEventModalSubtitle.textContent = 'Update details for this scheduled park event.';

@@ -710,7 +710,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const modelSelectEl = document.getElementById('chatbotModel');
         const currentModel = modelSelectEl ? modelSelectEl.value : 'gpt-6-luna';
 
-        const historyPayload = messages
+        let postBookingMessages = messages;
+        for (let i = messages.length - 1; i >= 0; i--) {
+            const c = messages[i]?.content || '';
+            if (c.includes('PAYMENT SUCCESSFUL!') || c.includes('50% downpayment has been confirmed')) {
+                postBookingMessages = messages.slice(i + 1);
+                break;
+            }
+        }
+
+        const historyPayload = postBookingMessages
             .filter(m => !/(?:user\s+safety|response\s+safety)/i.test(m.content) && !m.content.includes("im confuse can you state it again"))
             .slice(-6)
             .map(m => ({

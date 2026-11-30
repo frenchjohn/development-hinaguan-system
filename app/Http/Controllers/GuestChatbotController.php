@@ -2268,12 +2268,15 @@ class GuestChatbotController extends Controller
         $now = now();
         $todayStr = $now->toDateString();
 
-        // Collect recent assistant messages in reverse chronological order
+        // Collect recent assistant messages in reverse chronological order (stop at any completed booking marker)
         $assistantMessages = [];
         foreach (array_reverse($history) as $turn) {
             $role = $turn['role'] ?? '';
             $content = $turn['content'] ?? ($turn['text'] ?? '');
             if ($role === 'assistant' && !empty($content)) {
+                if (stripos($content, 'PAYMENT SUCCESSFUL!') !== false || stripos($content, '50% downpayment has been confirmed') !== false) {
+                    break;
+                }
                 $assistantMessages[] = $content;
                 if (count($assistantMessages) >= 4) {
                     break;
