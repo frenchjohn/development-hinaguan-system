@@ -920,7 +920,7 @@
 
                     {{-- ===== KPI STAT CARDS (WEB ONLY) ===== --}}
                     <div class="web-only-section mb-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                        <article class="flex items-start gap-4 rounded-2xl border border-glass-border bg-glass p-5 shadow-glass">
+                        <article id="kpiReservationsCard" role="button" tabindex="0" class="flex items-start gap-4 rounded-2xl border border-glass-border bg-glass p-5 shadow-glass cursor-pointer transition-all hover:border-[#1c5c3c]/40 hover:bg-glass-hover/50 focus:outline-none focus:ring-2 focus:ring-[#1c5c3c]/30" title="Click to view Reservations breakdown">
                             <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#e7f3ec] text-[#1c5c3c] dark:bg-[#1e2220] dark:text-[#6ab88c]">
                                 <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                             </div>
@@ -931,7 +931,7 @@
                             </div>
                         </article>
 
-                        <article class="flex items-start gap-4 rounded-2xl border border-glass-border bg-glass p-5 shadow-glass">
+                        <article id="kpiGuestsCard" role="button" tabindex="0" class="flex items-start gap-4 rounded-2xl border border-glass-border bg-glass p-5 shadow-glass cursor-pointer transition-all hover:border-[#4b8022]/40 hover:bg-glass-hover/50 focus:outline-none focus:ring-2 focus:ring-[#4b8022]/30" title="Click to view Guests breakdown">
                             <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#eaf5e1] text-[#4b8022] dark:bg-[#213316] dark:text-[#96c76e]">
                                 <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
                             </div>
@@ -942,7 +942,7 @@
                             </div>
                         </article>
 
-                        <article class="flex items-start gap-4 rounded-2xl border border-glass-border bg-glass p-5 shadow-glass">
+                        <article id="kpiRevenueCard" role="button" tabindex="0" class="flex items-start gap-4 rounded-2xl border border-glass-border bg-glass p-5 shadow-glass cursor-pointer transition-all hover:border-[#2a6a8f]/40 hover:bg-glass-hover/50 focus:outline-none focus:ring-2 focus:ring-[#2a6a8f]/30" title="Click to view Revenue breakdown">
                             <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#e5f0f6] text-[#2a6a8f] dark:bg-[#182c38] dark:text-[#6ea9c9]">
                                 <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             </div>
@@ -1762,6 +1762,64 @@
                     <span>Back to Remittance Summary</span>
                 </button>
                 <button type="button" id="closeStaffPaymentsDetailModalBtnFooter" class="rounded-xl border border-gray-300 dark:border-gray-700 px-4 py-2 text-xs font-semibold text-hp-text hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- ============================================================ --}}
+    {{-- KPI BREAKDOWN MODAL (Reservations / Guests / Revenue)        --}}
+    {{-- ============================================================ --}}
+    <div id="kpiBreakdownModal" class="fixed inset-0 z-[1000] hidden items-center justify-center p-3 sm:p-6 print:hidden" role="dialog" aria-modal="true" aria-labelledby="kpiBreakdownModalTitle">
+        <div class="fixed inset-0 bg-black/60 transition-opacity" data-close-kpi-breakdown-modal="true"></div>
+
+        <div class="relative z-10 flex w-full max-w-4xl max-h-[88vh] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-white/10 dark:bg-neutral-900">
+            {{-- Header --}}
+            <div class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-white/10">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="kpiBreakdownIcon" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#e7f3ec] text-[#1c5c3c] dark:bg-[#1e2220] dark:text-[#6ab88c]">
+                        <i class="bi bi-calendar-check text-base"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 id="kpiBreakdownModalTitle" class="m-0 text-base font-semibold text-slate-900 dark:text-white truncate">Breakdown</h2>
+                        <p id="kpiBreakdownModalSubtitle" class="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">Filtered ledger records</p>
+                    </div>
+                </div>
+                <button type="button" id="closeKpiBreakdownModalBtn" class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200" aria-label="Close modal">
+                    <i class="bi bi-x-lg text-xs"></i>
+                </button>
+            </div>
+
+            {{-- Summary Strip + Search --}}
+            <div class="flex shrink-0 flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-5 py-3 dark:border-white/10 dark:bg-white/[0.02]">
+                <div id="kpiBreakdownStats" class="flex flex-wrap items-center gap-4 text-xs">
+                    {{-- Populated by JS --}}
+                </div>
+                <div class="relative w-full sm:w-64">
+                    <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" id="kpiBreakdownSearchInput" placeholder="Search ID, guest, amenity..." class="h-8 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1c5c3c] focus:outline-none dark:border-white/15 dark:bg-neutral-800 dark:text-white">
+                </div>
+            </div>
+
+            {{-- Table Body --}}
+            <div class="flex-1 overflow-y-auto px-5 py-4">
+                <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
+                    <table class="w-full border-collapse text-left text-xs">
+                        <thead id="kpiBreakdownTableHead" class="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-white/10 dark:bg-neutral-800 dark:text-slate-400">
+                        </thead>
+                        <tbody id="kpiBreakdownTableBody" class="divide-y divide-slate-100 bg-white dark:divide-white/10 dark:bg-transparent">
+                        </tbody>
+                        <tfoot id="kpiBreakdownTableFoot" class="sticky bottom-0 z-10 border-t border-slate-200 bg-slate-50 font-semibold text-slate-800 dark:border-white/10 dark:bg-neutral-800 dark:text-white">
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            {{-- Footer --}}
+            <div class="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-3 dark:border-white/10 dark:bg-white/[0.03]">
+                <span id="kpiBreakdownFooterCount" class="text-xs text-slate-500 dark:text-slate-400">0 records</span>
+                <button type="button" id="closeKpiBreakdownModalBtnFooter" class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10">
                     Close
                 </button>
             </div>

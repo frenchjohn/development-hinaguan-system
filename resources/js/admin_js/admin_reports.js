@@ -2946,8 +2946,261 @@ window.AppPage['admin_reports'] = function () {
         renderStaffPaymentsDetailTable(filtered);
     });
 
+    // ===============================================
+    // KPI BREAKDOWN MODAL (Reservations / Guests / Revenue)
+    // ===============================================
+    const kpiBreakdownModal = document.getElementById('kpiBreakdownModal');
+    const kpiBreakdownIcon = document.getElementById('kpiBreakdownIcon');
+    const kpiBreakdownModalTitle = document.getElementById('kpiBreakdownModalTitle');
+    const kpiBreakdownModalSubtitle = document.getElementById('kpiBreakdownModalSubtitle');
+    const kpiBreakdownStats = document.getElementById('kpiBreakdownStats');
+    const kpiBreakdownSearchInput = document.getElementById('kpiBreakdownSearchInput');
+    const kpiBreakdownTableHead = document.getElementById('kpiBreakdownTableHead');
+    const kpiBreakdownTableBody = document.getElementById('kpiBreakdownTableBody');
+    const kpiBreakdownTableFoot = document.getElementById('kpiBreakdownTableFoot');
+    const kpiBreakdownFooterCount = document.getElementById('kpiBreakdownFooterCount');
+    const closeKpiBreakdownModalBtn = document.getElementById('closeKpiBreakdownModalBtn');
+    const closeKpiBreakdownModalBtnFooter = document.getElementById('closeKpiBreakdownModalBtnFooter');
+
+    let activeKpiMode = 'reservations';
+    let currentKpiRows = [];
+
+    const escapeKpiHtml = (val) => String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const getKpiStatusBadge = (status) => {
+        const s = String(status || '').toLowerCase();
+        if (s.includes('checked in') || s === 'active') {
+            return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/25';
+        }
+        if (s.includes('checked out') || s.includes('completed')) {
+            return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-white/10 dark:text-slate-300 dark:border-white/15';
+        }
+        if (s.includes('confirm')) {
+            return 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/25';
+        }
+        if (s.includes('cancel')) {
+            return 'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/25';
+        }
+        return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/25';
+    };
+
+    const renderKpiBreakdownTable = (rows) => {
+        if (!kpiBreakdownTableHead || !kpiBreakdownTableBody || !kpiBreakdownTableFoot) return;
+
+        const isGuests = activeKpiMode === 'guests';
+        const isRevenue = activeKpiMode === 'revenue';
+
+        kpiBreakdownTableHead.innerHTML = `
+            <tr>
+                <th class="px-4 py-2.5">ID</th>
+                <th class="px-3 py-2.5">Guest / Booker</th>
+                <th class="px-3 py-2.5">Check-In</th>
+                <th class="px-3 py-2.5">Amenities</th>
+                <th class="px-3 py-2.5">Status</th>
+                ${isRevenue
+                    ? '<th class="px-3 py-2.5">Payment</th><th class="px-4 py-2.5 text-right">Amount</th>'
+                    : isGuests
+                        ? '<th class="px-3 py-2.5">Session</th><th class="px-4 py-2.5 text-right">Guests</th>'
+                        : '<th class="px-3 py-2.5 text-right">Guests</th><th class="px-4 py-2.5 text-right">Amount</th>'}
+            </tr>
+        `;
+
+        if (!rows.length) {
+            kpiBreakdownTableBody.innerHTML = `
+                <tr>
+                    <td colspan="7" class="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                        No matching records found.
+                    </td>
+                </tr>
+            `;
+            kpiBreakdownTableFoot.innerHTML = '';
+            if (kpiBreakdownFooterCount) kpiBreakdownFooterCount.textContent = '0 records';
+            return;
+        }
+
+        let totalGuests = 0;
+        let totalAmount = 0;
+
+        kpiBreakdownTableBody.innerHTML = rows.map((r) => {
+            const guests = Number(r.guests || 0);
+            const amount = Number(r.amount || 0);
+            totalGuests += guests;
+            totalAmount += amount;
+
+            const idStr = `#${String(r.id || '').padStart(4, '0')}`;
+            const sessionLabel = r.session === 'overnight' ? 'Overnight' : 'Daytime';
+            const checkInStr = r.check_in ? `${escapeKpiHtml(r.check_in)} · ${sessionLabel}` : sessionLabel;
+
+            const rightCols = isRevenue
+                ? `<td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeKpiHtml(r.payment_status || 'Paid')}</td>
+                   <td class="px-4 py-2.5 text-right font-semibold text-slate-900 dark:text-white whitespace-nowrap">${formatMoney(amount)}</td>`
+                : isGuests
+                    ? `<td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">${sessionLabel}</td>
+                       <td class="px-4 py-2.5 text-right font-semibold text-slate-900 dark:text-white whitespace-nowrap">${guests}</td>`
+                    : `<td class="px-3 py-2.5 text-right text-slate-700 dark:text-slate-200 whitespace-nowrap">${guests}</td>
+                       <td class="px-4 py-2.5 text-right font-semibold text-slate-900 dark:text-white whitespace-nowrap">${formatMoney(amount)}</td>`;
+
+            return `
+                <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
+                    <td class="px-4 py-2.5 font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">${escapeKpiHtml(idStr)}</td>
+                    <td class="px-3 py-2.5 font-medium text-slate-900 dark:text-white">${escapeKpiHtml(r.customer_name || 'Guest')}</td>
+                    <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">${checkInStr}</td>
+                    <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 max-w-[220px] truncate" title="${escapeKpiHtml(r.amenities || 'None')}">${escapeKpiHtml(r.amenities || 'None')}</td>
+                    <td class="px-3 py-2.5 whitespace-nowrap">
+                        <span class="inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold ${getKpiStatusBadge(r.status)}">${escapeKpiHtml(r.status || 'Pending')}</span>
+                    </td>
+                    ${rightCols}
+                </tr>
+            `;
+        }).join('');
+
+        kpiBreakdownTableFoot.innerHTML = isRevenue
+            ? `<tr>
+                   <td colspan="6" class="px-4 py-2.5 text-[11px] uppercase tracking-wider">Total (${rows.length} ${rows.length === 1 ? 'reservation' : 'reservations'})</td>
+                   <td class="px-4 py-2.5 text-right text-sm text-[#2a6a8f] dark:text-[#6ea9c9] whitespace-nowrap">${formatMoney(totalAmount)}</td>
+               </tr>`
+            : isGuests
+                ? `<tr>
+                       <td colspan="6" class="px-4 py-2.5 text-[11px] uppercase tracking-wider">Total (${rows.length} ${rows.length === 1 ? 'reservation' : 'reservations'})</td>
+                       <td class="px-4 py-2.5 text-right text-sm text-[#4b8022] dark:text-[#96c76e] whitespace-nowrap">${totalGuests} guests</td>
+                   </tr>`
+                : `<tr>
+                       <td colspan="5" class="px-4 py-2.5 text-[11px] uppercase tracking-wider">Total (${rows.length} ${rows.length === 1 ? 'reservation' : 'reservations'})</td>
+                       <td class="px-3 py-2.5 text-right whitespace-nowrap">${totalGuests}</td>
+                       <td class="px-4 py-2.5 text-right whitespace-nowrap">${formatMoney(totalAmount)}</td>
+                   </tr>`;
+
+        if (kpiBreakdownFooterCount) {
+            kpiBreakdownFooterCount.textContent = `Showing ${rows.length} of ${currentKpiRows.length} records`;
+        }
+    };
+
+    const openKpiBreakdownModal = (mode) => {
+        if (!kpiBreakdownModal) return;
+        activeKpiMode = mode;
+        currentKpiRows = getFilteredRows();
+
+        const totalCount = currentKpiRows.length;
+        const totalGuests = currentKpiRows.reduce((s, r) => s + Number(r.guests || 0), 0);
+        const totalRevenue = currentKpiRows.reduce((s, r) => s + Number(r.amount || 0), 0);
+        const daytimeRows = currentKpiRows.filter(r => r.session !== 'overnight');
+        const overnightRows = currentKpiRows.filter(r => r.session === 'overnight');
+
+        if (mode === 'reservations') {
+            if (kpiBreakdownIcon) {
+                kpiBreakdownIcon.className = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#e7f3ec] text-[#1c5c3c] dark:bg-[#1e2220] dark:text-[#6ab88c]';
+                kpiBreakdownIcon.innerHTML = '<i class="bi bi-calendar-check text-base"></i>';
+            }
+            if (kpiBreakdownModalTitle) kpiBreakdownModalTitle.textContent = 'Total Reservations Breakdown';
+            if (kpiBreakdownModalSubtitle) kpiBreakdownModalSubtitle.textContent = 'Active reservations matching your current report filters';
+            if (kpiBreakdownStats) {
+                kpiBreakdownStats.innerHTML = `
+                    <div><span class="text-slate-500 dark:text-slate-400">Reservations:</span> <strong class="text-slate-900 dark:text-white">${totalCount}</strong></div>
+                    <div><span class="text-slate-500 dark:text-slate-400">Daytime:</span> <strong class="text-slate-900 dark:text-white">${daytimeRows.length}</strong></div>
+                    <div><span class="text-slate-500 dark:text-slate-400">Overnight:</span> <strong class="text-slate-900 dark:text-white">${overnightRows.length}</strong></div>
+                `;
+            }
+        } else if (mode === 'guests') {
+            const daytimeGuests = daytimeRows.reduce((s, r) => s + Number(r.guests || 0), 0);
+            const overnightGuests = overnightRows.reduce((s, r) => s + Number(r.guests || 0), 0);
+            const avgGuests = totalCount > 0 ? (totalGuests / totalCount).toFixed(1) : '0';
+            if (kpiBreakdownIcon) {
+                kpiBreakdownIcon.className = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#eaf5e1] text-[#4b8022] dark:bg-[#213316] dark:text-[#96c76e]';
+                kpiBreakdownIcon.innerHTML = '<i class="bi bi-people text-base"></i>';
+            }
+            if (kpiBreakdownModalTitle) kpiBreakdownModalTitle.textContent = 'Total Guests Breakdown';
+            if (kpiBreakdownModalSubtitle) kpiBreakdownModalSubtitle.textContent = 'Visitor volume across filtered reservations';
+            if (kpiBreakdownStats) {
+                kpiBreakdownStats.innerHTML = `
+                    <div><span class="text-slate-500 dark:text-slate-400">Total Guests:</span> <strong class="text-slate-900 dark:text-white">${totalGuests}</strong></div>
+                    <div><span class="text-slate-500 dark:text-slate-400">Avg / Booking:</span> <strong class="text-slate-900 dark:text-white">${avgGuests}</strong></div>
+                    <div><span class="text-slate-500 dark:text-slate-400">Daytime / Overnight:</span> <strong class="text-slate-900 dark:text-white">${daytimeGuests} / ${overnightGuests}</strong></div>
+                `;
+            }
+        } else {
+            const daytimeRev = daytimeRows.reduce((s, r) => s + Number(r.amount || 0), 0);
+            const overnightRev = overnightRows.reduce((s, r) => s + Number(r.amount || 0), 0);
+            const avgRev = totalCount > 0 ? totalRevenue / totalCount : 0;
+            if (kpiBreakdownIcon) {
+                kpiBreakdownIcon.className = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#e5f0f6] text-[#2a6a8f] dark:bg-[#182c38] dark:text-[#6ea9c9]';
+                kpiBreakdownIcon.innerHTML = '<i class="bi bi-cash-coin text-base"></i>';
+            }
+            if (kpiBreakdownModalTitle) kpiBreakdownModalTitle.textContent = 'Total Revenue Breakdown';
+            if (kpiBreakdownModalSubtitle) kpiBreakdownModalSubtitle.textContent = 'Gross revenue from filtered reservations';
+            if (kpiBreakdownStats) {
+                kpiBreakdownStats.innerHTML = `
+                    <div><span class="text-slate-500 dark:text-slate-400">Gross Revenue:</span> <strong class="text-slate-900 dark:text-white">${formatMoney(totalRevenue)}</strong></div>
+                    <div><span class="text-slate-500 dark:text-slate-400">Avg / Booking:</span> <strong class="text-slate-900 dark:text-white">${formatMoney(avgRev)}</strong></div>
+                    <div><span class="text-slate-500 dark:text-slate-400">Day / Night:</span> <strong class="text-slate-900 dark:text-white">${formatMoney(daytimeRev)} / ${formatMoney(overnightRev)}</strong></div>
+                `;
+            }
+        }
+
+        if (kpiBreakdownSearchInput) kpiBreakdownSearchInput.value = '';
+        renderKpiBreakdownTable(currentKpiRows);
+
+        kpiBreakdownModal.classList.remove('hidden');
+        kpiBreakdownModal.classList.add('flex');
+        kpiBreakdownModal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    };
+
+    const closeKpiBreakdownModal = () => {
+        if (!kpiBreakdownModal) return;
+        kpiBreakdownModal.classList.add('hidden');
+        kpiBreakdownModal.classList.remove('flex');
+        kpiBreakdownModal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+    };
+
+    [
+        ['kpiReservationsCard', 'reservations'],
+        ['kpiGuestsCard', 'guests'],
+        ['kpiRevenueCard', 'revenue'],
+    ].forEach(([cardId, mode]) => {
+        const cardEl = document.getElementById(cardId);
+        if (!cardEl) return;
+        cardEl.addEventListener('click', () => openKpiBreakdownModal(mode));
+        cardEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openKpiBreakdownModal(mode);
+            }
+        });
+    });
+
+    closeKpiBreakdownModalBtn?.addEventListener('click', closeKpiBreakdownModal);
+    closeKpiBreakdownModalBtnFooter?.addEventListener('click', closeKpiBreakdownModal);
+    kpiBreakdownModal?.addEventListener('click', (e) => {
+        if (e.target === kpiBreakdownModal || e.target.hasAttribute('data-close-kpi-breakdown-modal')) {
+            closeKpiBreakdownModal();
+        }
+    });
+
+    kpiBreakdownSearchInput?.addEventListener('input', (e) => {
+        const q = (e.target.value || '').trim().toLowerCase();
+        if (!q) {
+            renderKpiBreakdownTable(currentKpiRows);
+            return;
+        }
+        const filtered = currentKpiRows.filter((r) => {
+            const haystack = `${r.id || ''} ${r.customer_name || ''} ${r.amenities || ''} ${r.status || ''} ${r.check_in || ''} ${r.payment_status || ''}`.toLowerCase();
+            return haystack.includes(q);
+        });
+        renderKpiBreakdownTable(filtered);
+    });
+
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+            if (kpiBreakdownModal && !kpiBreakdownModal.classList.contains('hidden')) {
+                closeKpiBreakdownModal();
+                return;
+            }
             if (staffPaymentsDetailModal && !staffPaymentsDetailModal.classList.contains('hidden')) {
                 closeStaffPaymentsDetailModal();
                 return;
