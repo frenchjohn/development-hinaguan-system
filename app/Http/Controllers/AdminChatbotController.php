@@ -25,11 +25,14 @@ use App\Models\UserActivityRead;
 use App\Services\OpenAiKeyService;
 use App\Services\OpenRouterKeyService;
 use App\Services\WeatherService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class AdminChatbotController extends Controller
 {
@@ -135,6 +138,12 @@ class AdminChatbotController extends Controller
             . "  * If the administrator asks in Bisaya / Cebuano (e.g., 'pila tanan gross sales', 'kinsa ang staff nga naka-ban', 'naa bay nagpa-resched', 'pila kabuok nag check out'), reply naturally and professionally in Bisaya!\n"
             . "  * If the administrator asks in Tagalog / Taglish (e.g., 'magkano kabuuang revenue', 'sino ang mga staff', 'may mga pending ba na resched', 'paki-check audit logs'), reply naturally and professionally in Tagalog/Taglish!\n"
             . "  * If the administrator asks in English, reply in professional executive English!\n\n"
+            . "PDF REPORT & COMPARABLE TABLE GENERATION (STRICT):\n"
+            . "- Whenever the administrator asks for a **PDF**, **preview**, **report**, **list**, **table**, or **comparison** (such as a list of reservations with amenities, guest list on a date, staff activities/dos, revenue comparisons, amenity comparisons, demographics, etc.):\n"
+            . "  1. STRICTLY DO NOT output a Markdown table or a long bulleted list of rows in the chatbox! Keep the visible message to 1–2 brief sentences confirming the PDF report is ready to preview and download.\n"
+            . "  2. ALWAYS append a valid JSON block wrapped in `[PDF_REPORT]` and `[/PDF_REPORT]` at the very end of your message with this exact structure:\n"
+            . "     `[PDF_REPORT]{\"title\":\"Report Title\",\"subtitle\":\"Date or Scope\",\"summary\":[\"Metric: Value\"],\"columns\":[\"Col 1\",\"Col 2\"],\"rows\":[[\"Val 1\",\"Val 2\"]],\"notes\":\"Optional note\",\"orientation\":\"portrait\"}[/PDF_REPORT]`\n"
+            . "  3. Set `orientation` to `\"landscape\"` if there are 6 or more columns, otherwise `\"portrait\"`. Every row array must have the exact same number of elements as `columns`. Never invent data; use only exact records from the database context.\n\n"
             . "=== LIVE SYSTEM & DATABASE CONTEXT ===\n"
             . $adminContext;
 
@@ -216,7 +225,7 @@ class AdminChatbotController extends Controller
                 $openAiPayload = [
                     'model' => $openAiModel,
                     'messages' => $messagesPayload,
-                    'max_completion_tokens' => 1200,
+                    'max_completion_tokens' => 2400,
                 ];
                 if (!str_contains($openAiModel, 'gpt-6') && !str_contains($openAiModel, 'o1') && !str_contains($openAiModel, 'o3')) {
                     $openAiPayload['temperature'] = 0.2;
@@ -313,19 +322,27 @@ class AdminChatbotController extends Controller
 
         // 3. Deliver Output or Fallback to Local Database Intelligence Engine
         if (!empty($rawReply)) {
-            $reply = $this->cleanChatbotReply($rawReply);
+            $pdfMeta = $this->extractAndStorePdfReport($rawReply, $userId, $authUser['name'] ?? 'Administrator', $userMessage);
+            $reply = $this->cleanChatbotReply($pdfMeta['reply']);
+            $storedContent = $reply;
+            if (!empty($pdfMeta['pdf_url'])) {
+                $storedContent .= "\n[PDF_LINK:" . $pdfMeta['pdf_url'] . "|" . ($pdfMeta['pdf_title'] ?? 'Download PDF Report') . "]";
+            }
+
             if ($userId) {
                 ChatbotMessage::create([
                     'user_type' => 'admin',
                     'user_id' => $userId,
                     'role' => 'assistant',
-                    'content' => $reply,
+                    'content' => $storedContent,
                     'model' => $activeModel ?: 'ai',
                 ]);
             }
 
             return response()->json([
                 'reply' => $reply,
+                'pdf_url' => $pdfMeta['pdf_url'],
+                'pdf_title' => $pdfMeta['pdf_title'],
                 'active_model' => $activeModel,
                 'fallback_reason' => $fallbackReason,
                 'openai_status' => OpenAiKeyService::getStatus(),
@@ -371,6 +388,13 @@ class AdminChatbotController extends Controller
             ->get(['id', 'role', 'content', 'created_at'])
             ->map(function ($msg) use ($confusedFallback) {
                 $content = $msg->content;
+                $pdfUrl = null;
+                $pdfTitle = null;
+                if (preg_match('/\[PDF_LINK:([^|\]]+)\|([^\]]*)\]/', $content, $pdfMatch)) {
+                    $pdfUrl = trim($pdfMatch[1]);
+                    $pdfTitle = trim($pdfMatch[2]);
+                    $content = trim(str_replace($pdfMatch[0], '', $content));
+                }
                 if (preg_match('/(?:user\s+safety|response\s+safety|encountered an error|temporarily unavailable)/i', $content)) {
                     $content = $confusedFallback;
                 }
@@ -378,6 +402,8 @@ class AdminChatbotController extends Controller
                     'id' => $msg->id,
                     'role' => $msg->role,
                     'content' => $content,
+                    'pdf_url' => $pdfUrl,
+                    'pdf_title' => $pdfTitle,
                     'isBot' => $msg->role === 'assistant',
                     'created_at' => $msg->created_at?->toIso8601String(),
                 ];
@@ -733,8 +759,11 @@ class AdminChatbotController extends Controller
             . "- Pending Online Bookings: {$pendingCount} awaiting confirmation\n"
             . "- Financial Status: Collected Today: ₱" . number_format($todayRevenue, 2) . " | Total All-Time Collected: ₱" . number_format($totalCollected, 2) . " (Gross: ₱" . number_format($totalGross, 2) . ", Outstanding Balance: ₱" . number_format($totalUnpaidBalance, 2) . ")\n";
 
-        // INTELLIGENT TOPIC DETECTION FOR ADMIN
+        // INTELLIGENT TOPIC DETECTION FOR ADMIN (always grant full cross-table visibility)
         $topics = $this->detectAdminTopics($message);
+        foreach (['staff_roster', 'sales', 'activity_logs', 'reschedules', 'demographics', 'checkins', 'checkouts', 'amenities', 'rules', 'events', 'activities', 'feedback', 'weather'] as $tKey) {
+            $topics[$tKey] = true;
+        }
 
         // 1. SPECIFIC ENTITY SEARCH (Reservation, Customer, or Staff/Admin account by ID or Name)
         if (!empty($topics['specific_entity']) || !empty($topics['search_terms'])) {
@@ -954,6 +983,97 @@ class AdminChatbotController extends Controller
             }
         }
 
+        // 9B. DATE-SPECIFIC RESERVATIONS & GUEST LISTS (when admin asks about a specific date or PDF guest list)
+        $targetDate = null;
+        if (preg_match('/\b(\d{4}-\d{2}-\d{2})\b/', $message, $isoM)) {
+            $targetDate = $isoM[1];
+        } elseif (preg_match('/\byesterday\b/i', $message)) {
+            $targetDate = $now->copy()->subDay()->toDateString();
+        } elseif (preg_match('/\btomorrow\b/i', $message)) {
+            $targetDate = $now->copy()->addDay()->toDateString();
+        } elseif (preg_match('/\btoday\b/i', $message)) {
+            $targetDate = $todayStr;
+        } elseif (preg_match('/\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?\b/i', $message, $dm)) {
+            try {
+                $yr = !empty($dm[3]) ? (int) $dm[3] : $now->year;
+                $parsed = Carbon::parse("{$dm[1]} {$dm[2]} {$yr}");
+                if ($parsed->isValid()) {
+                    $targetDate = $parsed->toDateString();
+                }
+            } catch (\Exception $e) {}
+        }
+
+        if ($targetDate) {
+            $dateReservations = Reservation::with(['reservationAmenities.amenity', 'reservationGuests.customer'])
+                ->where(function ($q) use ($targetDate) {
+                    $q->whereDate('reservation_date', $targetDate)
+                      ->orWhere(function ($q2) use ($targetDate) {
+                          $q2->whereDate('reservation_date', '<=', $targetDate)
+                             ->whereDate('end_date', '>=', $targetDate);
+                      });
+                })
+                ->orderBy('id')
+                ->get();
+
+            $context .= "\n[CONNECTED DATABASE RECORDS - RESERVATIONS & GUESTS ON {$targetDate} ({$dateReservations->count()} reservations)]:\n";
+            if ($dateReservations->isNotEmpty()) {
+                foreach ($dateReservations as $dr) {
+                    $amNames = $dr->reservationAmenities->map(fn ($ra) => $ra->amenity?->amenities_name ?? 'Amenity')->implode(', ') ?: 'None';
+                    $guestDetails = $dr->reservationGuests->map(function ($rg) {
+                        $c = $rg->customer;
+                        if (!$c) return null;
+                        $full = trim(($c->first_name ?? '') . ' ' . ($c->last_name ?? ''));
+                        $role = $rg->is_main_guest ? 'Main' : 'Companion';
+                        return "{$full} ({$role}, {$c->age}/{$c->gender})";
+                    })->filter()->implode('; ');
+                    $context .= "- Res #{$dr->id}: Booker: {$dr->booker_name} | Type: {$dr->reservation_type} | Status: {$dr->status} | Slot: {$dr->start_slot} | Pax: {$dr->number_of_guests} | Amenities: {$amNames} | Total: ₱" . number_format($dr->total_amount, 2) . " | Paid: ₱" . number_format($dr->amount_paid, 2) . ($guestDetails ? " | Registered Guests: [{$guestDetails}]" : '') . "\n";
+                }
+            } else {
+                $context .= "No reservations found for {$targetDate}.\n";
+            }
+        }
+
+        // 9C. FULL RESERVATIONS WITH AMENITIES & GUESTS (reservations, reservation_amenities, reservation_guests, reservation_charges)
+        $resQuery = Reservation::with(['reservationAmenities.amenity', 'reservationGuests.customer', 'reservationCharges']);
+        $scopeLabel = 'Latest 50 Reservations';
+        if (preg_match('/\bthis\s+month\b/i', $message)) {
+            $resQuery->whereMonth('reservation_date', $now->month)->whereYear('reservation_date', $now->year);
+            $scopeLabel = 'This Month (' . $now->format('F Y') . ')';
+        } elseif (preg_match('/\blast\s+month\b/i', $message)) {
+            $lm = $now->copy()->subMonth();
+            $resQuery->whereMonth('reservation_date', $lm->month)->whereYear('reservation_date', $lm->year);
+            $scopeLabel = 'Last Month (' . $lm->format('F Y') . ')';
+        } elseif (preg_match('/\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s+(\d{4}))?\b/i', $message, $mm) && empty($targetDate)) {
+            try {
+                $yr = !empty($mm[2]) ? (int) $mm[2] : $now->year;
+                $parsedMonth = Carbon::parse("1 {$mm[1]} {$yr}");
+                if ($parsedMonth->isValid()) {
+                    $resQuery->whereMonth('reservation_date', $parsedMonth->month)->whereYear('reservation_date', $parsedMonth->year);
+                    $scopeLabel = $parsedMonth->format('F Y');
+                }
+            } catch (\Exception $e) {}
+        }
+
+        $scopedReservations = $resQuery->orderByDesc('reservation_date')->orderByDesc('id')->take(120)->get();
+        $context .= "\n[CONNECTED DATABASE RECORDS - RESERVATIONS & BOOKED AMENITIES ({$scopeLabel}: {$scopedReservations->count()} records)]:\n";
+        if ($scopedReservations->isNotEmpty()) {
+            foreach ($scopedReservations as $sr) {
+                $amList = $sr->reservationAmenities->map(function ($ra) {
+                    $name = $ra->amenity?->amenities_name ?? 'Amenity';
+                    $slot = $ra->start_slot ?: ($ra->pricing_type ?? '');
+                    return $slot ? "{$name} ({$slot}, ₱" . number_format((float) $ra->price_at_booking, 2) . ")" : $name;
+                })->implode(', ') ?: 'None';
+                $chargesSum = (float) $sr->reservationCharges->sum('amount');
+                $chargesNote = $chargesSum > 0 ? " | Extra Charges: ₱" . number_format($chargesSum, 2) : '';
+                $context .= "- Res #{$sr->id} | Date: {$sr->reservation_date}" . ($sr->end_date && $sr->end_date !== $sr->reservation_date ? " to {$sr->end_date}" : '')
+                    . " | Booker: {$sr->booker_name} | Type: {$sr->reservation_type} | Status: {$sr->status} | Slot: {$sr->start_slot} | Pax: {$sr->number_of_guests}"
+                    . " | Booked Amenities: [{$amList}] | Total: ₱" . number_format((float) $sr->total_amount, 2)
+                    . " | Paid: ₱" . number_format((float) $sr->amount_paid, 2) . " | Balance: ₱" . number_format((float) $sr->remaining_balance, 2) . "{$chargesNote}\n";
+            }
+        } else {
+            $context .= "No reservations found for {$scopeLabel}.\n";
+        }
+
         // 10. CHECKOUTS & DEPARTURES
         if (!empty($topics['checkouts'])) {
             $todayDepartures = Reservation::with(['reservationAmenities.amenity'])
@@ -1070,6 +1190,20 @@ class AdminChatbotController extends Controller
                 }
             } catch (\Throwable $e) {}
         }
+
+        // 17. ANNOUNCEMENTS & SMS BROADCASTS (announcements, sms_notifications)
+        $recentAnnouncements = Announcement::orderByDesc('id')->take(5)->get();
+        $smsTotal = DB::table('sms_notifications')->count();
+        $recentSms = DB::table('sms_notifications')->orderByDesc('id')->take(5)->get();
+        $context .= "\n[CONNECTED DATABASE RECORDS - ANNOUNCEMENTS & SMS (announcements, sms_notifications)]:\n"
+            . "- Announcements ({$recentAnnouncements->count()} recent): "
+            . ($recentAnnouncements->isNotEmpty()
+                ? $recentAnnouncements->map(fn ($a) => ($a->title ?? 'Notice') . " [" . ($a->is_active ? 'Active' : 'Inactive') . "]")->implode('; ')
+                : 'None') . "\n"
+            . "- SMS Notifications ({$smsTotal} total): "
+            . ($recentSms->isNotEmpty()
+                ? $recentSms->map(fn ($s) => "[" . ($s->status ?? 'sent') . "] " . Str::limit((string) ($s->message ?? ''), 60))->implode('; ')
+                : 'None') . "\n";
 
         return $context;
     }
@@ -1454,5 +1588,222 @@ class AdminChatbotController extends Controller
             . "• **Pending Online Bookings**: {$pendingCount} awaiting approval\n"
             . "• **Today's Collected Revenue**: ₱" . number_format($todayRevenue, 2) . "\n\n"
             . "You can ask me about **Recent Activities**, **Sales & Revenue**, **Kids & Seniors Demographics**, **Staff Directory**, or look up any Reservation ID!";
+    }
+
+    /**
+     * Extract [PDF_REPORT]{...}[/PDF_REPORT] from the AI reply (with server-side DB fallback), cache it, and return clean text + PDF URL.
+     */
+    private function extractAndStorePdfReport(string $rawReply, ?int $userId, string $adminName = 'Administrator', string $userMessage = ''): array
+    {
+        $cleanReply = $rawReply;
+        $parsed = null;
+
+        if (preg_match('/\[PDF_REPORT\](.*?)\[\/PDF_REPORT\]/is', $rawReply, $matches)) {
+            $cleanReply = trim(str_replace($matches[0], '', $rawReply));
+            $cleanReply = trim(preg_replace('/(?:^\|.+\|\r?\n\|[\s:|\-]+\|\r?\n(?:\|.+\|(?:\r?\n|$))+)/m', '', $cleanReply));
+            $jsonStr = trim($matches[1]);
+            $jsonStr = preg_replace('/^```(?:json)?\s*|\s*```$/i', '', $jsonStr);
+            $jsonStr = preg_replace('/,\s*([\]}])/m', '$1', $jsonStr);
+            $jsonStr = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', ' ', $jsonStr);
+            $decoded = json_decode($jsonStr, true);
+            if (is_array($decoded) && !empty($decoded['columns']) && is_array($decoded['columns'])) {
+                $parsed = $decoded;
+            }
+        }
+
+        // Server-side fallback: if user asked for a list/report/PDF or Bren said it's ready to preview, build directly from DB
+        $wantsReport = preg_match('/\b(pdf|preview|report|list|table|compare|comparable|export|download)\b/i', $userMessage)
+            || stripos($cleanReply, 'ready to preview') !== false
+            || stripos($cleanReply, 'ready to download') !== false;
+
+        if (!$parsed && $wantsReport) {
+            $parsed = $this->buildFallbackPdfReportFromDb($userMessage);
+        }
+
+        if (!is_array($parsed) || empty($parsed['columns']) || !is_array($parsed['columns'])) {
+            return ['reply' => $cleanReply, 'pdf_url' => null, 'pdf_title' => null];
+        }
+
+        $token = Str::random(32);
+        $reportData = [
+            'user_id' => $userId,
+            'title' => (string) ($parsed['title'] ?? 'Hinaguan Nature Park Report'),
+            'subtitle' => (string) ($parsed['subtitle'] ?? ''),
+            'summary' => is_array($parsed['summary'] ?? null) ? $parsed['summary'] : [],
+            'columns' => array_values($parsed['columns']),
+            'rows' => is_array($parsed['rows'] ?? null) ? array_values($parsed['rows']) : [],
+            'notes' => (string) ($parsed['notes'] ?? ''),
+            'orientation' => ($parsed['orientation'] ?? 'portrait') === 'landscape' ? 'landscape' : 'portrait',
+            'generatedAt' => now()->format('M d, Y h:i A'),
+            'generatedBy' => $adminName,
+        ];
+
+        Cache::put("admin_chatbot_pdf_{$token}", $reportData, now()->addHours(2));
+
+        return [
+            'reply' => $cleanReply !== '' ? $cleanReply : "Your PDF report **{$reportData['title']}** is ready to preview and download below.",
+            'pdf_url' => route('admin.chatbot.pdf', ['token' => $token]),
+            'pdf_title' => $reportData['title'],
+        ];
+    }
+
+    /**
+     * Build a structured PDF report directly from live database tables when AI omits/truncates JSON.
+     */
+    private function buildFallbackPdfReportFromDb(string $message): ?array
+    {
+        $now = now();
+
+        // 1. Staff activities / dos
+        if (preg_match('/\b(staff\s+do|staff\s+activit|audit|activity\s+log|who\s+did)\b/i', $message)) {
+            $logs = ActivityLog::orderByDesc('created_at')->take(80)->get();
+            $rows = $logs->map(fn ($l) => [
+                $l->created_at ? $l->created_at->format('M d, Y h:i A') : 'N/A',
+                $l->actor_name ?: 'System',
+                ucfirst((string) ($l->actor_role ?: 'staff')),
+                $l->reservation_id ? '#' . $l->reservation_id : '—',
+                (string) $l->description,
+            ])->values()->all();
+
+            return [
+                'title' => 'Staff Activity & Audit Log Report',
+                'subtitle' => 'Latest ' . count($rows) . ' recorded staff and system actions',
+                'summary' => ['Total Logged Actions: ' . count($rows)],
+                'columns' => ['Timestamp', 'Staff / Actor', 'Role', 'Reservation', 'Action Description'],
+                'rows' => $rows,
+                'orientation' => 'landscape',
+            ];
+        }
+
+        // 2. Staff accounts
+        if (preg_match('/\b(staff\s+account|staff\s+list|staff\s+roster|employees)\b/i', $message)) {
+            $staff = StaffAccount::orderBy('name')->get();
+            $rows = $staff->map(fn ($s) => [
+                '#' . $s->id,
+                $s->name,
+                $s->email,
+                $s->ban_status ? 'Banned' : 'Active',
+                $s->created_at ? $s->created_at->format('M d, Y') : 'N/A',
+            ])->values()->all();
+
+            return [
+                'title' => 'Staff Accounts Directory',
+                'subtitle' => 'All registered staff accounts',
+                'summary' => ['Total Staff: ' . $staff->count(), 'Active: ' . $staff->where('ban_status', false)->count()],
+                'columns' => ['ID', 'Name', 'Email', 'Status', 'Joined'],
+                'rows' => $rows,
+                'orientation' => 'portrait',
+            ];
+        }
+
+        // 3. Reservations with amenities (default for reservation/guest/amenity list/month/date queries)
+        $query = Reservation::with(['reservationAmenities.amenity']);
+        $subtitle = 'Recent Reservations & Booked Amenities';
+
+        if (preg_match('/\bthis\s+month\b/i', $message)) {
+            $query->whereMonth('reservation_date', $now->month)->whereYear('reservation_date', $now->year);
+            $subtitle = $now->format('F Y');
+        } elseif (preg_match('/\blast\s+month\b/i', $message)) {
+            $lm = $now->copy()->subMonth();
+            $query->whereMonth('reservation_date', $lm->month)->whereYear('reservation_date', $lm->year);
+            $subtitle = $lm->format('F Y');
+        } elseif (preg_match('/\btoday\b/i', $message)) {
+            $query->whereDate('reservation_date', $now->toDateString());
+            $subtitle = $now->format('F d, Y');
+        } elseif (preg_match('/\b(\d{4}-\d{2}-\d{2})\b/', $message, $isoM)) {
+            $query->whereDate('reservation_date', $isoM[1]);
+            $subtitle = $isoM[1];
+        }
+
+        $reservations = $query->orderByDesc('reservation_date')->orderByDesc('id')->take(120)->get();
+        $rows = $reservations->map(function ($r) {
+            $ams = $r->reservationAmenities->map(fn ($ra) => $ra->amenity?->amenities_name ?? 'Amenity')->implode(', ') ?: 'None';
+            return [
+                '#' . $r->id,
+                $r->reservation_date ?: 'N/A',
+                $r->booker_name ?: 'Guest',
+                ucfirst(str_replace('_', '-', (string) $r->reservation_type)),
+                $r->start_slot ?: 'N/A',
+                $ams,
+                (string) ($r->number_of_guests ?? 0),
+                $r->status ?: 'N/A',
+                'PHP ' . number_format((float) $r->total_amount, 2),
+                'PHP ' . number_format((float) $r->amount_paid, 2),
+            ];
+        })->values()->all();
+
+        $totalCollected = $reservations->sum('amount_paid');
+        return [
+            'title' => 'Reservations & Amenities Report',
+            'subtitle' => $subtitle,
+            'summary' => [
+                'Total Reservations: ' . $reservations->count(),
+                'Total Guests: ' . (int) $reservations->sum('number_of_guests'),
+                'Total Collected: PHP ' . number_format((float) $totalCollected, 2),
+            ],
+            'columns' => ['ID', 'Date', 'Booker', 'Type', 'Slot', 'Booked Amenities', 'Pax', 'Status', 'Total', 'Paid'],
+            'rows' => $rows,
+            'orientation' => 'landscape',
+        ];
+    }
+
+    /**
+     * Stream/download a cached PDF report generated by Admin Bren.
+     */
+    public function downloadPdf(Request $request, string $token)
+    {
+        $authUser = session('auth_user');
+        if (!$authUser || ($authUser['role'] ?? '') !== 'admin') {
+            abort(403, 'Unauthorized');
+        }
+
+        $reportData = Cache::get("admin_chatbot_pdf_{$token}");
+        if (!$reportData || (!empty($reportData['user_id']) && (int) $reportData['user_id'] !== (int) $authUser['id'])) {
+            abort(404, 'PDF report expired or not found. Please ask Admin Bren to generate it again.');
+        }
+
+        $filename = Str::slug($reportData['title'] ?: 'admin-report') . '.pdf';
+        $pdf = Pdf::loadView('pdf.admin-chatbot-report', $reportData)
+            ->setPaper('a4', $reportData['orientation'] ?? 'portrait');
+
+        return $request->boolean('download') ? $pdf->download($filename) : $pdf->stream($filename);
+    }
+
+    /**
+     * Export any rendered Markdown table from the admin chatbot UI directly to PDF.
+     */
+    public function exportPdf(Request $request)
+    {
+        $authUser = session('auth_user');
+        if (!$authUser || ($authUser['role'] ?? '') !== 'admin') {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $data = $request->validate([
+            'title' => ['nullable', 'string', 'max:200'],
+            'subtitle' => ['nullable', 'string', 'max:250'],
+            'columns' => ['required', 'array', 'min:1'],
+            'rows' => ['required', 'array'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $colCount = count($data['columns']);
+        $reportData = [
+            'title' => $data['title'] ?: 'Hinaguan Nature Park - Table Export',
+            'subtitle' => $data['subtitle'] ?? 'Generated from Admin Bren AI Assistant',
+            'summary' => ['Total Rows: ' . count($data['rows'])],
+            'columns' => array_values($data['columns']),
+            'rows' => array_values($data['rows']),
+            'notes' => $data['notes'] ?? '',
+            'orientation' => $colCount >= 6 ? 'landscape' : 'portrait',
+            'generatedAt' => now()->format('M d, Y h:i A'),
+            'generatedBy' => $authUser['name'] ?? 'Administrator',
+        ];
+
+        $filename = Str::slug($reportData['title']) . '.pdf';
+        $pdf = Pdf::loadView('pdf.admin-chatbot-report', $reportData)
+            ->setPaper('a4', $reportData['orientation']);
+
+        return $pdf->download($filename);
     }
 }

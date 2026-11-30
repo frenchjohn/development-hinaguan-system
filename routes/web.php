@@ -557,6 +557,8 @@ Route::post('/admin-chatbot', [AdminChatbotController::class, 'chat'])->name('ad
 Route::get('/admin-chatbot/history', [AdminChatbotController::class, 'history'])->name('admin.chatbot.history');
 Route::post('/admin-chatbot/clear', [AdminChatbotController::class, 'clear'])->name('admin.chatbot.clear');
 Route::get('/admin-chatbot/proactive', [AdminChatbotController::class, 'proactiveMessage'])->name('admin.chatbot.proactive');
+Route::get('/admin-chatbot/pdf/{token}', [AdminChatbotController::class, 'downloadPdf'])->name('admin.chatbot.pdf');
+Route::post('/admin-chatbot/pdf/export', [AdminChatbotController::class, 'exportPdf'])->name('admin.chatbot.pdf.export');
 
 Route::post('/guest-chatbot', [GuestChatbotController::class, 'chat'])->name('chatbot.guest')->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class]);
 
