@@ -136,8 +136,37 @@ function initAdminChatbot() {
     let isOpen = prefs.isOpen || false;
     let selectedModel = prefs.selectedModel || null;
     let conversationCleared = false;
+    let isClearingConversation = false;
     let clearArmTimer = null;
     let messages = [];
+    const defaultInputPlaceholder = chatbotInput?.getAttribute('placeholder') || '';
+
+    const setClearingState = (clearing) => {
+        isClearingConversation = clearing;
+        if (chatbotInput) {
+            chatbotInput.disabled = clearing;
+            if (clearing) {
+                chatbotInput.setAttribute('placeholder', 'Clearing conversation...');
+            } else {
+                chatbotInput.setAttribute('placeholder', defaultInputPlaceholder);
+            }
+        }
+        if (chatbotSend) chatbotSend.disabled = clearing;
+        if (chatbotClear) chatbotClear.disabled = clearing;
+        document.querySelectorAll('[data-quick-reply]').forEach((chip) => {
+            chip.disabled = clearing;
+        });
+
+        if (clearing && chatbotMessages) {
+            if (chatbotQuick) chatbotQuick.hidden = true;
+            chatbotMessages.innerHTML = `
+                <div class="flex flex-col items-center justify-center gap-2 py-10 text-xs text-slate-500">
+                    <span class="inline-block h-5 w-5 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent"></span>
+                    <span>Clearing conversation...</span>
+                </div>
+            `;
+        }
+    };
 
     const getBotLogoUrl = () => {
         return chatbotWidget?.getAttribute('data-logo')
@@ -502,9 +531,11 @@ function initAdminChatbot() {
     });
 
     chatbotConfirmDelete?.addEventListener('click', async () => {
+        if (isClearingConversation) return;
         closeDeleteModal();
         conversationCleared = true;
         messages = [];
+        setClearingState(true);
 
         try {
             await fetch('/admin-chatbot/clear', {
@@ -519,6 +550,8 @@ function initAdminChatbot() {
             });
         } catch (e) {
             console.error('Error clearing admin chatbot history in database:', e);
+        } finally {
+            setClearingState(false);
         }
 
         showWelcomeMessage();
@@ -529,7 +562,7 @@ function initAdminChatbot() {
     // Quick-reply chips
     document.querySelectorAll('[data-quick-reply]').forEach((chip) => {
         chip.addEventListener('click', () => {
-            if (!chatbotInput || !chatbotForm) return;
+            if (isClearingConversation || !chatbotInput || !chatbotForm) return;
             chatbotInput.value = chip.dataset.quickReply || '';
             if (typeof chatbotForm.requestSubmit === 'function') {
                 chatbotForm.requestSubmit();
@@ -582,6 +615,7 @@ function initAdminChatbot() {
     // Form submit
     chatbotForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (isClearingConversation) return;
 
         const message = chatbotInput.value.trim();
         if (!message) return;
@@ -654,8 +688,10 @@ function initAdminChatbot() {
             if (conversationCleared) return;
             addMessage('I apologize, but the admin intelligence service is temporarily unavailable.', true);
         } finally {
-            chatbotSend.disabled = false;
-            chatbotInput?.focus();
+            chatbotSend.disabled = isClearingConversation;
+            if (!isClearingConversation) {
+                chatbotInput?.focus();
+            }
         }
     });
 

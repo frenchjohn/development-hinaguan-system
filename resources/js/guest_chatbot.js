@@ -924,9 +924,9 @@ document.addEventListener('DOMContentLoaded', () => {
             december: 12, dec: 12
         };
 
-        // Range like: "Nov 25 to Nov 27", "Nov 25 - 28", "December 1 to 5", "Nov 25 to Dec 2"
+        // Range like: "Nov 25 to Nov 27", "Nov25 to 27", "Nov 25 - 28", "December 1 to 5", "Nov 25 to Dec 2"
         if (!startDate) {
-            const rangeRegex = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*(\d{4}))?\s*(?:to|until|-|–|hangtod|hanggang)\s*(?:(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+)?(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*(\d{4}))?\b/i;
+            const rangeRegex = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s*(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*(\d{4}))?\s*(?:to|until|-|–|hangtod|hanggang)\s*(?:(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s*)?(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*(\d{4}))?\b/i;
             const rMatch = text.match(rangeRegex);
             if (rMatch) {
                 const m1 = monthMap[rMatch[1].toLowerCase()];
@@ -942,9 +942,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        // Single month day: "Nov 25", "November 25, 2026", "25 Nov"
+        // Single month day: "Nov 25", "Nov25", "November 25, 2026", "25 Nov"
         if (!startDate) {
-            const singleRegex = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*(\d{4}))?\b/i;
+            const singleRegex = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s*(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*(\d{4}))?\b/i;
             const sMatch = text.match(singleRegex);
             if (sMatch) {
                 const m = monthMap[sMatch[1].toLowerCase()];
@@ -3904,12 +3904,14 @@ document.addEventListener('DOMContentLoaded', () => {
             if (bookingDraft.tentativeDate && !bookingDraft.startDate && (hasAffirmation || parsedDate.startDate === bookingDraft.tentativeDate)) {
                 bookingDraft.active = true;
                 bookingDraft.startDate = bookingDraft.tentativeDate;
-                bookingDraft.endDate = bookingDraft.startDate;
+                bookingDraft.endDate = parsedDate.endDate || bookingDraft.tentativeEndDate || bookingDraft.startDate;
                 bookingDraft.startSlot = parsedDate.startSlot || bookingDraft.tentativeSlot || null;
-                bookingDraft.endSlot = bookingDraft.startSlot;
+                bookingDraft.endSlot = parsedDate.endSlot || bookingDraft.tentativeEndSlot || bookingDraft.startSlot;
                 bookingDraft.slot = bookingDraft.startSlot;
                 bookingDraft.tentativeDate = null;
+                bookingDraft.tentativeEndDate = null;
                 bookingDraft.tentativeSlot = null;
+                bookingDraft.tentativeEndSlot = null;
                 if (!bookingDraft.startSlot) {
                     bookingDraft.step = 'date_slot';
                 } else if (!bookingDraft.amenities || bookingDraft.amenities.length === 0) {
@@ -3924,7 +3926,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 bookingDraft.endSlot = parsedDate.endSlot || parsedDate.startSlot || null;
                 bookingDraft.slot = parsedDate.startSlot || null;
                 bookingDraft.tentativeDate = null;
+                bookingDraft.tentativeEndDate = null;
                 bookingDraft.tentativeSlot = null;
+                bookingDraft.tentativeEndSlot = null;
                 if (!bookingDraft.startSlot) {
                     bookingDraft.step = 'date_slot';
                 } else if (!bookingDraft.amenities || bookingDraft.amenities.length === 0) {
@@ -3934,7 +3938,9 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 bookingDraft.active = true;
                 bookingDraft.tentativeDate = parsedDate.startDate;
+                bookingDraft.tentativeEndDate = parsedDate.endDate || parsedDate.startDate;
                 bookingDraft.tentativeSlot = parsedDate.startSlot || null;
+                bookingDraft.tentativeEndSlot = parsedDate.endSlot || parsedDate.startSlot || null;
                 saveBookingDraft();
             }
 

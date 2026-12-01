@@ -2964,6 +2964,22 @@ window.AppPage['admin_reports'] = function () {
 
     let activeKpiMode = 'reservations';
     let currentKpiRows = [];
+    let kpiFilteredRows = [];
+    let kpiCurrentPage = 1;
+    const KPI_PAGE_SIZE = 100;
+
+    const kpiBreakdownPrevBtn = document.getElementById('kpiBreakdownPrevBtn');
+    const kpiBreakdownNextBtn = document.getElementById('kpiBreakdownNextBtn');
+    const kpiBreakdownPageNumbers = document.getElementById('kpiBreakdownPageNumbers');
+    const kpiReservationDetailModal = document.getElementById('kpiReservationDetailModal');
+    const kpiResDetailTitle = document.getElementById('kpiResDetailTitle');
+    const kpiResDetailStatusBadge = document.getElementById('kpiResDetailStatusBadge');
+    const kpiResDetailTypeBadge = document.getElementById('kpiResDetailTypeBadge');
+    const kpiResDetailSubtitle = document.getElementById('kpiResDetailSubtitle');
+    const kpiResDetailBody = document.getElementById('kpiResDetailBody');
+    const closeKpiResDetailBtn = document.getElementById('closeKpiResDetailBtn');
+    const closeKpiResDetailBtnFooter = document.getElementById('closeKpiResDetailBtnFooter');
+    const backToKpiBreakdownBtn = document.getElementById('backToKpiBreakdownBtn');
 
     const escapeKpiHtml = (val) => String(val ?? '')
         .replace(/&/g, '&amp;')
@@ -2989,8 +3005,55 @@ window.AppPage['admin_reports'] = function () {
         return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/25';
     };
 
+    const renderKpiPaginationControls = (totalRows) => {
+        const totalPages = Math.max(1, Math.ceil(totalRows / KPI_PAGE_SIZE));
+        if (kpiCurrentPage > totalPages) kpiCurrentPage = totalPages;
+        if (kpiCurrentPage < 1) kpiCurrentPage = 1;
+
+        if (kpiBreakdownPrevBtn) kpiBreakdownPrevBtn.disabled = kpiCurrentPage <= 1 || totalRows === 0;
+        if (kpiBreakdownNextBtn) kpiBreakdownNextBtn.disabled = kpiCurrentPage >= totalPages || totalRows === 0;
+
+        if (kpiBreakdownPageNumbers) {
+            kpiBreakdownPageNumbers.innerHTML = '';
+            const addBtn = (p) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = p;
+                btn.className = p === kpiCurrentPage
+                    ? 'inline-flex h-8 min-w-[32px] items-center justify-center rounded-lg bg-[#1c5c3c] px-2 text-xs font-semibold text-white cursor-default'
+                    : 'inline-flex h-8 min-w-[32px] cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10';
+                btn.addEventListener('click', () => {
+                    kpiCurrentPage = p;
+                    renderKpiBreakdownTable(kpiFilteredRows);
+                });
+                kpiBreakdownPageNumbers.appendChild(btn);
+            };
+            const addEllipsis = () => {
+                const s = document.createElement('span');
+                s.textContent = '…';
+                s.className = 'px-1 text-xs text-slate-400 select-none';
+                kpiBreakdownPageNumbers.appendChild(s);
+            };
+
+            if (totalPages <= 7) {
+                for (let p = 1; p <= totalPages; p++) addBtn(p);
+            } else {
+                addBtn(1);
+                let s = Math.max(2, kpiCurrentPage - 1);
+                let e = Math.min(totalPages - 1, kpiCurrentPage + 1);
+                if (kpiCurrentPage <= 3) { s = 2; e = 4; }
+                else if (kpiCurrentPage >= totalPages - 2) { s = totalPages - 3; e = totalPages - 1; }
+                if (s > 2) addEllipsis();
+                for (let p = s; p <= e; p++) addBtn(p);
+                if (e < totalPages - 1) addEllipsis();
+                addBtn(totalPages);
+            }
+        }
+    };
+
     const renderKpiBreakdownTable = (rows) => {
         if (!kpiBreakdownTableHead || !kpiBreakdownTableBody || !kpiBreakdownTableFoot) return;
+        kpiFilteredRows = rows || [];
 
         const isGuests = activeKpiMode === 'guests';
         const isRevenue = activeKpiMode === 'revenue';
@@ -3010,7 +3073,9 @@ window.AppPage['admin_reports'] = function () {
             </tr>
         `;
 
-        if (!rows.length) {
+        renderKpiPaginationControls(kpiFilteredRows.length);
+
+        if (!kpiFilteredRows.length) {
             kpiBreakdownTableBody.innerHTML = `
                 <tr>
                     <td colspan="7" class="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400">
@@ -3023,14 +3088,20 @@ window.AppPage['admin_reports'] = function () {
             return;
         }
 
-        let totalGuests = 0;
-        let totalAmount = 0;
+        const startIdx = (kpiCurrentPage - 1) * KPI_PAGE_SIZE;
+        const endIdx = Math.min(startIdx + KPI_PAGE_SIZE, kpiFilteredRows.length);
+        const pageRows = kpiFilteredRows.slice(startIdx, endIdx);
 
-        kpiBreakdownTableBody.innerHTML = rows.map((r) => {
+        let totalGuestsAll = 0;
+        let totalAmountAll = 0;
+        kpiFilteredRows.forEach((r) => {
+            totalGuestsAll += Number(r.guests || 0);
+            totalAmountAll += Number(r.amount || 0);
+        });
+
+        kpiBreakdownTableBody.innerHTML = pageRows.map((r) => {
             const guests = Number(r.guests || 0);
             const amount = Number(r.amount || 0);
-            totalGuests += guests;
-            totalAmount += amount;
 
             const idStr = `#${String(r.id || '').padStart(4, '0')}`;
             const sessionLabel = r.session === 'overnight' ? 'Overnight' : 'Daytime';
@@ -3046,8 +3117,8 @@ window.AppPage['admin_reports'] = function () {
                        <td class="px-4 py-2.5 text-right font-semibold text-slate-900 dark:text-white whitespace-nowrap">${formatMoney(amount)}</td>`;
 
             return `
-                <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
-                    <td class="px-4 py-2.5 font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">${escapeKpiHtml(idStr)}</td>
+                <tr class="kpi-breakdown-row cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.04]" data-reservation-id="${escapeKpiHtml(r.id)}" title="Click to view reservation details & staff handler">
+                    <td class="px-4 py-2.5 font-semibold text-[#1c5c3c] dark:text-emerald-400 whitespace-nowrap">${escapeKpiHtml(idStr)}</td>
                     <td class="px-3 py-2.5 font-medium text-slate-900 dark:text-white">${escapeKpiHtml(r.customer_name || 'Guest')}</td>
                     <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">${checkInStr}</td>
                     <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 max-w-[220px] truncate" title="${escapeKpiHtml(r.amenities || 'None')}">${escapeKpiHtml(r.amenities || 'None')}</td>
@@ -3061,23 +3132,127 @@ window.AppPage['admin_reports'] = function () {
 
         kpiBreakdownTableFoot.innerHTML = isRevenue
             ? `<tr>
-                   <td colspan="6" class="px-4 py-2.5 text-[11px] uppercase tracking-wider">Total (${rows.length} ${rows.length === 1 ? 'reservation' : 'reservations'})</td>
-                   <td class="px-4 py-2.5 text-right text-sm text-[#2a6a8f] dark:text-[#6ea9c9] whitespace-nowrap">${formatMoney(totalAmount)}</td>
+                   <td colspan="6" class="px-4 py-2.5 text-[11px] uppercase tracking-wider">Total (${kpiFilteredRows.length} ${kpiFilteredRows.length === 1 ? 'reservation' : 'reservations'})</td>
+                   <td class="px-4 py-2.5 text-right text-sm text-[#2a6a8f] dark:text-[#6ea9c9] whitespace-nowrap">${formatMoney(totalAmountAll)}</td>
                </tr>`
             : isGuests
                 ? `<tr>
-                       <td colspan="6" class="px-4 py-2.5 text-[11px] uppercase tracking-wider">Total (${rows.length} ${rows.length === 1 ? 'reservation' : 'reservations'})</td>
-                       <td class="px-4 py-2.5 text-right text-sm text-[#4b8022] dark:text-[#96c76e] whitespace-nowrap">${totalGuests} guests</td>
+                       <td colspan="6" class="px-4 py-2.5 text-[11px] uppercase tracking-wider">Total (${kpiFilteredRows.length} ${kpiFilteredRows.length === 1 ? 'reservation' : 'reservations'})</td>
+                       <td class="px-4 py-2.5 text-right text-sm text-[#4b8022] dark:text-[#96c76e] whitespace-nowrap">${totalGuestsAll} guests</td>
                    </tr>`
                 : `<tr>
-                       <td colspan="5" class="px-4 py-2.5 text-[11px] uppercase tracking-wider">Total (${rows.length} ${rows.length === 1 ? 'reservation' : 'reservations'})</td>
-                       <td class="px-3 py-2.5 text-right whitespace-nowrap">${totalGuests}</td>
-                       <td class="px-4 py-2.5 text-right whitespace-nowrap">${formatMoney(totalAmount)}</td>
+                       <td colspan="5" class="px-4 py-2.5 text-[11px] uppercase tracking-wider">Total (${kpiFilteredRows.length} ${kpiFilteredRows.length === 1 ? 'reservation' : 'reservations'})</td>
+                       <td class="px-3 py-2.5 text-right whitespace-nowrap">${totalGuestsAll}</td>
+                       <td class="px-4 py-2.5 text-right whitespace-nowrap">${formatMoney(totalAmountAll)}</td>
                    </tr>`;
 
         if (kpiBreakdownFooterCount) {
-            kpiBreakdownFooterCount.textContent = `Showing ${rows.length} of ${currentKpiRows.length} records`;
+            kpiBreakdownFooterCount.textContent = `Showing ${startIdx + 1}–${endIdx} of ${kpiFilteredRows.length} records`;
         }
+    };
+
+    const openKpiReservationDetailModal = (row) => {
+        if (!kpiReservationDetailModal || !row) return;
+        const idStr = `#${String(row.id || '').padStart(4, '0')}`;
+        if (kpiResDetailTitle) kpiResDetailTitle.textContent = `Reservation ${idStr} · ${row.customer_name || 'Guest'}`;
+        if (kpiResDetailStatusBadge) {
+            kpiResDetailStatusBadge.className = `inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold ${getKpiStatusBadge(row.status)}`;
+            kpiResDetailStatusBadge.textContent = row.status || 'Pending';
+        }
+        if (kpiResDetailTypeBadge) {
+            kpiResDetailTypeBadge.textContent = row.reservation_type || 'Online';
+        }
+        if (kpiResDetailSubtitle) {
+            kpiResDetailSubtitle.textContent = 'Guest details, stay schedule, and staff handling log';
+        }
+
+        const handlers = Array.isArray(row.staff_handlers) ? row.staff_handlers : [];
+        const uniqueStaffNames = Array.from(new Set(handlers.map(h => h.staff_name).filter(Boolean)));
+        const primaryHandler = uniqueStaffNames.length ? uniqueStaffNames.join(', ') : 'None yet (Online booking / awaiting staff)';
+        const stayDays = Number(row.total_days || 1);
+        const stayLabel = stayDays > 1 ? `${stayDays} Days` : '1 Day';
+        const schedText = (row.end_date && row.end_date !== row.check_in)
+            ? `${row.check_in || '—'} (${row.start_slot || 'Daytime'}) → ${row.end_date} (${row.end_slot || 'Daytime'})`
+            : `${row.check_in || '—'} · ${row.start_slot || (row.session === 'overnight' ? 'Overnight' : 'Daytime')}`;
+
+        const handlersHtml = handlers.length > 0
+            ? `<div class="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.02]">
+                ${handlers.map(h => `
+                    <div class="flex items-start justify-between gap-3 px-3.5 py-2.5">
+                        <div class="min-w-0">
+                            <div class="font-semibold text-slate-900 dark:text-white">${escapeKpiHtml(h.staff_name)}</div>
+                            <div class="text-[11px] text-slate-600 dark:text-slate-300">${escapeKpiHtml(h.title)}${h.description ? ' — ' + escapeKpiHtml(h.description) : ''}</div>
+                        </div>
+                        <div class="shrink-0 text-right">
+                            ${h.payment_amount > 0 ? `<div class="font-semibold text-emerald-700 dark:text-emerald-400">${formatMoney(h.payment_amount)}</div>` : ''}
+                            <div class="text-[11px] text-slate-400">${escapeKpiHtml(h.timestamp || '')}</div>
+                        </div>
+                    </div>
+                `).join('')}
+               </div>`
+            : `<div class="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-3 text-slate-500 dark:border-white/10 dark:bg-white/[0.02] dark:text-slate-400">
+                   No staff action has been recorded for this reservation yet.
+               </div>`;
+
+        if (kpiResDetailBody) {
+            kpiResDetailBody.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div class="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-white/10 dark:bg-white/[0.03]">
+                        <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Guest / Booker</div>
+                        <div class="mt-0.5 font-semibold text-slate-900 dark:text-white">${escapeKpiHtml(row.customer_name || 'Guest')}</div>
+                        <div class="mt-1 text-[11px] text-slate-600 dark:text-slate-300">
+                            ${row.phone ? escapeKpiHtml(row.phone) : 'No phone'}${row.email ? ' · ' + escapeKpiHtml(row.email) : ''}
+                        </div>
+                    </div>
+                    <div class="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-white/10 dark:bg-white/[0.03]">
+                        <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Handled By (Staff)</div>
+                        <div class="mt-0.5 font-semibold text-slate-900 dark:text-white">${escapeKpiHtml(primaryHandler)}</div>
+                        <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">${handlers.length} logged staff ${handlers.length === 1 ? 'action' : 'actions'}</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <div class="rounded-lg border border-slate-200 px-3 py-2 dark:border-white/10">
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Guests</div>
+                        <div class="mt-0.5 font-semibold text-slate-900 dark:text-white">${Number(row.guests || 0)} pax</div>
+                    </div>
+                    <div class="rounded-lg border border-slate-200 px-3 py-2 dark:border-white/10">
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Duration</div>
+                        <div class="mt-0.5 font-semibold text-slate-900 dark:text-white">${stayLabel}</div>
+                    </div>
+                    <div class="rounded-lg border border-slate-200 px-3 py-2 dark:border-white/10">
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Payment</div>
+                        <div class="mt-0.5 font-semibold text-slate-900 dark:text-white">${escapeKpiHtml(row.payment_status || 'Paid')}</div>
+                    </div>
+                    <div class="rounded-lg border border-slate-200 px-3 py-2 dark:border-white/10">
+                        <div class="text-[11px] text-slate-500 dark:text-slate-400">Amount Paid</div>
+                        <div class="mt-0.5 font-semibold text-slate-900 dark:text-white">${formatMoney(row.amount)}</div>
+                    </div>
+                </div>
+
+                <div class="rounded-lg border border-slate-200 px-3.5 py-2.5 dark:border-white/10">
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">Schedule &amp; Amenities</div>
+                    <div class="mt-0.5 font-medium text-slate-900 dark:text-white">${escapeKpiHtml(schedText)}</div>
+                    <div class="mt-1 text-slate-600 dark:text-slate-300">Amenities: ${escapeKpiHtml(row.amenities || 'None')}</div>
+                </div>
+
+                <div>
+                    <div class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Staff Handling Activity</div>
+                    ${handlersHtml}
+                </div>
+            `;
+        }
+
+        kpiReservationDetailModal.classList.remove('hidden');
+        kpiReservationDetailModal.classList.add('flex');
+        kpiReservationDetailModal.setAttribute('aria-hidden', 'false');
+    };
+
+    const closeKpiReservationDetailModal = () => {
+        if (!kpiReservationDetailModal) return;
+        kpiReservationDetailModal.classList.add('hidden');
+        kpiReservationDetailModal.classList.remove('flex');
+        kpiReservationDetailModal.setAttribute('aria-hidden', 'true');
     };
 
     const openKpiBreakdownModal = (mode) => {
@@ -3142,6 +3317,7 @@ window.AppPage['admin_reports'] = function () {
         }
 
         if (kpiBreakdownSearchInput) kpiBreakdownSearchInput.value = '';
+        kpiCurrentPage = 1;
         renderKpiBreakdownTable(currentKpiRows);
 
         kpiBreakdownModal.classList.remove('hidden');
@@ -3184,6 +3360,7 @@ window.AppPage['admin_reports'] = function () {
 
     kpiBreakdownSearchInput?.addEventListener('input', (e) => {
         const q = (e.target.value || '').trim().toLowerCase();
+        kpiCurrentPage = 1;
         if (!q) {
             renderKpiBreakdownTable(currentKpiRows);
             return;
@@ -3195,8 +3372,46 @@ window.AppPage['admin_reports'] = function () {
         renderKpiBreakdownTable(filtered);
     });
 
+    kpiBreakdownPrevBtn?.addEventListener('click', () => {
+        if (kpiCurrentPage > 1) {
+            kpiCurrentPage--;
+            renderKpiBreakdownTable(kpiFilteredRows);
+        }
+    });
+
+    kpiBreakdownNextBtn?.addEventListener('click', () => {
+        const totalPages = Math.max(1, Math.ceil(kpiFilteredRows.length / KPI_PAGE_SIZE));
+        if (kpiCurrentPage < totalPages) {
+            kpiCurrentPage++;
+            renderKpiBreakdownTable(kpiFilteredRows);
+        }
+    });
+
+    kpiBreakdownTableBody?.addEventListener('click', (e) => {
+        const tr = e.target.closest('tr.kpi-breakdown-row');
+        if (!tr) return;
+        const resId = tr.dataset.reservationId;
+        const found = currentKpiRows.find(r => String(r.id) === String(resId));
+        if (found) {
+            openKpiReservationDetailModal(found);
+        }
+    });
+
+    closeKpiResDetailBtn?.addEventListener('click', closeKpiReservationDetailModal);
+    closeKpiResDetailBtnFooter?.addEventListener('click', closeKpiReservationDetailModal);
+    backToKpiBreakdownBtn?.addEventListener('click', closeKpiReservationDetailModal);
+    kpiReservationDetailModal?.addEventListener('click', (e) => {
+        if (e.target === kpiReservationDetailModal || e.target.hasAttribute('data-close-kpi-res-detail')) {
+            closeKpiReservationDetailModal();
+        }
+    });
+
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+            if (kpiReservationDetailModal && !kpiReservationDetailModal.classList.contains('hidden')) {
+                closeKpiReservationDetailModal();
+                return;
+            }
             if (kpiBreakdownModal && !kpiBreakdownModal.classList.contains('hidden')) {
                 closeKpiBreakdownModal();
                 return;
@@ -3303,14 +3518,10 @@ window.AppPage['admin_reports'] = function () {
     };
 
     const switchSection = (mode) => {
-        const tabs = [tabMatrix, tabStandard, tabAi];
-        [sectionMatrix, sectionStandard, sectionAi].forEach(s => s?.classList.add('hidden'));
+        const tabs = [tabMatrix, tabStandard];
+        [sectionMatrix, sectionStandard].forEach(s => s?.classList.add('hidden'));
 
-        if (mode === 'ai') {
-            setTabButtonActive(tabAi, tabs);
-            sectionAi?.classList.remove('hidden');
-            localStorage.setItem('admin_reports_active_tab', 'ai');
-        } else if (mode === 'standard') {
+        if (mode === 'standard') {
             setTabButtonActive(tabStandard, tabs);
             sectionStandard?.classList.remove('hidden');
             localStorage.setItem('admin_reports_active_tab', 'standard');
@@ -3329,7 +3540,6 @@ window.AppPage['admin_reports'] = function () {
 
     tabMatrix?.addEventListener('click', () => switchSection('matrix'));
     tabStandard?.addEventListener('click', () => switchSection('standard'));
-    tabAi?.addEventListener('click', () => switchSection('ai'));
 
     // Observe size changes on standard reports section so charts reliably resize on visibility changes
     if (typeof ResizeObserver !== 'undefined' && sectionStandard) {

@@ -4151,6 +4151,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
         ];
 
         // Prepare complete client-safe report dataset for standard view & monitoring matrix
+        $reservationActivityLogs = \App\Models\ActivityLog::with('staff')
+            ->whereIn('reservation_id', $reservations->pluck('id'))
+            ->orderByDesc('created_at')
+            ->get()
+            ->groupBy('reservation_id');
+
         $reportData = [
             'allAmenities' => $allAmenities->map(fn ($a) => [
                 'id' => (string) $a->id,
@@ -4159,7 +4165,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
                     ? 'a_houses' 
                     : ((stripos($a->amenities_name, 'Cottage') !== false) ? 'cottages' : 'rooms_others'),
             ])->values()->all(),
-            'rawRows' => $reservations->map(function ($r) {
+            'rawRows' => $reservations->map(function ($r) use ($reservationActivityLogs) {
                 $effectiveCheckIn = $r->check_in 
                     ? \Illuminate\Support\Carbon::parse($r->check_in)->timezone(config('app.timezone', 'Asia/Manila'))->format('Y-m-d')
                     : ($r->reservation_date ? \Illuminate\Support\Carbon::parse($r->reservation_date)->format('Y-m-d') : null);
@@ -4179,16 +4185,55 @@ Route::prefix('admin')->name('admin.')->group(function () {
                     }
                 }
 
+                $totalDays = max(1, (int) ($r->total_days ?? 1));
+                $effectiveEndDate = $r->end_date
+                    ? \Illuminate\Support\Carbon::parse($r->end_date)->format('Y-m-d')
+                    : ($effectiveCheckIn && $totalDays > 1
+                        ? \Illuminate\Support\Carbon::parse($effectiveCheckIn)->addDays($totalDays - 1)->format('Y-m-d')
+                        : $effectiveCheckIn);
+
+                $logsForRes = $reservationActivityLogs->get($r->id, collect());
+                $staffHandlers = $logsForRes
+                    ->filter(function ($log) {
+                        $role = strtolower((string) ($log->actor_role ?? ''));
+                        if ($role === 'guest' || $role === 'customer' || $role === 'system') {
+                            return false;
+                        }
+                        if (stripos((string) ($log->title ?? ''), 'Requested by Guest') !== false) {
+                            return false;
+                        }
+                        return !empty($log->staff_id) || $role === 'staff' || $role === 'admin';
+                    })
+                    ->map(function ($log) {
+                        $staffName = (string) ($log->staff?->name ?? $log->actor_name ?? ($log->metadata['staff_name'] ?? 'Staff'));
+                        $dt = $log->created_at ? $log->created_at->timezone(config('app.timezone', 'Asia/Manila'))->format('M d, Y · h:i A') : '';
+                        return [
+                            'staff_name' => $staffName,
+                            'title' => (string) ($log->title ?: ucfirst(str_replace('_', ' ', (string) ($log->action ?? $log->activity_type ?? 'Handled')))),
+                            'description' => (string) ($log->description ?? ''),
+                            'payment_amount' => (float) ($log->payment_amount ?? 0),
+                            'timestamp' => $dt,
+                        ];
+                    })->values()->all();
+
                 return [
                     'id' => (int) $r->id,
                     'customer_name' => (string) $r->booker_name,
+                    'phone' => (string) ($r->phone ?? ''),
+                    'email' => (string) ($r->email ?? ''),
+                    'reservation_type' => (string) ($r->reservation_type ?? 'Online'),
                     'amenities' => (string) ($r->reservationAmenities->pluck('amenity.amenities_name')->filter()->join(', ') ?: 'None'),
                     'status' => (string) $r->status,
                     'payment_status' => (string) ($r->payment_status ?? 'Paid'),
                     'check_in' => $effectiveCheckIn,
+                    'end_date' => $effectiveEndDate,
+                    'total_days' => $totalDays,
+                    'start_slot' => (string) ($r->start_slot ?: ($session === 'overnight' ? 'Nighttime' : 'Daytime')),
+                    'end_slot' => (string) ($r->end_slot ?: ($r->start_slot ?: ($session === 'overnight' ? 'Nighttime' : 'Daytime'))),
                     'amount' => (float) $r->amount_paid,
                     'guests' => (int) $r->number_of_guests,
                     'session' => $session,
+                    'staff_handlers' => $staffHandlers,
                 ];
             })->values()->all(),
             'reservations' => $reservations->map(function ($r) {

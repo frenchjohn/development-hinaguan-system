@@ -351,13 +351,6 @@
                             </svg>
                             <span>Standard Reports</span>
                         </button>
-                        <button type="button" id="tabAiReports" class="report-tab-btn flex items-center gap-2.5 rounded-xl px-5 py-2.5 text-sm font-semibold transition-all duration-200 cursor-pointer text-hp-text-muted hover:text-hp-text hover:bg-glass-hover">
-                            <svg class="h-4 w-4 text-emerald-500 animate-pulse" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                            </svg>
-                            <span>AI Report Studio</span>
-                            <span class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[0.65rem] font-bold text-emerald-600 dark:text-emerald-400">AI Innovation</span>
-                        </button>
                     </div>
 
                     <div class="hidden sm:flex items-center gap-2 text-xs text-hp-text-muted">
@@ -1168,148 +1161,6 @@
                     </section>
                 </div>
 
-                <!-- ========================================== -->
-                <!-- SECTION 2: AI REPORT STUDIO & ANALYST     -->
-                <!-- ========================================== -->
-                <div id="aiReportsSection" class="hidden transition-opacity duration-300">
-                    {{-- Hero Studio Banner --}}
-                    <section class="ai-glass-hero relative mb-6 overflow-hidden rounded-3xl border border-emerald-500/20 p-6 md:p-8 shadow-glass">
-                        <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                            <div class="max-w-2xl">
-                                <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                                    <svg class="h-3.5 w-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                                    <span>AI Executive Report Studio</span>
-                                </div>
-                                <h2 class="m-0 mb-2 font-display text-2xl md:text-3xl font-bold text-hp-text">
-                                    Ask What Data You Need, AI Delivers
-                                </h2>
-                                <p class="m-0 text-sm leading-relaxed text-hp-text-muted">
-                                    Query park operations, revenue, visitor trends, and amenity performance in plain English. Get instant calculated metrics, structured breakdown tables, and strategic recommendations tailored for executive decision-making.
-                                </p>
-                            </div>
-                            <div class="flex items-center gap-3 shrink-0">
-                                <div class="rounded-2xl border border-glass-border bg-glass p-4 text-center shadow-sm backdrop-blur-md">
-                                    <span class="block text-2xl font-bold text-emerald-600 dark:text-emerald-400">Live</span>
-                                    <span class="text-[0.7rem] uppercase tracking-wider text-hp-text-muted">Data Connected</span>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
-                    {{-- AI Quick Analytical Presets --}}
-                    <div class="mb-6">
-                        <div class="mb-3 flex items-center justify-between">
-                            <h3 class="m-0 text-sm font-bold uppercase tracking-wider text-hp-text-muted">Quick Analytical Audits</h3>
-                            <span class="text-xs text-hp-text-muted">Click any preset to generate instantly</span>
-                        </div>
-                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-                            <button type="button" class="ai-preset-card group flex flex-col items-start rounded-2xl border border-glass-border bg-glass p-4 text-left shadow-sm cursor-pointer transition-all hover:border-emerald-500/40 hover:bg-glass-hover" data-ai-prompt="Analyze our total revenue performance, collected sales, outstanding balances, and average spend per reservation.">
-                                <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform">
-                                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                </div>
-                                <h4 class="m-0 mb-1 text-sm font-bold text-hp-text">Revenue & Financials</h4>
-                                <p class="m-0 text-xs text-hp-text-muted leading-tight">Sales, unpaid dues & spending patterns</p>
-                            </button>
-
-                            <button type="button" class="ai-preset-card group flex flex-col items-start rounded-2xl border border-glass-border bg-glass p-4 text-left shadow-sm cursor-pointer transition-all hover:border-emerald-500/40 hover:bg-glass-hover" data-ai-prompt="What are our peak booking days, highest traffic months, and weekly visitor distribution trends?">
-                                <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform">
-                                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
-                                </div>
-                                <h4 class="m-0 mb-1 text-sm font-bold text-hp-text">Peak Days & Forecast</h4>
-                                <p class="m-0 text-xs text-hp-text-muted leading-tight">Weekend surges & seasonal demand</p>
-                            </button>
-
-                            <button type="button" class="ai-preset-card group flex flex-col items-start rounded-2xl border border-glass-border bg-glass p-4 text-left shadow-sm cursor-pointer transition-all hover:border-emerald-500/40 hover:bg-glass-hover" data-ai-prompt="Which amenities generate the most revenue vs the most bookings, and which are underutilized?">
-                                <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 group-hover:scale-110 transition-transform">
-                                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-                                </div>
-                                <h4 class="m-0 mb-1 text-sm font-bold text-hp-text">Amenity Utilization</h4>
-                                <p class="m-0 text-xs text-hp-text-muted leading-tight">Profitable vs underused attractions</p>
-                            </button>
-
-                            <button type="button" class="ai-preset-card group flex flex-col items-start rounded-2xl border border-glass-border bg-glass p-4 text-left shadow-sm cursor-pointer transition-all hover:border-emerald-500/40 hover:bg-glass-hover" data-ai-prompt="Break down guest volumes, average party sizes, and online booking vs on-site walk-in distribution.">
-                                <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 group-hover:scale-110 transition-transform">
-                                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                                </div>
-                                <h4 class="m-0 mb-1 text-sm font-bold text-hp-text">Guests & Channels</h4>
-                                <p class="m-0 text-xs text-hp-text-muted leading-tight">Party sizes, online vs walk-in splits</p>
-                            </button>
-
-                            <button type="button" class="ai-preset-card group flex flex-col items-start rounded-2xl border border-glass-border bg-glass p-4 text-left shadow-sm cursor-pointer transition-all hover:border-emerald-500/40 hover:bg-glass-hover" data-ai-prompt="Provide strategic business recommendations to maximize park revenue and boost weekday booking rates.">
-                                <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 group-hover:scale-110 transition-transform">
-                                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
-                                </div>
-                                <h4 class="m-0 mb-1 text-sm font-bold text-hp-text">Growth Strategies</h4>
-                                <p class="m-0 text-xs text-hp-text-muted leading-tight">Actionable ideas to boost revenue</p>
-                            </button>
-                        </div>
-                    </div>
-
-                    {{-- AI Custom Natural-Language Query Box --}}
-                    <section class="mb-6 rounded-3xl border border-glass-border bg-glass p-6 shadow-glass">
-                        <form id="aiReportForm" class="flex flex-col gap-4">
-                            <div class="flex items-center justify-between">
-                                <label for="aiQueryInput" class="text-sm font-bold text-hp-text flex items-center gap-2">
-                                    <svg class="h-4 w-4 text-emerald-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
-                                    Custom Report Query
-                                </label>
-                                <span class="text-xs text-hp-text-muted">Type any question or scenario you want analyzed</span>
-                            </div>
-
-                            <div class="relative">
-                                <textarea id="aiQueryInput" rows="3" class="w-full rounded-2xl border border-glass-border bg-glass-hover/60 p-4 text-sm text-hp-text placeholder-hp-text-muted/60 outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 resize-none" placeholder="e.g. 'Compare revenue between online and walk-in bookings for the last 30 days', 'What is our most profitable amenity and what should we price it at?', 'Summarize our cancellations and suggest ways to reduce them'"></textarea>
-                            </div>
-
-                            <div class="flex flex-wrap items-center justify-between gap-3">
-                                <div class="flex flex-wrap items-center gap-2 text-xs text-hp-text-muted">
-                                    <span class="font-semibold">Quick Suggestions:</span>
-                                    <button type="button" class="ai-suggest-btn rounded-full border border-glass-border bg-glass px-2.5 py-1 transition-all hover:bg-emerald-500/10 hover:text-emerald-600 hover:border-emerald-500/30 cursor-pointer" data-fill="Compare online booking revenue vs on-site walk-in revenue and show key metrics.">Online vs Walk-in</button>
-                                    <button type="button" class="ai-suggest-btn rounded-full border border-glass-border bg-glass px-2.5 py-1 transition-all hover:bg-emerald-500/10 hover:text-emerald-600 hover:border-emerald-500/30 cursor-pointer" data-fill="Analyze our cancellation rates, pending bookings, and potential revenue loss.">Cancellation Audit</button>
-                                    <button type="button" class="ai-suggest-btn rounded-full border border-glass-border bg-glass px-2.5 py-1 transition-all hover:bg-emerald-500/10 hover:text-emerald-600 hover:border-emerald-500/30 cursor-pointer" data-fill="Give me a comprehensive executive summary of this month's park performance and visitor trends.">Monthly Executive Summary</button>
-                                </div>
-
-                                <div class="flex items-center gap-3">
-                                    <button type="button" id="aiClearBtn" class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-glass-border px-4 py-2.5 text-xs font-semibold text-hp-text-muted transition-all hover:bg-glass-hover">
-                                        Clear
-                                    </button>
-                                    <button type="submit" id="aiSubmitBtn" class="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-emerald-600/20 transition-all hover:bg-emerald-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
-                                        <svg id="aiSubmitIcon" class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                                        <span id="aiSubmitText">Generate AI Analysis</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </form>
-                    </section>
-
-                    {{-- AI Report Output Container --}}
-                    <div id="aiReportOutputContainer">
-                        {{-- Initial Placeholder State --}}
-                        <div id="aiEmptyState" class="flex flex-col items-center justify-center rounded-3xl border border-dashed border-glass-border bg-glass/40 py-16 px-6 text-center shadow-sm">
-                            <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 animate-pulse-glow">
-                                <svg class="h-8 w-8" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                            </div>
-                            <h3 class="m-0 mb-2 font-display text-xl font-bold text-hp-text">Ready to Generate Your Custom AI Report</h3>
-                            <p class="m-0 max-w-md text-sm text-hp-text-muted">
-                                Select one of the quick analytical audit presets above or type a specific question about revenue, amenities, or guest bookings.
-                            </p>
-                        </div>
-
-                        {{-- Loading State --}}
-                        <div id="aiLoadingState" class="hidden flex flex-col items-center justify-center rounded-3xl border border-glass-border bg-glass py-20 px-6 text-center shadow-glass">
-                            <div class="relative mb-6">
-                                <div class="h-16 w-16 rounded-full border-4 border-emerald-500/20 border-t-emerald-600 animate-spin"></div>
-                                <div class="absolute inset-0 flex items-center justify-center">
-                                    <svg class="h-6 w-6 text-emerald-600 animate-pulse" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                                </div>
-                            </div>
-                            <h3 class="m-0 mb-2 font-display text-lg font-bold text-hp-text" id="aiLoadingText">Analyzing Real-time Park Database...</h3>
-                            <p class="m-0 text-xs text-hp-text-muted">Mining reservations, computing financial KPIs, and structuring findings</p>
-                        </div>
-
-                        {{-- Generated Report Container (Populated dynamically via JS) --}}
-                        <div id="aiReportResults" class="hidden flex flex-col gap-6"></div>
-                    </div>
-                </div>
             </main>
         </div>
     </div>
@@ -1817,9 +1668,56 @@
             </div>
 
             {{-- Footer --}}
-            <div class="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-3 dark:border-white/10 dark:bg-white/[0.03]">
+            <div class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-3 dark:border-white/10 dark:bg-white/[0.03]">
                 <span id="kpiBreakdownFooterCount" class="text-xs text-slate-500 dark:text-slate-400">0 records</span>
-                <button type="button" id="closeKpiBreakdownModalBtnFooter" class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10">
+                <div class="flex items-center gap-2">
+                    <div id="kpiBreakdownPaginationWrap" class="flex items-center gap-1.5">
+                        <button type="button" id="kpiBreakdownPrevBtn" class="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10" disabled>Prev</button>
+                        <div id="kpiBreakdownPageNumbers" class="flex items-center gap-1"></div>
+                        <button type="button" id="kpiBreakdownNextBtn" class="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10" disabled>Next</button>
+                    </div>
+                    <button type="button" id="closeKpiBreakdownModalBtnFooter" class="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ============================================================ --}}
+    {{-- RESERVATION DETAIL & STAFF HANDLER MODAL                     --}}
+    {{-- ============================================================ --}}
+    <div id="kpiReservationDetailModal" class="fixed inset-0 z-[1060] hidden items-center justify-center p-3 sm:p-6 print:hidden" role="dialog" aria-modal="true" aria-labelledby="kpiResDetailTitle">
+        <div class="fixed inset-0 bg-black/65 transition-opacity" data-close-kpi-res-detail="true"></div>
+
+        <div class="relative z-10 flex w-full max-w-2xl max-h-[88vh] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-white/10 dark:bg-neutral-900">
+            {{-- Header --}}
+            <div class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-white/10">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 id="kpiResDetailTitle" class="m-0 text-base font-semibold text-slate-900 dark:text-white">Reservation #0000</h3>
+                        <span id="kpiResDetailStatusBadge" class="inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold">Pending</span>
+                        <span id="kpiResDetailTypeBadge" class="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300">Online</span>
+                    </div>
+                    <p id="kpiResDetailSubtitle" class="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">Reservation details &amp; staff handling history</p>
+                </div>
+                <button type="button" id="closeKpiResDetailBtn" class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200" aria-label="Close modal">
+                    <i class="bi bi-x-lg text-xs"></i>
+                </button>
+            </div>
+
+            {{-- Body --}}
+            <div id="kpiResDetailBody" class="flex-1 overflow-y-auto px-5 py-4 space-y-4 text-xs">
+                {{-- Populated dynamically by JS --}}
+            </div>
+
+            {{-- Footer --}}
+            <div class="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-3 dark:border-white/10 dark:bg-white/[0.03]">
+                <button type="button" id="backToKpiBreakdownBtn" class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10">
+                    <i class="bi bi-arrow-left text-xs"></i>
+                    <span>Back</span>
+                </button>
+                <button type="button" id="closeKpiResDetailBtnFooter" class="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10">
                     Close
                 </button>
             </div>

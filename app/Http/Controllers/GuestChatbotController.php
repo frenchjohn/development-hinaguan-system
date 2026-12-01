@@ -283,6 +283,13 @@ class GuestChatbotController extends Controller
             . "       '[Date] sounds like a wonderful date to visit Hinaguan Nature Park! 🌿 Are you sure you would like to pick [Date] for your visit? Also, would you prefer a **Day Tour**, **Night Tour**, or **24-Hour Stay**? ☀️🌙 I\'ll help you find the perfect amenity for your visit! 😊'\n"
             . "       DO NOT include '[VIEW_AMENITIES_BUTTON]'!\n"
             . "       STRICTLY NEVER assume, default to, or record 'Daytime' / 'Day Tour' if the guest only gives a date without specifying a session. Always wait for the guest to choose Daytime, Nighttime / Overnight, or 24 Hours before recording a session or asking which amenity they want!\n"
+            . "     - CONTINUOUS MULTI-DAY STAYS (CRITICAL — WHEN START DATE != END DATE, e.g. Dec 2 to Dec 10):\n"
+            . "       * A multi-day stay is ALWAYS CONTINUOUS from Check-In to Check-Out and covers EVERY daytime and nighttime session in between.\n"
+            . "       * STRICTLY NEVER ask if the guest wants 'Daytime on each date' or 'Nighttime on each date' — there is NO such thing as booking only daytime on every day of a multi-day range!\n"
+            . "       * For a multi-day range, ONLY ask for:\n"
+            . "         1) Check-In Session on the start date: **Daytime (8:00 AM)** or **Nighttime (6:00 PM)**\n"
+            . "         2) Check-Out Session on the end date: **Daytime (check-out 5:00 PM on [End Date])** or **Nighttime/Overnight (check-out 8:00 AM the next morning, [End Date + 1])**\n"
+            . "       * ALWAYS explicitly tell the guest their exact Check-In date & time AND exact Check-Out date & time based on their choices!\n"
             . "     - When the guest confirms their stay / tour type (e.g. 'Night', 'Day', 'Night Tour', 'Day Tour', 'Nighttime', 'Daytime'):\n"
             . "       * CRITICAL TOPIC FOCUS & AMENITY CONTINUITY RULE:\n"
             . "         If an amenity was ALREADY discussed, proposed, or selected in the conversation (e.g., 'airconditioned ahouse', 'aircon a-house', 'a-house 2', 'payag 2', 'cottage'):\n"
@@ -2199,7 +2206,22 @@ class GuestChatbotController extends Controller
             }
 
             $monthPattern = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
-            if (preg_match_all('/\b(' . $monthPattern . ')\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?\b/i', $reply, $allDateMatches, PREG_SET_ORDER)) {
+            if (preg_match('/\b(' . $monthPattern . ')\.?\s*(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*(\d{4}))?\s*(?:to|until|-|–|hangtod|hanggang)\s*(?:(' . $monthPattern . ')\.?\s*)?(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*(\d{4}))?\b/i', $reply, $rangeMatch)) {
+                try {
+                    $yr1 = !empty($rangeMatch[3]) ? (int) $rangeMatch[3] : (!empty($rangeMatch[6]) ? (int) $rangeMatch[6] : $now->year);
+                    $m2 = !empty($rangeMatch[4]) ? $rangeMatch[4] : $rangeMatch[1];
+                    $yr2 = !empty($rangeMatch[6]) ? (int) $rangeMatch[6] : $yr1;
+                    $p1 = Carbon::parse("{$rangeMatch[1]} {$rangeMatch[2]} {$yr1}");
+                    $p2 = Carbon::parse("{$m2} {$rangeMatch[5]} {$yr2}");
+                    if ($p1->isValid() && $p2->isValid()) {
+                        if ($p2->lt($p1) && empty($rangeMatch[6])) {
+                            $p2->addYear();
+                        }
+                        $startDate = $startDate ?: $p1->toDateString();
+                        $endDate = $endDate ?: $p2->toDateString();
+                    }
+                } catch (\Exception $e) {}
+            } elseif (preg_match_all('/\b(' . $monthPattern . ')\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?\b/i', $reply, $allDateMatches, PREG_SET_ORDER)) {
                 $parsedDates = [];
                 foreach ($allDateMatches as $dm) {
                     try {
@@ -2569,6 +2591,215 @@ class GuestChatbotController extends Controller
         $clean = trim((string) $raw);
         if (preg_match('/^(\d{4}-\d{2}-\d{2})/', $clean, $m)) return $m[1];
         try { return Carbon::parse($clean)->toDateString(); } catch (\Exception $e) { return null; }
+    }
+
+    private function formatScheduleWindow(string $startDate, ?string $endDate, ?string $startSlot, ?string $endSlot): array
+    {
+        $end = $endDate ?: $startDate;
+        $isMultiDay = $end !== $startDate;
+        $sStart = Carbon::parse($startDate)->format('M j, Y');
+        $inTime = $startSlot === 'Nighttime' ? '6:00 PM (Nighttime)' : '8:00 AM (Daytime)';
+        $checkInLabel = $startSlot ? "{$sStart} · {$inTime}" : $sStart;
+
+        if (!$endSlot) {
+            return [
+                'is_multi_day' => $isMultiDay,
+                'check_in_label' => $checkInLabel,
+                'check_out_label' => Carbon::parse($end)->format('M j, Y') . ' (Check-out session pending)',
+            ];
+        }
+
+        if ($endSlot === 'Nighttime') {
+            $outDate = Carbon::parse($end)->addDay()->format('M j, Y');
+            $checkOutLabel = "{$outDate} · 8:00 AM (Next Morning after Overnight)";
+        } else {
+            $outDate = Carbon::parse($end)->format('M j, Y');
+            $checkOutLabel = "{$outDate} · 5:00 PM (Daytime)";
+        }
+
+        return [
+            'is_multi_day' => $isMultiDay,
+            'check_in_label' => $checkInLabel,
+            'check_out_label' => $checkOutLabel,
+        ];
+    }
+
+    private function computeAmenityRangePrice(
+        Amenity $am,
+        string $startDate,
+        ?string $endDate = null,
+        string $startSlot = 'Daytime',
+        string $endSlot = 'Daytime'
+    ): float {
+        $timeline = $this->buildSlotTimeline($startDate, $endDate ?: $startDate, $startSlot ?: 'Daytime', $endSlot ?: ($startSlot ?: 'Daytime'));
+        if (empty($timeline)) {
+            return (float) ($am->daytime_price ?? 0);
+        }
+        $dayCount = 0;
+        $nightCount = 0;
+        foreach ($timeline as [, $slot]) {
+            if ($slot === 'Nighttime') {
+                $nightCount++;
+            } else {
+                $dayCount++;
+            }
+        }
+        $total = ($dayCount * (float) ($am->daytime_price ?? 0)) + ($nightCount * (float) ($am->nighttime_price ?? 0));
+        return $total > 0 ? $total : (float) ($am->daytime_price ?? 0);
+    }
+
+    private function extractDateRangeFromMessage(string $userMessage, Carbon $now): array
+    {
+        $msgLower = strtolower($userMessage);
+        $monthPattern = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+        $todayStr = $now->toDateString();
+
+        $startDate = null;
+        $endDate = null;
+        $isPastDate = false;
+        $pastDateDetails = null;
+
+        $checkPast = function (Carbon $parsed, ?int $explicitYear) use ($now, $todayStr, &$isPastDate, &$pastDateDetails): ?string {
+            $candidate = $parsed->toDateString();
+            if ($candidate < $todayStr) {
+                $isPastDate = true;
+                if ($explicitYear !== null && $explicitYear < $now->year) {
+                    $pastDateDetails = [
+                        'expiredPast' => true,
+                        'pastDate' => $candidate,
+                    ];
+                } else {
+                    $nextYearParsed = $parsed->copy()->addYear();
+                    $pastDateDetails = [
+                        'expiredPast' => false,
+                        'pastDate' => $candidate,
+                        'nextYearDate' => $nextYearParsed->toDateString(),
+                        'monthDay' => $parsed->format('F j'),
+                        'currentYear' => $now->year,
+                        'nextYear' => $now->year + 1,
+                    ];
+                }
+                return null;
+            }
+            return $candidate;
+        };
+
+        // 1. ISO date range: "2026-12-05 to 2026-12-07" or "2026-12-05 - 2026-12-07"
+        if (preg_match('/\b(\d{4})-(\d{1,2})-(\d{1,2})\s*(?:to|until|-|–|hangtod|hanggang)\s*(\d{4})-(\d{1,2})-(\d{1,2})\b/i', $userMessage, $m)) {
+            $d1 = sprintf('%04d-%02d-%02d', $m[1], $m[2], $m[3]);
+            $d2 = sprintf('%04d-%02d-%02d', $m[4], $m[5], $m[6]);
+            if ($d1 < $todayStr) {
+                $isPastDate = true;
+                $pastDateDetails = ['expiredPast' => true, 'pastDate' => $d1];
+            } else {
+                $startDate = $d1;
+                $endDate = $d2 >= $d1 ? $d2 : $d1;
+            }
+        }
+        // 2. Month-first range: "Dec 5 to 7", "Dec5 to 7", "Dec 5 - Dec 7", "Dec 5, 2026 to Dec 7, 2026", "Dec 28 to Jan 2"
+        elseif (preg_match('/\b(' . $monthPattern . ')\.?\s*(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*(\d{4}))?\s*(?:to|until|-|–|hangtod|hanggang)\s*(?:(' . $monthPattern . ')\.?\s*)?(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*(\d{4}))?\b/i', $userMessage, $m)) {
+            try {
+                $explicitY1 = !empty($m[3]) ? (int) $m[3] : null;
+                $explicitY2 = !empty($m[6]) ? (int) $m[6] : null;
+                $yr1 = $explicitY1 ?: ($explicitY2 ?: $now->year);
+                $m2 = !empty($m[4]) ? $m[4] : $m[1];
+                $yr2 = $explicitY2 ?: $yr1;
+
+                $p1 = Carbon::parse("{$m[1]} {$m[2]} {$yr1}");
+                $p2 = Carbon::parse("{$m2} {$m[5]} {$yr2}");
+                if ($p1->isValid() && $p2->isValid()) {
+                    if ($p2->lt($p1) && $explicitY2 === null) {
+                        $p2->addYear();
+                    }
+                    $validStart = $checkPast($p1, $explicitY1);
+                    if ($validStart) {
+                        $startDate = $validStart;
+                        $endDate = $p2->gte($p1) ? $p2->toDateString() : $validStart;
+                    }
+                }
+            } catch (\Exception $e) {}
+        }
+        // 3. Day-first range: "5 to 7 Dec", "5-7 December 2026"
+        elseif (preg_match('/\b(\d{1,2})(?:st|nd|rd|th)?\s*(?:to|until|-|–|hangtod|hanggang)\s*(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(' . $monthPattern . ')\.?(?:\s*,?\s*(\d{4}))?\b/i', $userMessage, $m)) {
+            try {
+                $explicitY = !empty($m[4]) ? (int) $m[4] : null;
+                $yr = $explicitY ?: $now->year;
+                $p1 = Carbon::parse("{$m[3]} {$m[1]} {$yr}");
+                $p2 = Carbon::parse("{$m[3]} {$m[2]} {$yr}");
+                if ($p1->isValid() && $p2->isValid()) {
+                    $validStart = $checkPast($p1, $explicitY);
+                    if ($validStart) {
+                        $startDate = $validStart;
+                        $endDate = $p2->gte($p1) ? $p2->toDateString() : $validStart;
+                    }
+                }
+            } catch (\Exception $e) {}
+        }
+        // 4. Relative single dates
+        elseif (preg_match('/\b(?:tomorrow|ugma|bukas)\b/i', $msgLower)) {
+            $startDate = $now->copy()->addDay()->toDateString();
+            $endDate = $startDate;
+        } elseif (preg_match('/\b(?:today|tonight|karon|ron|dha\s+ron|diha\s+ron|ngayong\s+araw|karong\s+adlawa|karong\s+gabii|unyang\s+gabii)\b/i', $msgLower)) {
+            $startDate = $todayStr;
+            $endDate = $startDate;
+        } elseif (preg_match('/\byesterday\b/i', $msgLower)) {
+            $isPastDate = true;
+            $pastDateDetails = [
+                'expiredPast' => true,
+                'pastDate' => $now->copy()->subDay()->toDateString(),
+            ];
+        }
+        // 5. Single Month-Day or Day-Month
+        elseif (preg_match('/\b(' . $monthPattern . ')\.?\s*(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?\b/i', $userMessage, $dMatches)
+            || preg_match('/\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(' . $monthPattern . ')\.?(?:,?\s*(\d{4}))?\b/i', $userMessage, $dMatchesDayFirst)) {
+            try {
+                if (!empty($dMatches)) {
+                    $monthStr = $dMatches[1];
+                    $dayStr = $dMatches[2];
+                    $explicitYear = !empty($dMatches[3]) ? (int) $dMatches[3] : null;
+                } else {
+                    $monthStr = $dMatchesDayFirst[2];
+                    $dayStr = $dMatchesDayFirst[1];
+                    $explicitYear = !empty($dMatchesDayFirst[3]) ? (int) $dMatchesDayFirst[3] : null;
+                }
+                $yearStr = $explicitYear ?: $now->year;
+                $parsed = Carbon::parse("{$monthStr} {$dayStr} {$yearStr}");
+                if ($parsed->isValid()) {
+                    $validStart = $checkPast($parsed, $explicitYear);
+                    if ($validStart) {
+                        $startDate = $validStart;
+                        $endDate = $validStart;
+                    }
+                }
+            } catch (\Exception $e) {}
+        }
+        // 6. Single ISO date
+        elseif (preg_match('/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/', $userMessage, $dMatches)) {
+            $candidateDate = sprintf('%04d-%02d-%02d', $dMatches[1], $dMatches[2], $dMatches[3]);
+            if ($candidateDate < $todayStr) {
+                $isPastDate = true;
+                $pastDateDetails = ['expiredPast' => true, 'pastDate' => $candidateDate];
+            } else {
+                $startDate = $candidateDate;
+                $endDate = $candidateDate;
+            }
+        }
+
+        // 7. Duration modifier with startDate: e.g. "Dec 5 for 3 days" or "Dec 5 for 2 nights"
+        if ($startDate && $endDate === $startDate) {
+            if (preg_match('/\bfor\s+(\d+)\s+days?\b/i', $msgLower, $durM) && (int) $durM[1] > 1) {
+                $endDate = Carbon::parse($startDate)->addDays(((int) $durM[1]) - 1)->toDateString();
+            } elseif (preg_match('/\bfor\s+(\d+)\s+nights?\b/i', $msgLower, $durM) && (int) $durM[1] >= 1) {
+                $endDate = Carbon::parse($startDate)->addDays((int) $durM[1])->toDateString();
+            }
+        }
+
+        return [
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'isPastDate' => $isPastDate,
+            'pastDateDetails' => $pastDateDetails,
+        ];
     }
 
     private function buildSlotTimeline(string $startDate, ?string $endDate = null, string $startSlot = 'Daytime', string $endSlot = 'Daytime'): array
@@ -3327,9 +3558,11 @@ class GuestChatbotController extends Controller
             }
         }
 
-        // 2. Secretly extract date and session slot if present
+        // 2. Secretly extract date range and session slot if present
         $dateFound = null;
+        $endDateFound = null;
         $slotFound = null;
+        $endSlotFound = null;
 
         // 2.1 Handle response to past date clarification if pending
         $isAffirmingNextYear = false;
@@ -3341,77 +3574,22 @@ class GuestChatbotController extends Controller
 
             if ($isAffirmingNextYear) {
                 $dateFound = $clar['nextYearDate'];
+                $endDateFound = $dateFound;
                 unset($draft['pastDateClarification']);
             }
         }
 
         $isPastDate = false;
         $pastDateDetails = null;
-        $monthPattern = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
 
         if (empty($dateFound)) {
-            if (preg_match('/\b(?:tomorrow|ugma|bukas)\b/i', $msgLower)) {
-                $dateFound = $now->copy()->addDay()->toDateString();
-            } elseif (preg_match('/\b(?:today|tonight|karon|ron|dha\s+ron|diha\s+ron|ngayong\s+araw|karong\s+adlawa|karong\s+gabii|unyang\s+gabii)\b/i', $msgLower)) {
-                $dateFound = $now->toDateString();
-            } elseif (preg_match('/\byesterday\b/i', $msgLower)) {
-                $isPastDate = true;
-                $pastDateDetails = [
-                    'expiredPast' => true,
-                    'pastDate' => $now->copy()->subDay()->toDateString(),
-                ];
-            } elseif (preg_match('/\b(' . $monthPattern . ')\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?\b/i', $userMessage, $dMatches)
-                   || preg_match('/\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(' . $monthPattern . ')(?:,?\s*(\d{4}))?\b/i', $userMessage, $dMatchesDayFirst)) {
-                try {
-                    if (!empty($dMatches)) {
-                        $monthStr = $dMatches[1];
-                        $dayStr = $dMatches[2];
-                        $explicitYear = !empty($dMatches[3]) ? (int) $dMatches[3] : null;
-                    } else {
-                        $monthStr = $dMatchesDayFirst[2];
-                        $dayStr = $dMatchesDayFirst[1];
-                        $explicitYear = !empty($dMatchesDayFirst[3]) ? (int) $dMatchesDayFirst[3] : null;
-                    }
-                    $yearStr = $explicitYear ?: $now->year;
-                    $parsed = Carbon::parse("{$monthStr} {$dayStr} {$yearStr}");
-                    if ($parsed->isValid()) {
-                        $candidateDate = $parsed->toDateString();
-                        if ($candidateDate < $now->toDateString()) {
-                            $isPastDate = true;
-                            if ($explicitYear !== null && $explicitYear < $now->year) {
-                                $pastDateDetails = [
-                                    'expiredPast' => true,
-                                    'pastDate' => $candidateDate,
-                                ];
-                            } else {
-                                $nextYearParsed = $parsed->copy()->addYear();
-                                $pastDateDetails = [
-                                    'expiredPast' => false,
-                                    'pastDate' => $candidateDate,
-                                    'nextYearDate' => $nextYearParsed->toDateString(),
-                                    'monthDay' => $parsed->format('F j'),
-                                    'currentYear' => $now->year,
-                                    'nextYear' => $now->year + 1,
-                                ];
-                            }
-                        } else {
-                            $dateFound = $candidateDate;
-                            unset($draft['pastDateClarification']);
-                        }
-                    }
-                } catch (\Exception $e) {}
-            } elseif (preg_match('/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/', $userMessage, $dMatches)) {
-                $candidateDate = sprintf('%04d-%02d-%02d', $dMatches[1], $dMatches[2], $dMatches[3]);
-                if ($candidateDate < $now->toDateString()) {
-                    $isPastDate = true;
-                    $pastDateDetails = [
-                        'expiredPast' => true,
-                        'pastDate' => $candidateDate,
-                    ];
-                } else {
-                    $dateFound = $candidateDate;
-                    unset($draft['pastDateClarification']);
-                }
+            $extractedDates = $this->extractDateRangeFromMessage($userMessage, $now);
+            $dateFound = $extractedDates['startDate'];
+            $endDateFound = $extractedDates['endDate'];
+            $isPastDate = $extractedDates['isPastDate'];
+            $pastDateDetails = $extractedDates['pastDateDetails'];
+            if ($dateFound) {
+                unset($draft['pastDateClarification']);
             }
         }
 
@@ -3419,13 +3597,36 @@ class GuestChatbotController extends Controller
             $draft['active'] = true;
             $draft['pastDateClarification'] = $pastDateDetails;
             $draft['tentativeDate'] = null;
+            $draft['tentativeEndDate'] = null;
             $dateFound = null;
+            $endDateFound = null;
         }
 
-        if (preg_match('/\b(?:night|nighttime|gabii|gabi|overnight)\b/i', $msgLower)) {
-            $slotFound = 'Nighttime';
-        } elseif (preg_match('/\b(?:day|daytime|adlaw|araw|morning)\b/i', $msgLower)) {
+        $explicitBothSlots = false;
+        $singleSlotMentioned = null;
+        if (preg_match('/(?:check[\s-]*in|start|in)\s*(?:is|at|:)?\s*(day(?:time)?|morning|night(?:time)?|overnight)\b.*?(?:check[\s-]*out|end|out)\s*(?:is|at|:)?\s*(day(?:time)?|morning|night(?:time)?|overnight)\b/i', $msgLower, $pairM)
+            || preg_match('/\b(day(?:time)?|night(?:time)?|overnight)\s*(?:to|-|–|until)\s*(day(?:time)?|night(?:time)?|overnight)\b/i', $msgLower, $pairM)) {
+            $slotFound = preg_match('/night|overnight/i', $pairM[1]) ? 'Nighttime' : 'Daytime';
+            $endSlotFound = preg_match('/night|overnight/i', $pairM[2]) ? 'Nighttime' : 'Daytime';
+            $explicitBothSlots = true;
+        } elseif (preg_match('/\b(?:whole\s*day|wholeday|24\s*(?:hrs?|hours?)|24\s*oras|day\s*(?:and|&)\s*night)\b/i', $msgLower)) {
             $slotFound = 'Daytime';
+            $endSlotFound = 'Nighttime';
+            $explicitBothSlots = true;
+        } elseif (preg_match('/\b(?:night|nighttime|gabii|gabi|overnight)\b/i', $msgLower)) {
+            $singleSlotMentioned = 'Nighttime';
+            $slotFound = 'Nighttime';
+            if (preg_match('/\b(?:both|same|all)\b/i', $msgLower)) {
+                $endSlotFound = 'Nighttime';
+                $explicitBothSlots = true;
+            }
+        } elseif (preg_match('/\b(?:day|daytime|adlaw|araw|morning)\b/i', $msgLower)) {
+            $singleSlotMentioned = 'Daytime';
+            $slotFound = 'Daytime';
+            if (preg_match('/\b(?:both|same|all)\b/i', $msgLower)) {
+                $endSlotFound = 'Daytime';
+                $explicitBothSlots = true;
+            }
         }
 
         // 3. Pre-extract amenities from current user message to assist conversational cross-confirmation
@@ -3436,10 +3637,10 @@ class GuestChatbotController extends Controller
         $hasAffirmation = (bool) preg_match('/\b(?:yes+|yep|yeah|yea|yup|yeap|sure|surely|ok(?:ay)?|k|okie|alright|all\s+right|good|that\'?s\s+good|sounds?\s+good|looks?\s+good|all\s+good|great|nice|perfect|sige|cge|ge|g|oo|opo|proceed|reserve(?:\s+both|\s+it)?|book(?:\s+both|\s+it)?|both|yes\s+both|confirm(?:ed)?|let\'?s\s+go|go\s+with|go|go\s+ahead|i\'?ll\s+take|we\'?ll\s+take|kunin\s+ko|kuhaon|pilion|lock\s+in|locked\s*in|correct|right|exactly|pwede|can\s+u\s+set\s+it\s+up(?:\s+now)?|can\s+you\s+set\s+it\s+up(?:\s+now)?|set\s+it\s+up(?:\s+now)?|set\s+this\s+up|please\s+do|let\'?s\s+do\s+(?:that|it)|make\s+the\s+reservation)\b/i', $msgLower);
         $hasRejection = (bool) preg_match('/\b(?:no|not|dili|hindi|change|different|other)\b/i', $msgLower);
 
-        // If tentativeDate was set, and user affirms, selects an amenity, specifies slot, or specifies date
+        // If tentativeDate was set, and user affirms, selects an amenity, specifies slot, or specifies matching date
         $isConfirmingTentativeDate = false;
         if (!empty($draft['tentativeDate']) && empty($draft['startDate']) && !$hasRejection) {
-            if ($hasAffirmation || $hasAmenityMention || ($slotFound && empty($dateFound)) || ($dateFound && $dateFound === $draft['tentativeDate'])) {
+            if ($hasAffirmation || $hasAmenityMention || ($slotFound && empty($dateFound)) || ($dateFound && $dateFound === $draft['tentativeDate'] && (!$endDateFound || $endDateFound === ($draft['tentativeEndDate'] ?? $draft['tentativeDate'])))) {
                 $isConfirmingTentativeDate = true;
             }
         }
@@ -3447,9 +3648,14 @@ class GuestChatbotController extends Controller
         if ($isConfirmingTentativeDate) {
             $draft['active'] = true;
             $draft['startDate'] = $draft['tentativeDate'];
-            $draft['endDate'] = $draft['tentativeEndDate'] ?? $draft['startDate'];
+            $draft['endDate'] = $endDateFound ?: ($draft['tentativeEndDate'] ?? $draft['startDate']);
+            $isMultiDayConfirm = $draft['endDate'] !== $draft['startDate'];
             $draft['startSlot'] = $slotFound ?: ($draft['tentativeSlot'] ?? ($draft['startSlot'] ?? null));
-            $draft['endSlot'] = $draft['tentativeEndSlot'] ?? $draft['startSlot'];
+            if ($isMultiDayConfirm) {
+                $draft['endSlot'] = $explicitBothSlots ? $endSlotFound : ($draft['tentativeEndSlot'] ?? null);
+            } else {
+                $draft['endSlot'] = $endSlotFound ?: ($draft['tentativeEndSlot'] ?? $draft['startSlot']);
+            }
             $draft['slot'] = $draft['startSlot'];
             if (!empty($draft['tentativeStayType'])) {
                 $draft['stayType'] = $draft['tentativeStayType'];
@@ -3459,7 +3665,7 @@ class GuestChatbotController extends Controller
             $draft['tentativeEndDate'] = null;
             $draft['tentativeEndSlot'] = null;
             $draft['tentativeStayType'] = null;
-            if (empty($draft['startSlot'])) {
+            if (empty($draft['startSlot']) || ($isMultiDayConfirm && empty($draft['endSlot']))) {
                 $draft['step'] = 'date_slot';
             } elseif (empty($draft['amenities']) && empty($draft['amenity'])) {
                 $draft['step'] = 'amenity';
@@ -3472,31 +3678,44 @@ class GuestChatbotController extends Controller
                 || ((bool) preg_match('/(?:confirm(?:ed)?|lock\s+in|definitely|let\'?s\s+go\s+with|i\s+choose|book|reserve|pa-?book|gusto\s+(?:ko|kami)\s+mag-?book)\b/i', $msgLower) && !$isExplicitInquiry)
                 || ($hasAmenityMention && !$isExplicitInquiry);
 
+            $resolvedEndDate = $endDateFound ?: $dateFound;
+            $isMultiDayRange = $resolvedEndDate !== $dateFound;
+
             if ($isExplicitConfirm) {
                 $draft['active'] = true;
                 $draft['startDate'] = $dateFound;
-                $draft['endDate'] = $dateFound;
+                $draft['endDate'] = $resolvedEndDate;
                 $draft['startSlot'] = $slotFound ?: ($draft['tentativeSlot'] ?? null);
-                $draft['endSlot'] = $draft['startSlot'];
+                if ($isMultiDayRange) {
+                    $draft['endSlot'] = $explicitBothSlots ? $endSlotFound : ($draft['tentativeEndSlot'] ?? null);
+                } else {
+                    $draft['endSlot'] = $endSlotFound ?: ($draft['tentativeEndSlot'] ?? $draft['startSlot']);
+                }
                 $draft['slot'] = $draft['startSlot'];
                 $draft['tentativeDate'] = null;
+                $draft['tentativeEndDate'] = null;
                 $draft['tentativeSlot'] = null;
+                $draft['tentativeEndSlot'] = null;
 
-                // If slot is Nighttime, ensure amenity prices reflect nighttime rate
-                $isNight = $draft['startSlot'] === 'Nighttime';
+                // Ensure amenity prices reflect the full date range and slot span
                 if (!empty($draft['amenities']) && !empty($draft['startSlot'])) {
                     foreach ($draft['amenities'] as &$amItem) {
-                        if ($isNight && !empty($amItem['nighttime_price'])) {
-                            $amItem['price'] = (float) $amItem['nighttime_price'];
-                        } elseif (!$isNight && !empty($amItem['daytime_price'])) {
-                            $amItem['price'] = (float) $amItem['daytime_price'];
+                        $amModel = !empty($amItem['id']) ? Amenity::find($amItem['id']) : null;
+                        if ($amModel) {
+                            $amItem['price'] = $this->computeAmenityRangePrice(
+                                $amModel,
+                                $draft['startDate'],
+                                $draft['endDate'],
+                                $draft['startSlot'],
+                                $draft['endSlot'] ?: $draft['startSlot']
+                            );
                         }
                     }
                     unset($amItem);
                     $draft['amenity'] = $draft['amenities'][0];
                 }
 
-                if (empty($draft['startSlot'])) {
+                if (empty($draft['startSlot']) || ($isMultiDayRange && empty($draft['endSlot']))) {
                     $draft['step'] = 'date_slot';
                 } elseif (empty($draft['amenities']) && empty($draft['amenity'])) {
                     $draft['step'] = 'amenity';
@@ -3507,10 +3726,14 @@ class GuestChatbotController extends Controller
                 // Tentative proposal / inquiry: DO NOT record into startDate yet!
                 $draft['active'] = true;
                 $draft['tentativeDate'] = $dateFound;
+                $draft['tentativeEndDate'] = $resolvedEndDate;
                 $draft['tentativeSlot'] = $slotFound ?: ($draft['tentativeSlot'] ?? null);
+                $draft['tentativeEndSlot'] = $isMultiDayRange
+                    ? ($explicitBothSlots ? $endSlotFound : ($draft['tentativeEndSlot'] ?? null))
+                    : ($endSlotFound ?: ($draft['tentativeEndSlot'] ?? $draft['tentativeSlot']));
                 if ($slotFound) {
                     $draft['startSlot'] = $slotFound;
-                    $draft['endSlot'] = $slotFound;
+                    $draft['endSlot'] = $isMultiDayRange ? ($explicitBothSlots ? $endSlotFound : null) : ($endSlotFound ?: $slotFound);
                     $draft['slot'] = $slotFound;
                 }
                 if (empty($draft['startDate'])) {
@@ -3518,17 +3741,41 @@ class GuestChatbotController extends Controller
                 }
             }
         } elseif ($slotFound && !empty($draft['startDate'])) {
-            $draft['startSlot'] = $slotFound;
-            $draft['endSlot'] = $slotFound;
-            $draft['slot'] = $slotFound;
+            $isMultiDayActive = !empty($draft['endDate']) && $draft['endDate'] !== $draft['startDate'];
+            if ($isMultiDayActive && !empty($draft['startSlot']) && empty($draft['endSlot']) && !$explicitBothSlots) {
+                // Guest is answering the Check-Out session question!
+                $draft['endSlot'] = $singleSlotMentioned ?: $slotFound;
+            } else {
+                $draft['startSlot'] = $slotFound;
+                $draft['endSlot'] = $isMultiDayActive ? ($explicitBothSlots ? $endSlotFound : null) : ($endSlotFound ?: $slotFound);
+                $draft['slot'] = $slotFound;
+            }
+            if (!empty($draft['amenities'])) {
+                foreach ($draft['amenities'] as &$amItem) {
+                    $amModel = !empty($amItem['id']) ? Amenity::find($amItem['id']) : null;
+                    if ($amModel) {
+                        $amItem['price'] = $this->computeAmenityRangePrice(
+                            $amModel,
+                            $draft['startDate'],
+                            $draft['endDate'] ?? $draft['startDate'],
+                            $draft['startSlot'],
+                            $draft['endSlot'] ?: $draft['startSlot']
+                        );
+                    }
+                }
+                unset($amItem);
+                $draft['amenity'] = $draft['amenities'][0];
+            }
         } elseif ($slotFound && !empty($draft['tentativeDate'])) {
+            $isMultiDayTentative = !empty($draft['tentativeEndDate']) && $draft['tentativeEndDate'] !== $draft['tentativeDate'];
             $draft['tentativeSlot'] = $slotFound;
+            $draft['tentativeEndSlot'] = $isMultiDayTentative ? ($explicitBothSlots ? $endSlotFound : null) : ($endSlotFound ?: $slotFound);
             $draft['startSlot'] = $slotFound;
-            $draft['endSlot'] = $slotFound;
+            $draft['endSlot'] = $draft['tentativeEndSlot'];
             $draft['slot'] = $slotFound;
         } elseif ($slotFound) {
             $draft['startSlot'] = $slotFound;
-            $draft['endSlot'] = $slotFound;
+            $draft['endSlot'] = $endSlotFound ?: $slotFound;
             $draft['slot'] = $slotFound;
             $draft['tentativeSlot'] = $slotFound;
         }
@@ -3540,8 +3787,13 @@ class GuestChatbotController extends Controller
         if ($userAmenityActions['is_swap'] && $userAmenityActions['swap_from'] && $userAmenityActions['swap_to']) {
             $fromId = (string) $userAmenityActions['swap_from']->id;
             $toModel = $userAmenityActions['swap_to'];
-            $isNight = ($draft['startSlot'] ?? ($draft['tentativeSlot'] ?? 'Daytime')) === 'Nighttime';
-            $price = $isNight ? (float) ($toModel->nighttime_price ?? 0) : (float) ($toModel->daytime_price ?? 0);
+            $schedStart = $draft['startDate'] ?? ($draft['tentativeDate'] ?? null);
+            $schedEnd = $draft['endDate'] ?? ($draft['tentativeEndDate'] ?? $schedStart);
+            $schedStartSlot = $draft['startSlot'] ?? ($draft['tentativeSlot'] ?? 'Daytime');
+            $schedEndSlot = $draft['endSlot'] ?? ($draft['tentativeEndSlot'] ?? $schedStartSlot);
+            $price = $schedStart
+                ? $this->computeAmenityRangePrice($toModel, $schedStart, $schedEnd, $schedStartSlot, $schedEndSlot)
+                : ($schedStartSlot === 'Nighttime' ? (float) ($toModel->nighttime_price ?? 0) : (float) ($toModel->daytime_price ?? 0));
             $newItem = [
                 'id' => (string) $toModel->id,
                 'name' => $toModel->amenities_name,
@@ -3597,9 +3849,14 @@ class GuestChatbotController extends Controller
             }
 
             $newAmenityItems = [];
-            $isNight = ($draft['startSlot'] ?? ($draft['tentativeSlot'] ?? 'Daytime')) === 'Nighttime';
+            $schedStart = $draft['startDate'] ?? ($draft['tentativeDate'] ?? null);
+            $schedEnd = $draft['endDate'] ?? ($draft['tentativeEndDate'] ?? $schedStart);
+            $schedStartSlot = $draft['startSlot'] ?? ($draft['tentativeSlot'] ?? 'Daytime');
+            $schedEndSlot = $draft['endSlot'] ?? ($draft['tentativeEndSlot'] ?? $schedStartSlot);
             foreach ($userAmenityActions['wanted'] as $am) {
-                $price = $isNight ? (float) ($am->nighttime_price ?? 0) : (float) ($am->daytime_price ?? 0);
+                $price = $schedStart
+                    ? $this->computeAmenityRangePrice($am, $schedStart, $schedEnd, $schedStartSlot, $schedEndSlot)
+                    : ($schedStartSlot === 'Nighttime' ? (float) ($am->nighttime_price ?? 0) : (float) ($am->daytime_price ?? 0));
                 $newAmenityItems[] = [
                     'id' => (string) $am->id,
                     'name' => $am->amenities_name,
@@ -4097,53 +4354,56 @@ class GuestChatbotController extends Controller
             if ($msgActions['is_swap'] && $msgActions['swap_from'] && $msgActions['swap_to']) {
                 $swapFrom = $msgActions['swap_from'];
                 $swapTo = $msgActions['swap_to'];
-                $isToAvail = $hasValidFutureSchedule ? $this->checkAmenityAvailability($swapTo->id, $startDateVal, $startSlot) : true;
-                $toPrice = $startSlot === 'Nighttime' ? (float)($swapTo->nighttime_price ?? 0) : (float)($swapTo->daytime_price ?? 0);
+                $isToAvail = $hasValidFutureSchedule ? $this->checkAmenityAvailability($swapTo->id, $startDateVal, $endDate, $startSlot, $endSlot) : true;
+                $toPrice = $hasValidFutureSchedule ? $this->computeAmenityRangePrice($swapTo, $startDateVal, $endDate, $startSlot, $endSlot) : ($startSlot === 'Nighttime' ? (float)($swapTo->nighttime_price ?? 0) : (float)($swapTo->daytime_price ?? 0));
                 $nextPrompt = !$hasName ? "ask for their Full Name" : (!$hasPhone ? "ask for their Philippine Mobile Number" : (!$hasEmail ? "ask for their Email Address" : (!$hasPax ? "ask for the Number of Guests / Pax" : "present the complete neat reservation summary with [PROCEED_PAYMENT_BUTTON] on its own line")));
 
+                $schedLabel = ($startDate === $endDate && $startSlot === $endSlot) ? "{$startDate} [{$startSlot}]" : "{$startDate} [{$startSlot}] to {$endDate} [{$endSlot}]";
                 $stageContext = "- AMENITY SWAP REQUESTED BY GUEST IN THIS MESSAGE:\n"
                     . "  * The guest explicitly requested to change/swap {$swapFrom->amenities_name} into {$swapTo->amenities_name}!\n"
-                    . "  * Chosen Schedule: {$startDate} [{$startSlot}]\n"
-                    . "  * Live Availability of {$swapTo->amenities_name} on {$startDate} [{$startSlot}]: " . ($isToAvail ? "100% AVAILABLE! (Rate: ₱" . number_format($toPrice, 2) . ")" : "RESERVED / UNAVAILABLE on this slot!") . "\n"
+                    . "  * Chosen Schedule: {$schedLabel}\n"
+                    . "  * Live Availability of {$swapTo->amenities_name} on {$schedLabel}: " . ($isToAvail ? "100% AVAILABLE! (Rate: ₱" . number_format($toPrice, 2) . ")" : "RESERVED / UNAVAILABLE on this date range!") . "\n"
                     . "  * Current Picked Amenities in Draft: " . implode(', ', $amNames) . " (Total: ₱" . number_format($total, 2) . ", 50% downpayment: ₱" . number_format($dp, 2) . ")\n"
                     . "  * MANDATORY ACTION FOR BREN:\n"
-                    . "    1. Confirm warmly that {$swapTo->amenities_name} is available on {$startDate} ({$startSlot}) and has replaced {$swapFrom->amenities_name}!\n"
+                    . "    1. Confirm warmly that {$swapTo->amenities_name} is available on {$schedLabel} and has replaced {$swapFrom->amenities_name}!\n"
                     . "    2. Confirm their current picked amenities: " . implode(' and ', $amNames) . " (Total: ₱" . number_format($total, 2) . ", 50% downpayment: ₱" . number_format($dp, 2) . ").\n"
                     . "    3. STRICTLY DO NOT say 'your selection already includes {$swapTo->amenities_name}' or 'would leave it selected twice'! The swap is already applied cleanly.\n"
                     . "    4. Immediately continue to the next missing detail: {$nextPrompt}!\n";
             } elseif ($msgActions['is_add'] && !empty($msgActions['wanted'])) {
                 $addedNames = array_map(fn($m) => $m->amenities_name, $msgActions['wanted']);
                 $availNotes = [];
+                $schedLabel = ($startDate === $endDate && $startSlot === $endSlot) ? "{$startDate} [{$startSlot}]" : "{$startDate} [{$startSlot}] to {$endDate} [{$endSlot}]";
                 foreach ($msgActions['wanted'] as $wAm) {
-                    $wAvail = $hasValidFutureSchedule ? $this->checkAmenityAvailability($wAm->id, $startDateVal, $startSlot) : true;
-                    $wPrice = $startSlot === 'Nighttime' ? (float)($wAm->nighttime_price ?? 0) : (float)($wAm->daytime_price ?? 0);
-                    $availNotes[] = "{$wAm->amenities_name}: " . ($wAvail ? "100% AVAILABLE (Rate: ₱" . number_format($wPrice, 2) . ")" : "RESERVED on this slot");
+                    $wAvail = $hasValidFutureSchedule ? $this->checkAmenityAvailability($wAm->id, $startDateVal, $endDate, $startSlot, $endSlot) : true;
+                    $wPrice = $hasValidFutureSchedule ? $this->computeAmenityRangePrice($wAm, $startDateVal, $endDate, $startSlot, $endSlot) : ($startSlot === 'Nighttime' ? (float)($wAm->nighttime_price ?? 0) : (float)($wAm->daytime_price ?? 0));
+                    $availNotes[] = "{$wAm->amenities_name}: " . ($wAvail ? "100% AVAILABLE (Rate: ₱" . number_format($wPrice, 2) . ")" : "RESERVED on this date range");
                 }
                 $nextPrompt = !$hasName ? "ask for their Full Name" : (!$hasPhone ? "ask for their Philippine Mobile Number" : (!$hasEmail ? "ask for their Email Address" : (!$hasPax ? "ask for the Number of Guests / Pax" : "present the complete neat reservation summary with [PROCEED_PAYMENT_BUTTON] on its own line")));
 
                 $stageContext = "- AMENITY ADDED BY GUEST IN THIS MESSAGE:\n"
                     . "  * Added: " . implode(', ', $addedNames) . "\n"
-                    . "  * Chosen Schedule: {$startDate} [{$startSlot}]\n"
-                    . "  * Live Availability on {$startDate} [{$startSlot}]: " . implode('; ', $availNotes) . "\n"
+                    . "  * Chosen Schedule: {$schedLabel}\n"
+                    . "  * Live Availability on {$schedLabel}: " . implode('; ', $availNotes) . "\n"
                     . "  * Current Picked Amenities in Draft: " . implode(', ', $amNames) . " (Total: ₱" . number_format($total, 2) . ", 50% downpayment: ₱" . number_format($dp, 2) . ")\n"
-                    . "  * MANDATORY ACTION FOR BREN: Warmly confirm the addition and its live availability on {$startDate} ({$startSlot}), state the updated total and 50% downpayment, and {$nextPrompt}!\n";
+                    . "  * MANDATORY ACTION FOR BREN: Warmly confirm the addition and its live availability on {$schedLabel}, state the updated total and 50% downpayment, and {$nextPrompt}!\n";
             } elseif ($tentativeAm) {
                 $tentativeList = is_array($bookingDraft['tentativeAmenities'] ?? null)
                     ? $bookingDraft['tentativeAmenities']
                     : array_map('trim', explode(',', $tentativeAm));
                 $tAvailNotes = [];
+                $schedLabel = ($startDate === $endDate && $startSlot === $endSlot) ? "{$startDate} [{$startSlot}]" : "{$startDate} [{$startSlot}] to {$endDate} [{$endSlot}]";
                 foreach ($tentativeList as $tName) {
                     $m = Amenity::where('status', true)->where('amenities_name', 'LIKE', "%{$tName}%")->first();
                     if ($m) {
-                        $mAvail = $hasValidFutureSchedule ? $this->checkAmenityAvailability($m->id, $startDateVal, $startSlot) : true;
-                        $mPrice = $startSlot === 'Nighttime' ? (float)($m->nighttime_price ?? 0) : (float)($m->daytime_price ?? 0);
-                        $tAvailNotes[] = "{$m->amenities_name}: " . ($mAvail ? "100% AVAILABLE (Rate: ₱" . number_format($mPrice, 2) . ")" : "RESERVED on this slot");
+                        $mAvail = $hasValidFutureSchedule ? $this->checkAmenityAvailability($m->id, $startDateVal, $endDate, $startSlot, $endSlot) : true;
+                        $mPrice = $hasValidFutureSchedule ? $this->computeAmenityRangePrice($m, $startDateVal, $endDate, $startSlot, $endSlot) : ($startSlot === 'Nighttime' ? (float)($m->nighttime_price ?? 0) : (float)($m->daytime_price ?? 0));
+                        $tAvailNotes[] = "{$m->amenities_name}: " . ($mAvail ? "100% AVAILABLE (Rate: ₱" . number_format($mPrice, 2) . ")" : "RESERVED on this date range");
                     }
                 }
                 $stageContext = "- Inquired Additional / Replacement Amenity: {$tentativeAm}\n"
-                    . "  * Schedule: {$startDate} [{$startSlot}]\n"
-                    . "  * Live Availability on {$startDate} [{$startSlot}]: " . implode('; ', $tAvailNotes) . "\n"
-                    . "  * ACTION: Tell the guest if {$tentativeAm} is available on their date {$startDate} [{$startSlot}], state its rate, and ask if they want to ADD it alongside their existing amenity (" . implode(', ', $amNames) . ") or SWITCH to it instead. Speak directly to the guest without meta-reasoning!\n";
+                    . "  * Schedule: {$schedLabel}\n"
+                    . "  * Live Availability on {$schedLabel}: " . implode('; ', $tAvailNotes) . "\n"
+                    . "  * ACTION: Tell the guest if {$tentativeAm} is available on their date {$schedLabel}, state its rate, and ask if they want to ADD it alongside their existing amenity (" . implode(', ', $amNames) . ") or SWITCH to it instead. Speak directly to the guest without meta-reasoning!\n";
             } elseif (!$hasValidFutureSchedule) {
                 if (!empty($startDateVal) && $startDateVal >= $todayStr && empty($startSlotVal)) {
                     $stageContext = "- Current Stage: Visit Date is chosen ({$startDateVal}), but Session Time (Daytime, Nighttime, or 24 Hours) is NOT yet chosen.\n"
@@ -4182,9 +4442,13 @@ class GuestChatbotController extends Controller
                     . "  * Note: If the guest wants to change or add something before paying, warmly help them adjust!\n";
             }
 
+            $schedWindow = $hasValidFutureSchedule
+                ? $this->formatScheduleWindow($startDate, $endDate, $startSlot, $endSlot)
+                : null;
             $context .= "\n[ACTIVE USER BOOKING DRAFT IN PROGRESS (STORED IN LOCALSTORAGE)]:\n"
                 . "- Picked Amenities (" . count($draftAmenities) . " items): " . implode(', ', $amNames) . "\n"
-                . "- Schedule: " . ($hasValidFutureSchedule ? "Check-in {$startDate} [{$startSlot}] to Check-out {$endDate} [{$endSlot}]" : "Date pending / unconfirmed") . "\n"
+                . "- Schedule: " . ($schedWindow ? "Check-In: {$schedWindow['check_in_label']} → Check-Out: {$schedWindow['check_out_label']}" : "Date pending / unconfirmed") . "\n"
+                . ($schedWindow ? "- MANDATORY: Always clearly state their exact Check-In ({$schedWindow['check_in_label']}) and Check-Out ({$schedWindow['check_out_label']}) date & time!\n" : "")
                 . "- Primary Booker: {$booker} (Phone: {$phone})\n"
                 . "- Number of Guests: " . ($hasPax ? "{$pax} pax" : "Pending (Awaiting guest headcount)") . "\n"
                 . "- Total: ₱" . number_format($total, 2) . " | 50% Downpayment Required: ₱" . number_format($dp, 2) . " | Balance Due: ₱" . number_format($bal, 2) . "\n"
@@ -4194,28 +4458,43 @@ class GuestChatbotController extends Controller
         } elseif (!empty($bookingDraft['startDate']) && $bookingDraft['startDate'] >= $todayStr) {
             $startDate = $bookingDraft['startDate'];
             $endDate = $bookingDraft['endDate'] ?? $startDate;
+            $isMultiDay = $endDate !== $startDate;
             $startSlot = $bookingDraft['startSlot'] ?? ($bookingDraft['slot'] ?? null);
-            $endSlot = $bookingDraft['endSlot'] ?? $startSlot;
+            $endSlot = $bookingDraft['endSlot'] ?? ($isMultiDay ? null : $startSlot);
+            $schedWindow = $this->formatScheduleWindow($startDate, $endDate, $startSlot, $endSlot);
+
             if (empty($startSlot)) {
                 $context .= "\n[ACTIVE USER BOOKING DRAFT IN PROGRESS (STORED IN LOCALSTORAGE)]:\n"
-                    . "- Visit Date Selected: {$startDate} (Session Time NOT yet chosen)\n"
-                    . "- Current Stage: Ask the guest whether they prefer **Daytime**, **Nighttime / Overnight**, or **24 Hours (Whole Day)** for {$startDate}. STRICTLY DO NOT assume Daytime, Nighttime, or 24 Hours without the guest explicitly saying it, and DO NOT ask for amenities yet!\n";
+                    . ($isMultiDay
+                        ? "- Continuous Multi-Day Dates Selected: {$startDate} to {$endDate} (Check-In & Check-Out sessions NOT yet chosen)\n"
+                          . "- Current Stage: Explain warmly that a multi-day stay from {$startDate} to {$endDate} is continuous (covering all day and night sessions in between). Ask ONLY what **Check-In session** they want on {$startDate} (**Daytime 8:00 AM** or **Nighttime 6:00 PM**) and what **Check-Out session** they want on {$endDate} (**Daytime ending 5:00 PM** or **Nighttime/Overnight ending 8:00 AM the next morning**). STRICTLY NEVER ask if they want Daytime on each individual day! DO NOT ask for amenities yet!\n"
+                        : "- Visit Date Selected: {$startDate} (Session Time NOT yet chosen)\n"
+                          . "- Current Stage: Ask the guest whether they prefer **Daytime (8:00 AM – 5:00 PM)**, **Nighttime / Overnight (6:00 PM – 8:00 AM next morning)**, or **24 Hours (Whole Day)** for {$startDate}. STRICTLY DO NOT assume Daytime, Nighttime, or 24 Hours without the guest explicitly saying it, and DO NOT ask for amenities yet!\n");
+            } elseif ($isMultiDay && empty($endSlot)) {
+                $endFmt = Carbon::parse($endDate)->format('M j, Y');
+                $nextMorningFmt = Carbon::parse($endDate)->addDay()->format('M j, Y');
+                $context .= "\n[ACTIVE USER BOOKING DRAFT IN PROGRESS (STORED IN LOCALSTORAGE)]:\n"
+                    . "- Continuous Multi-Day Stay: {$startDate} to {$endDate}\n"
+                    . "- Check-In Confirmed: {$schedWindow['check_in_label']}\n"
+                    . "- Check-Out Session: NOT YET CHOSEN\n"
+                    . "- Current Stage: Warmly confirm their Check-In ({$schedWindow['check_in_label']}) and note that the stay is continuous through {$endFmt}. Ask ONLY what **Check-Out session** they want on {$endFmt}: **Daytime** (check-out **{$endFmt} at 5:00 PM**) or **Nighttime / Overnight** (check-out **{$nextMorningFmt} at 8:00 AM**). STRICTLY NEVER ask about 'daytime visit on each date'! DO NOT ask for amenities yet!\n";
             } else {
-                $sched = ($startDate === $endDate && $startSlot === $endSlot) ? "{$startDate} [{$startSlot}]" : "{$startDate} [{$startSlot}] to {$endDate} [{$endSlot}]";
+                $sched = "{$schedWindow['check_in_label']} → Check-Out: {$schedWindow['check_out_label']}";
                 $tentativeAm = $bookingDraft['tentativeAmenity'] ?? null;
                 $tentativeAms = $bookingDraft['tentativeAmenities'] ?? [];
                 $tentativeAmsList = !empty($tentativeAms) && is_array($tentativeAms) ? implode(', ', $tentativeAms) : $tentativeAm;
                 $tentativeCategory = $bookingDraft['tentativeCategory'] ?? null;
                 $topicAmenity = $tentativeAmsList ?: $tentativeCategory;
                 $context .= "\n[ACTIVE USER BOOKING DRAFT IN PROGRESS (STORED IN LOCALSTORAGE)]:\n"
-                    . "- Confirmed Schedule: {$sched}\n";
+                    . "- Confirmed Schedule: Check-In {$sched}\n"
+                    . "- MANDATORY: Clearly tell the guest their exact Check-In ({$schedWindow['check_in_label']}) and Check-Out ({$schedWindow['check_out_label']}) date & time!\n";
                 if ($topicAmenity) {
                     $context .= "- Inquired / Proposed Amenity (ACTIVE TOPIC OF DISCUSSION): {$topicAmenity}\n"
                         . "  * CRITICAL MANDATORY INSTRUCTION FOR BREN: You and the guest are ALREADY talking about {$topicAmenity}!\n"
                         . "  * STRICTLY DO NOT dump the table of other amenities (Cottages, Payags, Function Hall) and DO NOT ask 'Which one catches your eye?' or ask what amenity they want again!\n"
-                        . "  * Confirm {$topicAmenity} for their schedule {$sched}! If this is the air-conditioned A-House (units: A-House 2 and A-House 3, ₱1,000 night / ₱700 day), clarify preference between A-House 2 and A-House 3, and ask for their Full Name to proceed with their reservation pass!\n";
+                        . "  * Confirm {$topicAmenity} for their schedule ({$sched})! If this is the air-conditioned A-House (units: A-House 2 and A-House 3, ₱1,000 night / ₱700 day), clarify preference between A-House 2 and A-House 3, and ask for their Full Name to proceed with their reservation pass!\n";
                 } else {
-                    $context .= "- Current Stage: Schedule is confirmed, NO amenity is chosen yet. Ask what amenity they have in mind (cozy A-Houses, bamboo Payags, open-air Cottages, Function Hall). If they give their headcount or ask for a suggestion, recommend suitable options and ask which specific amenity they want to choose — STRICTLY DO NOT record or assume an amenity and DO NOT ask for their Full Name until the guest explicitly chooses an amenity! DO NOT output [VIEW_AMENITIES_BUTTON] yet!\n";
+                    $context .= "- Current Stage: Schedule is confirmed ({$sched}), NO amenity is chosen yet. Tell them their exact check-out date & time ({$schedWindow['check_out_label']}), and ask what amenity they have in mind (cozy A-Houses, bamboo Payags, open-air Cottages, Function Hall). STRICTLY DO NOT record or assume an amenity and DO NOT ask for their Full Name until the guest explicitly chooses an amenity! DO NOT output [VIEW_AMENITIES_BUTTON] yet!\n";
                 }
             }
         } elseif (!empty($bookingDraft['pastDateClarification'])) {
@@ -4250,12 +4529,24 @@ class GuestChatbotController extends Controller
             }
         } elseif (!empty($bookingDraft['tentativeDate'])) {
             $tDate = $bookingDraft['tentativeDate'];
+            $tEndDate = $bookingDraft['tentativeEndDate'] ?? $tDate;
+            $isMultiDayTentative = $tEndDate !== $tDate;
             $tSlot = $bookingDraft['tentativeSlot'] ?? null;
-            $tSlotLabel = $tSlot ? "[{$tSlot}]" : "[Session NOT yet chosen]";
-            $context .= "\n[ACTIVE USER BOOKING DRAFT IN PROGRESS (STORED IN LOCALSTORAGE)]:\n"
-                . "- Tentative / Proposed Date: {$tDate} {$tSlotLabel} (NOT CONFIRMED YET! The guest proposed or asked about this date. "
-                . ($tSlot ? "Make sure if they are sure about this date and {$tSlot} before locking it in!" : "Do NOT assume or record Daytime, Nighttime, or 24 Hours! Ask the guest whether they prefer **Daytime**, **Nighttime / Overnight**, or **24 Hours (Whole Day)** for {$tDate} before moving on to amenities.")
-                . " DO NOT output [VIEW_AMENITIES_BUTTON]!)\n";
+            $tEndSlot = $bookingDraft['tentativeEndSlot'] ?? ($isMultiDayTentative ? null : $tSlot);
+            $schedWin = $this->formatScheduleWindow($tDate, $tEndDate, $tSlot, $tEndSlot);
+
+            if ($isMultiDayTentative) {
+                $context .= "\n[ACTIVE USER BOOKING DRAFT IN PROGRESS (STORED IN LOCALSTORAGE)]:\n"
+                    . "- Tentative Continuous Multi-Day Stay: {$tDate} to {$tEndDate} (NOT CONFIRMED YET)\n"
+                    . "- Check-In: {$schedWin['check_in_label']} | Check-Out: {$schedWin['check_out_label']}\n"
+                    . "- ACTION: Confirm warmly if they want this continuous multi-day stay from {$tDate} to {$tEndDate} (covering all days and nights in between), and ask for their **Check-In session** (Daytime 8:00 AM or Nighttime 6:00 PM) and **Check-Out session** (Daytime 5:00 PM on {$tEndDate}, or Nighttime/Overnight 8:00 AM the next morning). STRICTLY NEVER ask if they want Daytime on each individual day! DO NOT output [VIEW_AMENITIES_BUTTON]!\n";
+            } else {
+                $tSlotLabel = $tSlot ? "[{$tSlot}]" : "[Session NOT yet chosen]";
+                $context .= "\n[ACTIVE USER BOOKING DRAFT IN PROGRESS (STORED IN LOCALSTORAGE)]:\n"
+                    . "- Tentative / Proposed Date: {$tDate} {$tSlotLabel} (NOT CONFIRMED YET! The guest proposed or asked about this date. "
+                    . ($tSlot ? "Make sure if they are sure about this date and {$tSlot} before locking it in!" : "Do NOT assume or record Daytime, Nighttime, or 24 Hours! Ask the guest whether they prefer **Daytime**, **Nighttime / Overnight**, or **24 Hours (Whole Day)** for {$tDate} before moving on to amenities.")
+                    . " DO NOT output [VIEW_AMENITIES_BUTTON]!)\n";
+            }
         }
 
         // Table 1: park_settings
