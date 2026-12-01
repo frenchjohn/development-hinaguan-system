@@ -4764,6 +4764,25 @@ Route::prefix('admin')->name('admin.')->group(function () {
         $previousStatus = $parkSettings->park_status ?? 'open';
         $previousDesc = $parkSettings->close_description ?? null;
         $previousBrenda = (bool) ($parkSettings->brenda_available ?? true);
+        $previousHours = [
+            'daytime_start' => (string) ($parkSettings->daytime_start ?? '08:01'),
+            'daytime_end' => (string) ($parkSettings->daytime_end ?? '18:00'),
+            'nighttime_start' => (string) ($parkSettings->nighttime_start ?? '18:01'),
+            'nighttime_end' => (string) ($parkSettings->nighttime_end ?? '08:00'),
+        ];
+        $previousFees = [
+            'daytime_adult_entrance_fee' => (float) ($parkSettings->daytime_adult_entrance_fee ?? 0),
+            'daytime_child_entrance_fee' => (float) ($parkSettings->daytime_child_entrance_fee ?? 0),
+            'day_pool_fee' => (float) ($parkSettings->day_pool_fee ?? 0),
+            'nighttime_adult_entrance_fee' => (float) ($parkSettings->nighttime_adult_entrance_fee ?? 0),
+            'nighttime_child_entrance_fee' => (float) ($parkSettings->nighttime_child_entrance_fee ?? 0),
+            'night_pool_fee' => (float) ($parkSettings->night_pool_fee ?? 0),
+        ];
+        $previousContact = [
+            'contact_number' => (string) ($parkSettings->contact_number ?? ''),
+            'email' => (string) ($parkSettings->email ?? ''),
+            'facebook_link' => (string) ($parkSettings->facebook_link ?? ''),
+        ];
 
         $parkSettings->fill($validated);
         $parkSettings->save();
@@ -4792,6 +4811,87 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 activityType: 'brenda_status_updated',
                 title: "Brenda: {$brendaLabel}",
                 description: "Admin updated Brenda's park availability to: {$brendaLabel}",
+                reservationId: null,
+                actorName: $user['name'] ?? 'Admin User',
+                actorRole: $user['role'] ?? 'admin',
+            );
+        }
+
+        // Activity Log for Operating Hours Change
+        $hourLabels = [
+            'daytime_start' => 'Daytime Start',
+            'daytime_end' => 'Daytime End',
+            'nighttime_start' => 'Nighttime Start',
+            'nighttime_end' => 'Nighttime End',
+        ];
+        $hourChanges = [];
+        foreach ($hourLabels as $key => $label) {
+            $oldT = substr((string) ($previousHours[$key] ?? ''), 0, 5);
+            $newT = substr((string) ($validated[$key] ?? ''), 0, 5);
+            if ($oldT !== $newT) {
+                $oldFmt = $oldT ? \Illuminate\Support\Carbon::parse($oldT)->format('g:i A') : '—';
+                $newFmt = $newT ? \Illuminate\Support\Carbon::parse($newT)->format('g:i A') : '—';
+                $hourChanges[] = "{$label}: {$oldFmt} → {$newFmt}";
+            }
+        }
+        if (!empty($hourChanges)) {
+            \App\Models\ActivityLog::log(
+                activityType: 'park_hours_updated',
+                title: 'Park Operating Hours Updated',
+                description: 'Admin updated operating hours: ' . implode(', ', $hourChanges),
+                reservationId: null,
+                actorName: $user['name'] ?? 'Admin User',
+                actorRole: $user['role'] ?? 'admin',
+            );
+        }
+
+        // Activity Log for Entrance & Pool Fees Change
+        $feeLabels = [
+            'daytime_adult_entrance_fee' => 'Day Adult Entrance',
+            'daytime_child_entrance_fee' => 'Day Child Entrance',
+            'day_pool_fee' => 'Day Pool Fee',
+            'nighttime_adult_entrance_fee' => 'Night Adult Entrance',
+            'nighttime_child_entrance_fee' => 'Night Child Entrance',
+            'night_pool_fee' => 'Night Pool Fee',
+        ];
+        $feeChanges = [];
+        foreach ($feeLabels as $key => $label) {
+            $oldVal = (float) ($previousFees[$key] ?? 0);
+            $newVal = (float) ($validated[$key] ?? 0);
+            if (abs($oldVal - $newVal) > 0.001) {
+                $feeChanges[] = "{$label}: ₱" . number_format($oldVal, 2) . ' → ₱' . number_format($newVal, 2);
+            }
+        }
+        if (!empty($feeChanges)) {
+            \App\Models\ActivityLog::log(
+                activityType: 'park_fees_updated',
+                title: 'Park Entrance & Pool Fees Updated',
+                description: 'Admin updated fees: ' . implode(', ', $feeChanges),
+                reservationId: null,
+                actorName: $user['name'] ?? 'Admin User',
+                actorRole: $user['role'] ?? 'admin',
+            );
+        }
+
+        // Activity Log for Contact & Links Change
+        $contactLabels = [
+            'contact_number' => 'Contact Number',
+            'email' => 'Park Email',
+            'facebook_link' => 'Facebook Link',
+        ];
+        $contactChanges = [];
+        foreach ($contactLabels as $key => $label) {
+            $oldVal = trim((string) ($previousContact[$key] ?? ''));
+            $newVal = trim((string) ($validated[$key] ?? ''));
+            if ($oldVal !== $newVal) {
+                $contactChanges[] = "{$label}: " . ($oldVal ?: '—') . ' → ' . ($newVal ?: '—');
+            }
+        }
+        if (!empty($contactChanges)) {
+            \App\Models\ActivityLog::log(
+                activityType: 'park_contact_updated',
+                title: 'Park Contact Info Updated',
+                description: 'Admin updated contact info: ' . implode(', ', $contactChanges),
                 reservationId: null,
                 actorName: $user['name'] ?? 'Admin User',
                 actorRole: $user['role'] ?? 'admin',

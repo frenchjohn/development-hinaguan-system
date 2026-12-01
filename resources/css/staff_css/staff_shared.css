@@ -15599,3 +15599,91 @@ input[type="number"].no-spinners,
 [data-theme="dark"] #resvSortDropdownOptions::-webkit-scrollbar-thumb:hover {
     background-color: rgba(255, 255, 255, 0.45);
 }
+
+/* ============================================================
+   Global Mobile Responsiveness for Staff Portal (<= 768px)
+   ============================================================ */
+@media (max-width: 768px) {
+    body.staff-portal .guest-modal {
+        padding: 0.65rem !important;
+    }
+
+    body.staff-portal .guest-modal__content,
+    body.staff-portal .guest-modal__content--wide,
+    body.staff-portal .guest-modal__content--compact,
+    body.staff-portal .walkin-fixed-modal {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        max-height: 92vh !important;
+        padding: 0.9rem !important;
+        overflow-y: auto !important;
+    }
+
+    body.staff-portal #walkInCalendarModal .guest-modal__content,
+    body.staff-portal #editCalendarModal .guest-modal__content {
+        padding: 0 !important;
+    }
+
+    body.staff-portal .walkin-fixed-modal #addGuestForm,
+    body.staff-portal .walkin-fixed-modal #checkInForm {
+        height: auto !important;
+        overflow-y: auto !important;
+    }
+
+    body.staff-portal .walkin-compact-topbar {
+        flex-wrap: wrap !important;
+        gap: 0.45rem !important;
+    }
+
+    body.staff-portal .walkin-top-popover {
+        max-width: calc(100vw - 2.5rem) !important;
+    }
+
+    body.staff-portal .table-responsive,
+    body.staff-portal .overflow-x-auto {
+        max-width: 100%;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    body.staff-portal .walkin-modal-body {
+        flex-direction: column !important;
+        gap: 0.75rem !important;
+        overflow-y: auto !important;
+    }
+
+    body.staff-portal .walkin-modal-sidebar {
+        width: 100% !important;
+        height: auto !important;
+        padding-right: 0 !important;
+        padding-bottom: 0.75rem !important;
+        border-right: none !important;
+        border-bottom: 1px solid rgba(13, 44, 29, 0.1) !important;
+        gap: 0.5rem !important;
+    }
+
+    [data-theme="dark"] body.staff-portal .walkin-modal-sidebar {
+        border-bottom-color: rgba(255, 255, 255, 0.1) !important;
+    }
+
+    body.staff-portal .walkin-modal-sidebar > div:first-child {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 0.35rem !important;
+    }
+
+    body.staff-portal .walkin-tab-btn {
+        padding: 0.45rem 0.5rem !important;
+        font-size: 0.72rem !important;
+    }
+
+    body.staff-portal .walkin-tab-sub {
+        display: none !important;
+    }
+}
+
+@media (max-width: 480px) {
+    body.staff-portal .amenity-detail-grid {
+        grid-template-columns: 1fr !important;
+    }
+}

@@ -816,10 +816,8 @@
 
     .dash-main {
         margin-left: 0 !important;
-    }
-
-    .dash-layout.sidebar-open .dash-main {
-        margin-left: var(--dash-sidebar-w) !important;
+        min-width: 0;
+        overflow-x: hidden;
     }
 }
 

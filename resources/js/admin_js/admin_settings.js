@@ -72,7 +72,7 @@ window.AppPage['admin_settings'] = function () {
     const activityImagePlaceholder = document.getElementById('activityImagePlaceholder');
 
     // Move all dialogs/modals to body so dashboard stacking contexts and sticky header cannot cover them.
-    document.querySelectorAll('.admin-settings__modal, #addActivityModal').forEach(modalEl => {
+    document.querySelectorAll('.admin-settings__modal, #addActivityModal, #editActivityModal, #parkSettingsPreviewModal').forEach(modalEl => {
         if (modalEl && modalEl.parentElement !== document.body) {
             document.body.appendChild(modalEl);
         }
@@ -127,24 +127,140 @@ window.AppPage['admin_settings'] = function () {
         document.getElementById('park-activities')?.classList.remove('admin-settings__content--hidden');
     }
 
+    // Edit Activity Modal & Search/Filter/Sort
+    const editActivityModal = document.getElementById('editActivityModal');
+    const editActivityForm = document.getElementById('editActivityForm');
+    const editActivityNameInput = document.getElementById('editActivityNameInput');
+    const editActivityDescInput = document.getElementById('editActivityDescInput');
+    const editActivityImageInput = document.getElementById('editActivityImageInput');
+    const editActivityImagePreview = document.getElementById('editActivityImagePreview');
+    const editActivityImagePlaceholder = document.getElementById('editActivityImagePlaceholder');
+    const closeEditActivityXBtn = document.getElementById('closeEditActivityXBtn');
+    const cancelEditActivityBtn = document.getElementById('cancelEditActivityBtn');
+
+    const closeEditActivityModal = () => {
+        if (!editActivityModal) return;
+        editActivityModal.classList.add('hidden');
+        editActivityModal.classList.remove('flex', 'is-open');
+        if (editActivityImageInput) editActivityImageInput.value = '';
+    };
+
+    const openEditActivityModal = (card) => {
+        if (!editActivityModal || !card) return;
+        const updateUrl = card.dataset.updateUrl || '';
+        const name = card.dataset.activityName || '';
+        const desc = card.dataset.activityDesc || '';
+        const imgUrl = card.dataset.activityImage || '';
+
+        if (editActivityForm) editActivityForm.action = updateUrl;
+        if (editActivityNameInput) editActivityNameInput.value = name;
+        if (editActivityDescInput) editActivityDescInput.value = desc;
+        if (editActivityImageInput) editActivityImageInput.value = '';
+
+        if (imgUrl && editActivityImagePreview) {
+            editActivityImagePreview.src = imgUrl;
+            editActivityImagePreview.classList.remove('hidden');
+            editActivityImagePlaceholder?.classList.add('hidden');
+        } else {
+            editActivityImagePreview?.classList.add('hidden');
+            editActivityImagePreview?.removeAttribute('src');
+            editActivityImagePlaceholder?.classList.remove('hidden');
+        }
+
+        editActivityModal.classList.remove('hidden');
+        editActivityModal.classList.add('flex', 'is-open');
+        editActivityNameInput?.focus();
+    };
+
     document.querySelectorAll('[data-edit-activity]').forEach((button) => {
         button.addEventListener('click', () => {
-            const id = button.dataset.editActivity;
-            const form = document.querySelector(`[data-activity-form="${id}"]`);
-            form?.classList.remove('hidden');
-            button.classList.add('hidden');
+            const card = button.closest('.park-activity-card');
+            openEditActivityModal(card);
         });
     });
 
-    document.querySelectorAll('[data-cancel-activity]').forEach((button) => {
-        button.addEventListener('click', () => {
-            const id = button.dataset.cancelActivity;
-            const form = document.querySelector(`[data-activity-form="${id}"]`);
-            const editButton = document.querySelector(`[data-edit-activity="${id}"]`);
-            form?.classList.add('hidden');
-            editButton?.classList.remove('hidden');
-        });
+    closeEditActivityXBtn?.addEventListener('click', closeEditActivityModal);
+    cancelEditActivityBtn?.addEventListener('click', closeEditActivityModal);
+    editActivityModal?.addEventListener('click', (event) => {
+        if (event.target === editActivityModal || event.target.hasAttribute('data-close-edit-activity')) {
+            closeEditActivityModal();
+        }
     });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && editActivityModal?.classList.contains('flex')) {
+            closeEditActivityModal();
+        }
+    });
+
+    editActivityImageInput?.addEventListener('change', () => {
+        const file = editActivityImageInput.files?.[0];
+        if (!file || !editActivityImagePreview) return;
+        const previewUrl = URL.createObjectURL(file);
+        editActivityImagePreview.src = previewUrl;
+        editActivityImagePreview.classList.remove('hidden');
+        editActivityImagePlaceholder?.classList.add('hidden');
+        editActivityImagePreview.onload = () => URL.revokeObjectURL(previewUrl);
+    });
+
+    // Search, Filter & Sort for Park Activities
+    const parkActivitiesGrid = document.getElementById('parkActivitiesGrid');
+    const parkActivitiesSearchInput = document.getElementById('parkActivitiesSearchInput');
+    const parkActivitiesImageFilter = document.getElementById('parkActivitiesImageFilter');
+    const parkActivitiesSortSelect = document.getElementById('parkActivitiesSortSelect');
+    const parkActivitiesCountLabel = document.getElementById('parkActivitiesCountLabel');
+    const parkActivitiesEmptyFilter = document.getElementById('parkActivitiesEmptyFilter');
+
+    const applyParkActivitiesFilterAndSort = () => {
+        if (!parkActivitiesGrid) return;
+        const cards = Array.from(parkActivitiesGrid.querySelectorAll('.park-activity-card'));
+        const q = (parkActivitiesSearchInput?.value || '').trim().toLowerCase();
+        const imgFilter = parkActivitiesImageFilter?.value || 'all';
+        const sortBy = parkActivitiesSortSelect?.value || 'default';
+
+        cards.sort((a, b) => {
+            if (sortBy === 'name_asc') {
+                return (a.dataset.activityName || '').localeCompare(b.dataset.activityName || '');
+            }
+            if (sortBy === 'name_desc') {
+                return (b.dataset.activityName || '').localeCompare(a.dataset.activityName || '');
+            }
+            if (sortBy === 'newest') {
+                return Number(b.dataset.activityCreated || 0) - Number(a.dataset.activityCreated || 0);
+            }
+            if (sortBy === 'oldest') {
+                return Number(a.dataset.activityCreated || 0) - Number(b.dataset.activityCreated || 0);
+            }
+            return Number(a.dataset.activityIndex || 0) - Number(b.dataset.activityIndex || 0);
+        });
+
+        let visibleCount = 0;
+        cards.forEach((card) => {
+            parkActivitiesGrid.appendChild(card);
+            const name = (card.dataset.activityName || '').toLowerCase();
+            const desc = (card.dataset.activityDesc || '').toLowerCase();
+            const hasImage = card.dataset.activityHasImage === '1';
+
+            const matchesQuery = !q || name.includes(q) || desc.includes(q);
+            const matchesImg = imgFilter === 'all'
+                || (imgFilter === 'with_image' && hasImage)
+                || (imgFilter === 'without_image' && !hasImage);
+
+            const show = matchesQuery && matchesImg;
+            card.classList.toggle('hidden', !show);
+            if (show) visibleCount++;
+        });
+
+        if (parkActivitiesCountLabel) {
+            parkActivitiesCountLabel.textContent = `${visibleCount} ${visibleCount === 1 ? 'activity' : 'activities'}`;
+        }
+        if (parkActivitiesEmptyFilter) {
+            parkActivitiesEmptyFilter.classList.toggle('hidden', visibleCount > 0 || cards.length === 0);
+        }
+    };
+
+    parkActivitiesSearchInput?.addEventListener('input', applyParkActivitiesFilterAndSort);
+    parkActivitiesImageFilter?.addEventListener('change', applyParkActivitiesFilterAndSort);
+    parkActivitiesSortSelect?.addEventListener('change', applyParkActivitiesFilterAndSort);
 
     // Park Settings Edit functionality
     const editParkSettingsBtn = document.getElementById('editParkSettingsBtn');
@@ -215,11 +331,137 @@ window.AppPage['admin_settings'] = function () {
         editParkSettingsBtn?.classList.remove('admin-settings__btn--hidden');
     });
 
-    // Handle park settings form submission
-    parkSettingsForm?.addEventListener('submit', async (e) => {
-        e.preventDefault();
+    const parkSettingsPreviewModal = document.getElementById('parkSettingsPreviewModal');
+    const parkSettingsPreviewList = document.getElementById('parkSettingsPreviewList');
+    const closeParkSettingsPreviewXBtn = document.getElementById('closeParkSettingsPreviewXBtn');
+    const cancelParkSettingsPreviewBtn = document.getElementById('cancelParkSettingsPreviewBtn');
+    const confirmParkSettingsPreviewBtn = document.getElementById('confirmParkSettingsPreviewBtn');
 
+    const escapeSettingsHtml = (val) => String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const formatTime12h = (val) => {
+        if (!val) return '—';
+        const parts = String(val).split(':');
+        if (parts.length < 2) return val;
+        let h = parseInt(parts[0], 10);
+        const m = parts[1].padStart(2, '0');
+        if (Number.isNaN(h)) return val;
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return `${h}:${m} ${ampm}`;
+    };
+
+    const formatFeeVal = (val) => `₱${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+    const PARK_SETTING_FIELDS = [
+        { key: 'park_status', label: 'Park Status', group: 'Status & Contact', type: 'radio', fmt: (v) => v === 'closed' ? 'Park Closed' : 'Park Open' },
+        { key: 'close_description', label: 'Closure Notice', group: 'Status & Contact', type: 'text', fmt: (v) => v || '—' },
+        { key: 'brenda_available', label: "Brenda's Availability", group: 'Status & Contact', type: 'radio', fmt: (v) => v === '0' ? 'Not in the Park' : 'In the Park' },
+        { key: 'contact_number', label: 'Contact Number', group: 'Status & Contact', type: 'text', fmt: (v) => v || '—' },
+        { key: 'email', label: 'Park Email', group: 'Status & Contact', type: 'text', fmt: (v) => v || '—' },
+        { key: 'facebook_link', label: 'Facebook Link', group: 'Status & Contact', type: 'text', fmt: (v) => v || '—' },
+        { key: 'daytime_start', label: 'Daytime Start', group: 'Operating Hours', type: 'time', fmt: formatTime12h },
+        { key: 'daytime_end', label: 'Daytime End', group: 'Operating Hours', type: 'time', fmt: formatTime12h },
+        { key: 'nighttime_start', label: 'Nighttime Start', group: 'Operating Hours', type: 'time', fmt: formatTime12h },
+        { key: 'nighttime_end', label: 'Nighttime End', group: 'Operating Hours', type: 'time', fmt: formatTime12h },
+        { key: 'daytime_adult_entrance_fee', label: 'Daytime Adult Entrance', group: 'Entrance & Pool Fees', type: 'fee', fmt: formatFeeVal },
+        { key: 'daytime_child_entrance_fee', label: 'Daytime Child Entrance', group: 'Entrance & Pool Fees', type: 'fee', fmt: formatFeeVal },
+        { key: 'day_pool_fee', label: 'Day Pool Fee', group: 'Entrance & Pool Fees', type: 'fee', fmt: formatFeeVal },
+        { key: 'nighttime_adult_entrance_fee', label: 'Nighttime Adult Entrance', group: 'Entrance & Pool Fees', type: 'fee', fmt: formatFeeVal },
+        { key: 'nighttime_child_entrance_fee', label: 'Nighttime Child Entrance', group: 'Entrance & Pool Fees', type: 'fee', fmt: formatFeeVal },
+        { key: 'night_pool_fee', label: 'Night Pool Fee', group: 'Entrance & Pool Fees', type: 'fee', fmt: formatFeeVal },
+    ];
+
+    const collectParkSettingsDiffs = () => {
+        const diffs = [];
+        PARK_SETTING_FIELDS.forEach((field) => {
+            let oldVal = '';
+            let newVal = '';
+
+            if (field.type === 'radio') {
+                oldVal = String(originalRadioValues[field.key] ?? '');
+                const checkedEl = parkSettingsForm?.querySelector(`input[name="${field.key}"]:checked`);
+                newVal = String(checkedEl ? checkedEl.value : oldVal);
+            } else {
+                const el = document.getElementById(field.key) || parkSettingsForm?.querySelector(`[name="${field.key}"]`);
+                oldVal = String(originalParkSettingsValues[field.key] ?? '');
+                newVal = String(el ? el.value : '');
+            }
+
+            const isDifferent = field.type === 'fee'
+                ? Math.abs(Number(oldVal || 0) - Number(newVal || 0)) > 0.001
+                : field.type === 'time'
+                    ? oldVal.slice(0, 5) !== newVal.slice(0, 5)
+                    : oldVal.trim() !== newVal.trim();
+
+            if (isDifferent) {
+                diffs.push({
+                    group: field.group,
+                    label: field.label,
+                    before: field.fmt(oldVal),
+                    after: field.fmt(newVal),
+                });
+            }
+        });
+        return diffs;
+    };
+
+    const openParkSettingsPreviewModal = (diffs) => {
+        if (!parkSettingsPreviewModal || !parkSettingsPreviewList) return;
+
+        if (!diffs.length) {
+            parkSettingsPreviewList.innerHTML = `
+                <div class="rounded-lg border border-slate-200 bg-slate-50 px-4 py-5 text-center text-xs text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-400">
+                    No changes detected. Click <strong>Confirm &amp; Save</strong> to save as-is or <strong>Back to Edit</strong> to adjust.
+                </div>
+            `;
+        } else {
+            const grouped = {};
+            diffs.forEach((d) => {
+                (grouped[d.group] = grouped[d.group] || []).push(d);
+            });
+
+            parkSettingsPreviewList.innerHTML = Object.entries(grouped).map(([groupName, items]) => `
+                <div>
+                    <div class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">${escapeSettingsHtml(groupName)}</div>
+                    <div class="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.02]">
+                        ${items.map((item) => `
+                            <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
+                                <span class="font-medium text-slate-700 dark:text-slate-200">${escapeSettingsHtml(item.label)}</span>
+                                <div class="flex items-center gap-2 text-xs">
+                                    <span class="text-slate-400 line-through">${escapeSettingsHtml(item.before)}</span>
+                                    <span class="text-slate-400" aria-hidden="true">→</span>
+                                    <span class="font-semibold text-[#155e3c] dark:text-emerald-400">${escapeSettingsHtml(item.after)}</span>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        parkSettingsPreviewModal.classList.remove('hidden');
+        parkSettingsPreviewModal.classList.add('flex');
+    };
+
+    const closeParkSettingsPreviewModal = () => {
+        if (!parkSettingsPreviewModal) return;
+        parkSettingsPreviewModal.classList.add('hidden');
+        parkSettingsPreviewModal.classList.remove('flex');
+    };
+
+    const submitParkSettingsForm = async () => {
+        if (!parkSettingsForm) return;
         const formData = new FormData(parkSettingsForm);
+        if (confirmParkSettingsPreviewBtn) {
+            confirmParkSettingsPreviewBtn.disabled = true;
+            confirmParkSettingsPreviewBtn.textContent = 'Saving...';
+        }
 
         try {
             const response = await fetch(parkSettingsForm.action, {
@@ -244,6 +486,8 @@ window.AppPage['admin_settings'] = function () {
                     }
                     input.disabled = true;
                 });
+
+                closeParkSettingsPreviewModal();
 
                 // Show success modal
                 if (parkSettingsSuccessModal) {
@@ -281,12 +525,41 @@ window.AppPage['admin_settings'] = function () {
                     }
                 }
             } else {
-                // Handle error
                 const errorData = await response.json();
                 console.error('Error updating park settings:', errorData);
             }
         } catch (error) {
             console.error('Error:', error);
+        } finally {
+            if (confirmParkSettingsPreviewBtn) {
+                confirmParkSettingsPreviewBtn.disabled = false;
+                confirmParkSettingsPreviewBtn.textContent = 'Confirm & Save';
+            }
+        }
+    };
+
+    // Handle park settings form submission -> open preview modal first
+    parkSettingsForm?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (parkSettingsPreviewModal) {
+            const diffs = collectParkSettingsDiffs();
+            openParkSettingsPreviewModal(diffs);
+        } else {
+            submitParkSettingsForm();
+        }
+    });
+
+    confirmParkSettingsPreviewBtn?.addEventListener('click', submitParkSettingsForm);
+    cancelParkSettingsPreviewBtn?.addEventListener('click', closeParkSettingsPreviewModal);
+    closeParkSettingsPreviewXBtn?.addEventListener('click', closeParkSettingsPreviewModal);
+    parkSettingsPreviewModal?.addEventListener('click', (e) => {
+        if (e.target === parkSettingsPreviewModal || e.target.hasAttribute('data-close-park-preview')) {
+            closeParkSettingsPreviewModal();
+        }
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && parkSettingsPreviewModal && !parkSettingsPreviewModal.classList.contains('hidden')) {
+            closeParkSettingsPreviewModal();
         }
     });
 

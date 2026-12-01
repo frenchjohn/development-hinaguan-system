@@ -133,7 +133,9 @@
                         </div>
                         <div class="admin-settings__menu-card group relative flex cursor-pointer flex-col items-center gap-4 overflow-hidden rounded-2xl border border-[rgba(13,44,29,0.1)] bg-white p-8 text-center transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] before:absolute before:left-0 before:right-0 before:top-0 before:h-1 before:bg-[var(--hp-green)] before:content-[''] before:scale-x-0 before:transition-transform before:duration-300 hover:-translate-y-2 hover:border-[var(--hp-green)] hover:shadow-[0_20px_40px_rgba(13,44,29,0.15)] hover:before:scale-x-100 dark:border-white/10 dark:bg-white/5 dark:before:bg-[var(--hp-gold)] dark:hover:border-[var(--hp-gold)] dark:hover:shadow-[0_20px_40px_rgba(0,0,0,0.3)]" data-target="park-activities">
                             <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-[rgba(26,58,31,0.1)] text-[var(--hp-green)] transition-all duration-300 group-hover:scale-110 group-hover:bg-[var(--hp-green)] group-hover:text-white dark:bg-[rgba(200,164,93,0.15)] dark:text-[var(--hp-gold)] dark:group-hover:bg-[var(--hp-gold)]">
-                                <i class="bi bi-compass text-3xl"></i>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" class="h-8 w-8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
                             </div>
                             <h3 class="admin-settings__menu-card__title m-0 text-[1.25rem] font-semibold text-[var(--hp-text)]">Park Activities</h3>
                             <p class="admin-settings__menu-card__text m-0 text-[0.875rem] leading-[1.5] text-[var(--hp-text-muted)]">Add, edit, and update activities shown on the homepage</p>
@@ -361,7 +363,7 @@
                             Back to Settings
                         </button>
                         <section class="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 shadow-[var(--shadow-sm)]">
-                            <div class="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
+                            <div class="mb-4 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
                                 <div>
                                     <h2 class="m-0 font-display text-lg font-bold text-[var(--ink)]">Park Activities</h2>
                                     <p class="m-0 mt-0.5 text-xs text-[var(--ink-muted)]">Manage the activities and experiences displayed on the homepage.</p>
@@ -372,12 +374,48 @@
                                 </button>
                             </div>
 
+                            {{-- Search, Filter & Sort Bar --}}
+                            <div class="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                                <div class="relative flex-1 sm:max-w-xs">
+                                    <svg class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+                                    </svg>
+                                    <input type="text" id="parkActivitiesSearchInput" placeholder="Search activities..." class="h-9 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] pl-8 pr-3 text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--green)] focus:bg-[var(--surface)] focus:outline-none">
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <select id="parkActivitiesImageFilter" class="h-9 cursor-pointer rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] px-2.5 text-xs font-medium text-[var(--ink)] focus:border-[var(--green)] focus:outline-none" aria-label="Filter by image">
+                                        <option value="all">All Activities</option>
+                                        <option value="with_image">With Photo</option>
+                                        <option value="without_image">No Photo</option>
+                                    </select>
+                                    <select id="parkActivitiesSortSelect" class="h-9 cursor-pointer rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] px-2.5 text-xs font-medium text-[var(--ink)] focus:border-[var(--green)] focus:outline-none" aria-label="Sort activities">
+                                        <option value="default">Default Order</option>
+                                        <option value="name_asc">Name (A–Z)</option>
+                                        <option value="name_desc">Name (Z–A)</option>
+                                        <option value="newest">Newest First</option>
+                                        <option value="oldest">Oldest First</option>
+                                    </select>
+                                    <span id="parkActivitiesCountLabel" class="text-xs text-[var(--ink-muted)] whitespace-nowrap">{{ $parkActivities->count() }} {{ $parkActivities->count() === 1 ? 'activity' : 'activities' }}</span>
+                                </div>
+                            </div>
+
                             <div class="grid grid-cols-1 gap-4 md:grid-cols-2" id="parkActivitiesGrid">
                                 @forelse($parkActivities as $activity)
-                                    <article class="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/40 p-4 transition-colors hover:border-[var(--border-strong)]">
+                                    @php
+                                        $activityImgUrl = $activity->image ? (str_starts_with($activity->image, 'images/') ? asset($activity->image) : asset('storage/' . $activity->image)) : '';
+                                    @endphp
+                                    <article class="park-activity-card rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/40 p-4 transition-colors hover:border-[var(--border-strong)]"
+                                             data-activity-id="{{ $activity->id }}"
+                                             data-activity-name="{{ $activity->activity }}"
+                                             data-activity-desc="{{ $activity->description }}"
+                                             data-activity-image="{{ $activityImgUrl }}"
+                                             data-activity-has-image="{{ $activity->image ? '1' : '0' }}"
+                                             data-activity-created="{{ $activity->created_at ? $activity->created_at->timestamp : $activity->id }}"
+                                             data-activity-index="{{ $loop->index }}"
+                                             data-update-url="{{ route('admin.settings.activities.update', $activity) }}">
                                         <div class="flex gap-4">
-                                            @if($activity->image)
-                                                <img class="h-20 w-24 shrink-0 rounded-lg border border-[var(--border)] object-cover" src="{{ str_starts_with($activity->image, 'images/') ? asset($activity->image) : asset('storage/' . $activity->image) }}" alt="{{ $activity->activity }}">
+                                            @if($activityImgUrl)
+                                                <img class="h-20 w-24 shrink-0 rounded-lg border border-[var(--border)] object-cover" src="{{ $activityImgUrl }}" alt="{{ $activity->activity }}">
                                             @else
                                                 <div class="flex h-20 w-24 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)]">
                                                     <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
@@ -389,24 +427,12 @@
                                                 <button type="button" class="btn btn--ghost mt-2.5 px-3 py-1.5 text-xs" data-edit-activity="{{ $activity->id }}">Edit Activity</button>
                                             </div>
                                         </div>
-                                        <form method="POST" action="{{ route('admin.settings.activities.update', $activity) }}" enctype="multipart/form-data" class="mt-4 hidden border-t border-[var(--border)] pt-3" data-activity-form="{{ $activity->id }}">
-                                            @csrf
-                                            @method('PUT')
-                                            <div class="grid gap-3">
-                                                <input class="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--green)]" name="activity" value="{{ $activity->activity }}" required>
-                                                <textarea class="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--ink)] outline-none focus:border-[var(--green)]" name="description" rows="3" required>{{ $activity->description }}</textarea>
-                                                <input class="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--ink)]" type="file" name="image" accept="image/*">
-                                                <div class="flex justify-end gap-2">
-                                                    <button type="button" class="btn btn--ghost px-3 py-1.5 text-xs" data-cancel-activity="{{ $activity->id }}">Cancel</button>
-                                                    <button class="btn btn--primary px-3 py-1.5 text-xs">Save Changes</button>
-                                                </div>
-                                            </div>
-                                        </form>
                                     </article>
                                 @empty
                                     <p class="col-span-full py-10 text-center text-xs text-[var(--ink-muted)]">No activities yet. Add the first activity above.</p>
                                 @endforelse
                             </div>
+                            <p id="parkActivitiesEmptyFilter" class="hidden py-10 text-center text-xs text-[var(--ink-muted)]">No activities match your search or filter.</p>
                         </section>
                     </div>
 
@@ -527,6 +553,37 @@
     </div>
 
     <!-- ==================== ADMIN SETTINGS MODALS (Placed outside dash-layout to prevent header overlay) ==================== -->
+
+    <!-- Park Settings Changes Preview Modal -->
+    <div id="parkSettingsPreviewModal" class="fixed inset-0 z-[1200] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="parkSettingsPreviewTitle">
+        <div class="fixed inset-0 bg-black/55 transition-opacity" data-close-park-preview="true"></div>
+        <div class="relative z-10 flex w-full max-w-xl max-h-[88vh] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-white/10 dark:bg-neutral-900">
+            <div class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-white/10">
+                <div class="min-w-0">
+                    <h3 id="parkSettingsPreviewTitle" class="m-0 text-base font-semibold text-slate-900 dark:text-white">Review Park Settings Changes</h3>
+                    <p class="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">Confirm your updates before saving and notifying staff.</p>
+                </div>
+                <button type="button" id="closeParkSettingsPreviewXBtn" class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200" aria-label="Close preview">
+                    <i class="bi bi-x-lg text-xs"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3 text-xs">
+                <div id="parkSettingsPreviewList" class="space-y-3">
+                    {{-- Populated by JS --}}
+                </div>
+                <div class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-slate-300">
+                    <i class="bi bi-bell text-slate-500 dark:text-slate-400"></i>
+                    <span>Staff will be notified of these changes in the notification bell.</span>
+                </div>
+            </div>
+
+            <div class="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3 dark:border-white/10 dark:bg-white/[0.03]">
+                <button type="button" id="cancelParkSettingsPreviewBtn" class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10">Back to Edit</button>
+                <button type="button" id="confirmParkSettingsPreviewBtn" class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#155e3c] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#114b30] disabled:opacity-60 disabled:cursor-not-allowed">Confirm &amp; Save</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Park Settings Success Modal -->
     <div id="parkSettingsSuccessModal" class="admin-settings__modal" style="display: none;">
@@ -675,6 +732,55 @@
                         <img id="activityImagePreview" class="hidden h-48 max-h-48 w-full object-cover" alt="Selected activity preview">
                     </label>
                     <input class="sr-only" id="activityImageInput" type="file" name="image" accept="image/jpeg,image/png,image/webp,image/avif">
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Activity Modal -->
+    <div id="editActivityModal" class="fixed inset-0 z-[2000] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="editActivityModalTitle">
+        <div class="fixed inset-0 bg-black/55 transition-opacity" data-close-edit-activity="true"></div>
+        <div class="relative z-10 flex w-full max-w-lg max-h-[90vh] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-white/10 dark:bg-neutral-900">
+            <div class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-white/10">
+                <div class="min-w-0">
+                    <h3 id="editActivityModalTitle" class="m-0 text-base font-semibold text-slate-900 dark:text-white">Edit Activity</h3>
+                    <p class="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">Update the activity name, description, or photo.</p>
+                </div>
+                <button type="button" id="closeEditActivityXBtn" class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200" aria-label="Close edit activity dialog">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="editActivityForm" method="POST" action="" enctype="multipart/form-data" class="flex flex-1 flex-col overflow-hidden">
+                @csrf
+                @method('PUT')
+                <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3.5 text-xs">
+                    <div>
+                        <label for="editActivityNameInput" class="mb-1 block font-semibold text-slate-700 dark:text-slate-200">Activity Name</label>
+                        <input id="editActivityNameInput" name="activity" type="text" required class="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-800 dark:text-white">
+                    </div>
+
+                    <div>
+                        <label for="editActivityDescInput" class="mb-1 block font-semibold text-slate-700 dark:text-slate-200">Description</label>
+                        <textarea id="editActivityDescInput" name="description" rows="4" required class="w-full rounded-lg border border-slate-300 bg-white p-3 text-xs leading-relaxed text-slate-900 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-800 dark:text-white"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block font-semibold text-slate-700 dark:text-slate-200" for="editActivityImageInput">Activity Image <span class="font-normal text-slate-400">(optional — leave empty to keep current)</span></label>
+                        <label for="editActivityImageInput" class="flex min-h-36 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-slate-300 bg-slate-50 text-xs text-slate-500 transition-colors hover:border-[#155e3c] dark:border-white/15 dark:bg-white/[0.03] dark:text-slate-400">
+                            <span id="editActivityImagePlaceholder" class="flex flex-col items-center gap-1.5 py-6">
+                                <svg class="h-6 w-6 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+                                <span>Choose a new image</span>
+                            </span>
+                            <img id="editActivityImagePreview" class="hidden h-40 w-full object-cover" alt="Activity preview">
+                        </label>
+                        <input id="editActivityImageInput" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/avif" class="sr-only">
+                    </div>
+                </div>
+
+                <div class="flex shrink-0 items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3 dark:border-white/10 dark:bg-white/[0.03]">
+                    <button type="button" id="cancelEditActivityBtn" class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10">Cancel</button>
+                    <button type="submit" class="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#155e3c] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#114b30]">Save Changes</button>
                 </div>
             </form>
         </div>

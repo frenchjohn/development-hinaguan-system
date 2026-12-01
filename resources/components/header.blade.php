@@ -26,8 +26,8 @@
     $headerCloseDesc = $headerParkSettings->close_description ?? null;
 @endphp
 
-<header class="dash-header w-full flex items-center justify-between gap-4 py-1 mb-5" data-dash-header>
-    <div class="dash-header__left flex items-center gap-3.5 min-w-0">
+<header class="dash-header w-full flex items-center justify-between gap-2 sm:gap-4 py-1 mb-4 sm:mb-5" data-dash-header>
+    <div class="dash-header__left flex flex-1 items-center gap-2.5 sm:gap-3.5 min-w-0">
         <button type="button" class="inline-flex items-center justify-center w-10 h-10 border border-[#dfe5e0] dark:border-white/15 rounded-xl bg-white/90 dark:bg-white/10 text-[#183d28] dark:text-white cursor-pointer transition-all duration-200 ease-in-out shrink-0 shadow-sm hover:bg-white dark:hover:bg-white/20" data-dash-sidebar-toggle aria-label="Toggle menu">
             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="w-5 h-5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
@@ -41,9 +41,9 @@
         </div>
     </div>
 
-    <div class="flex items-center gap-2 shrink-0">
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <!-- Live Park Status Badge with Hover Tooltip -->
-        <div class="relative group">
+        <div class="relative group hidden sm:block">
             @if ($headerParkStatus === 'closed')
                 <div class="inline-flex h-9 items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-semibold text-red-700 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-300 cursor-help" data-park-status-badge data-status="closed" tabindex="0">
                     <span class="h-2 w-2 rounded-full bg-red-600"></span>
@@ -78,12 +78,12 @@
         @if ($weatherNow)
         <!-- Live Weather Forecast Widget -->
         <div class="relative">
-            <button type="button" class="inline-flex h-9 items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-700 shadow-xs transition-colors hover:bg-slate-50 dark:border-white/15 dark:bg-white/10 dark:text-white dark:hover:bg-white/15 [&.is-active]:bg-slate-50 dark:[&.is-active]:bg-white/20 cursor-pointer" id="weatherBtn" aria-label="Toggle weather forecast" aria-haspopup="true" aria-expanded="false" aria-controls="weatherDropdown">
+            <button type="button" class="inline-flex h-9 items-center gap-1.5 sm:gap-2.5 rounded-lg border border-slate-200 bg-white px-2.5 sm:px-3 text-xs text-slate-700 shadow-xs transition-colors hover:bg-slate-50 dark:border-white/15 dark:bg-white/10 dark:text-white dark:hover:bg-white/15 [&.is-active]:bg-slate-50 dark:[&.is-active]:bg-white/20 cursor-pointer" id="weatherBtn" aria-label="Toggle weather forecast" aria-haspopup="true" aria-expanded="false" aria-controls="weatherDropdown">
                 <span class="font-bold tabular-nums text-slate-900 dark:text-white">{{ round($weatherNow['temp_c']) }}°C</span>
-                <span class="text-slate-300 dark:text-white/20">&middot;</span>
-                <span class="font-medium tabular-nums text-sky-700 dark:text-sky-300">{{ $weatherNow['chance_of_rain'] ?? 0 }}% rain</span>
-                <span class="h-3.5 w-px bg-slate-200 dark:bg-white/15"></span>
-                <span class="flex items-center gap-1.5 text-slate-500 dark:text-slate-300 font-medium">
+                <span class="hidden sm:inline text-slate-300 dark:text-white/20">&middot;</span>
+                <span class="hidden sm:inline font-medium tabular-nums text-sky-700 dark:text-sky-300">{{ $weatherNow['chance_of_rain'] ?? 0 }}% rain</span>
+                <span class="hidden md:inline-block h-3.5 w-px bg-slate-200 dark:bg-white/15"></span>
+                <span class="hidden md:flex items-center gap-1.5 text-slate-500 dark:text-slate-300 font-medium">
                     <span id="weatherClockDay">{{ now()->format('l') }}</span>
                     <span class="font-semibold tabular-nums text-slate-900 dark:text-white" id="weatherClockTime">{{ now()->format('g:i A') }}</span>
                 </span>
