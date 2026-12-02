@@ -82,6 +82,35 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    const getReadIdsStorageKey = () => `${getUserMeta().storageKey}_read_ids`;
+
+    const getReadIds = () => {
+        try {
+            const raw = localStorage.getItem(getReadIdsStorageKey());
+            const arr = raw ? JSON.parse(raw) : [];
+            return new Set(Array.isArray(arr) ? arr.map((id) => parseInt(id, 10)).filter((id) => id > 0) : []);
+        } catch {
+            return new Set();
+        }
+    };
+
+    const markSingleIdRead = (id) => {
+        const actId = parseInt(id, 10);
+        if (!actId || actId <= 0) return;
+        const readIds = getReadIds();
+        readIds.add(actId);
+        try {
+            const trimmed = Array.from(readIds).slice(-300);
+            localStorage.setItem(getReadIdsStorageKey(), JSON.stringify(trimmed));
+        } catch {}
+    };
+
+    const isActivityUnread = (actId, lastSeenId = getLastSeenId(), readIds = getReadIds()) => {
+        const idNum = parseInt(actId, 10);
+        if (!idNum || idNum <= 0) return false;
+        return idNum > lastSeenId && !readIds.has(idNum);
+    };
+
     const getHighestRenderedId = () => {
         let maxId = 0;
         document.querySelectorAll('.notif-item').forEach((item) => {
@@ -210,12 +239,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const badge = notifBadge();
         const pill = notifUnreadPill();
         const lastSeen = getLastSeenId();
+        const readIds = getReadIds();
 
         let calculatedUnread = 0;
         document.querySelectorAll('.notif-item').forEach((item) => {
             const actId = parseInt(item.getAttribute('data-activity-id') || '0', 10);
             const newBadge = item.querySelector('.notif-new-badge');
-            if (actId > lastSeen) {
+            if (isActivityUnread(actId, lastSeen, readIds)) {
                 calculatedUnread++;
                 if (newBadge) newBadge.classList.remove('hidden');
             } else {
@@ -223,7 +253,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        const effectiveCount = typeof unreadCount === 'number' ? unreadCount : calculatedUnread;
+        const readAboveLastSeen = Array.from(readIds).filter(id => id > lastSeen).length;
+        const effectiveCount = typeof unreadCount === 'number'
+            ? (unreadCount === 0 ? 0 : Math.max(0, unreadCount - readAboveLastSeen))
+            : calculatedUnread;
 
         if (badge) {
             if (effectiveCount > 0) {
@@ -248,10 +281,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const countCurrentUnreadFromDOM = () => {
         const lastSeen = getLastSeenId();
+        const readIds = getReadIds();
         let unread = 0;
         document.querySelectorAll('.notif-item').forEach((item) => {
             const actId = parseInt(item.getAttribute('data-activity-id') || '0', 10);
-            if (actId > lastSeen) unread++;
+            if (isActivityUnread(actId, lastSeen, readIds)) unread++;
         });
         return unread;
     };
@@ -261,6 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (targetId > 0) {
             setLastSeenId(targetId);
         }
+        try { localStorage.removeItem(getReadIdsStorageKey()); } catch {}
         document.querySelectorAll('.notif-new-badge').forEach(b => b.classList.add('hidden'));
         updateUnreadStateUI(0);
     };
@@ -288,6 +323,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Render single activity item HTML (Dropdown item)
     const createActivityItemElement = (act, isNew) => {
+        const effectiveIsNew = Boolean(isNew) && isActivityUnread(act.id);
         const meta = getActivityIconAndColor(act.type);
         const item = document.createElement('div');
         item.className = 'notif-item flex items-start gap-3 p-3.5 transition-colors hover:bg-[#f4f7f5] dark:hover:bg-[#12281c] cursor-pointer';
@@ -304,7 +340,7 @@ document.addEventListener('DOMContentLoaded', () => {
         item.setAttribute('data-activity-time', act.created_at_full || act.created_at_formatted || '');
         item.setAttribute('data-activity-relative', act.created_at_human || 'Recently');
 
-        const newBadgeHtml = isNew
+        const newBadgeHtml = effectiveIsNew
             ? `<span class="notif-new-badge text-[0.6rem] font-extrabold uppercase px-1.5 py-0.2 rounded-md bg-red-600 text-white tracking-wide shadow-sm">NEW</span>`
             : `<span class="notif-new-badge hidden text-[0.6rem] font-extrabold uppercase px-1.5 py-0.2 rounded-md bg-red-600 text-white tracking-wide shadow-sm">NEW</span>`;
 
@@ -355,10 +391,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const actId = parseInt(act.id, 10);
         if (actId > 0) {
-            const currentLastSeen = getLastSeenId();
-            if (actId > currentLastSeen) {
-                setLastSeenId(actId);
-            }
+            markSingleIdRead(actId);
             const itemEl = document.querySelector(`.notif-item[data-activity-id="${actId}"]`);
             if (itemEl) {
                 const newBadge = itemEl.querySelector('.notif-new-badge');

@@ -144,6 +144,85 @@ class GuestChatbotController extends Controller
         // Secretly enrich booking draft from the user's conversational message and recent history
         $bookingDraft = $this->enrichBookingDraftFromMessage($userMessage, $bookingDraft, $history);
 
+        // Handle direct requests for an amenity's image/photo (reply directly with DB image + sub-images)
+        $isAskingAmenityImage = (bool) (
+            preg_match('/\b(?:image|images|photo|photos|pic|pics|picture|pictures|larawan|hulagway|hitsura|looks?\s+like)\b/i', $msgLower)
+            || preg_match('/\b(?:show\s+(?:me\s+)?|see\s+|view\s+)(?:the\s+)?(?:a-?houses?|ahouses?|cottages?|payags?|function\s*hall)/i', $msgLower)
+        ) && !preg_match('/\b(?:brenda|activity|activities|event|events|park\s+map|all\s+amenit|available\s+amenit)\b/i', $msgLower);
+
+        if ($isAskingAmenityImage && $this->detectNonExistentAmenity($userMessage) === null) {
+            $requestedAmenities = $this->extractAllAmenitiesFromMessage($userMessage);
+            if (empty($requestedAmenities)) {
+                $unspecificCat = $this->detectUnspecificAmenityCategory($userMessage);
+                if ($unspecificCat !== null) {
+                    $catPrefix = $unspecificCat['prefix'];
+                    $catQuery = Amenity::with('images')->where('status', true)
+                        ->where('amenities_name', 'LIKE', "{$catPrefix}%")
+                        ->orderBy('amenities_name', 'asc');
+                    $catMatches = $catQuery->get();
+                    if (!empty($unspecificCat['aircon_only'])) {
+                        $catMatches = $catMatches->filter(fn($u) => (bool) ($u->benefits?->is_aircon ?? false));
+                    } elseif (!empty($unspecificCat['regular_only'])) {
+                        $catMatches = $catMatches->filter(fn($u) => !(bool) ($u->benefits?->is_aircon ?? false));
+                    }
+                    $sample = $catMatches->first(fn($u) => !empty($u->image)) ?: $catMatches->first();
+                    if ($sample) {
+                        $requestedAmenities = [$sample];
+                    }
+                } elseif (!empty($bookingDraft['amenities'])) {
+                    $ids = array_values(array_filter(array_map(fn($a) => $a['id'] ?? null, $bookingDraft['amenities'])));
+                    if (!empty($ids)) {
+                        $requestedAmenities = Amenity::with('images')->whereIn('id', $ids)->get()->all();
+                    }
+                }
+            }
+
+            if (!empty($requestedAmenities)) {
+                $amenityCards = [];
+                $namesList = [];
+                foreach ($requestedAmenities as $am) {
+                    if (!($am instanceof Amenity)) {
+                        continue;
+                    }
+                    $am->loadMissing('images');
+                    $images = [];
+                    if (!empty($am->image)) {
+                        $images[] = '/storage/' . ltrim($am->image, '/');
+                    }
+                    foreach ($am->images as $subImg) {
+                        if (!empty($subImg->image_path)) {
+                            $images[] = '/storage/' . ltrim($subImg->image_path, '/');
+                        }
+                    }
+                    $images = array_values(array_unique($images));
+                    $namesList[] = $am->amenities_name;
+                    $amenityCards[] = [
+                        'id' => $am->id,
+                        'name' => $am->amenities_name,
+                        'daytime_price' => (float) ($am->daytime_price ?? 0),
+                        'nighttime_price' => (float) ($am->nighttime_price ?? 0),
+                        'min_cap' => (int) ($am->minimum_capacity ?? 1),
+                        'max_cap' => (int) ($am->maximum_capacity ?? 10),
+                        'description' => (string) ($am->description ?? ''),
+                        'images' => $images,
+                    ];
+                }
+
+                if (!empty($amenityCards)) {
+                    $namesStr = implode(', ', $namesList);
+                    return response()->json([
+                        'reply' => "Here " . (count($amenityCards) > 1 ? 'are the photos' : 'is the photo') . " of **{$namesStr}**! 📸🌿",
+                        'active_model' => 'amenity-image-card',
+                        'booking_action' => 'show_amenity_images',
+                        'amenity_cards' => $amenityCards,
+                        'booking_draft' => $bookingDraft,
+                        'openai_status' => OpenAiKeyService::getStatus(),
+                        'openrouter_status' => OpenRouterKeyService::getStatus(),
+                    ]);
+                }
+            }
+        }
+
         // Security / Privacy Guardrail: Strictly block confidential sales, company financials, staff accounts
         $sensitiveTerms = [
             'revenue', 'financial', 'sales', 'profit', 'total earned', 'total income',

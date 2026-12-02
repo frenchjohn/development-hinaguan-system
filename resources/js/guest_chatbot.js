@@ -316,7 +316,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     email: parsed?.email || '',
                 };
             }
-        } catch {}
+        } catch { }
 
         // Fallback: recover email/phone from saved chat history in localStorage (STATE_KEY) if missing
         if (!profile.email || !profile.phone) {
@@ -354,7 +354,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         localStorage.setItem(SAVED_GUEST_KEY, JSON.stringify(profile));
                     }
                 }
-            } catch {}
+            } catch { }
         }
 
         return profile;
@@ -371,7 +371,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (merged.name || merged.phone || merged.email) {
                 localStorage.setItem(SAVED_GUEST_KEY, JSON.stringify(merged));
             }
-        } catch {}
+        } catch { }
     };
 
     const loadBookingDraft = () => {
@@ -677,7 +677,11 @@ document.addEventListener('DOMContentLoaded', () => {
         chatbotMessages.innerHTML = '';
         chatbotWidget.classList.add('is-conversation');
         messages.forEach(msg => {
-            addMessage(msg.content, msg.isBot, false);
+            if (Array.isArray(msg.amenity_cards) && msg.amenity_cards.length > 0 && typeof renderAmenityImageCards === 'function') {
+                addCustomCardMessage(msg.content || 'Here is the amenity photo:', renderAmenityImageCards(msg.amenity_cards), false);
+            } else {
+                addMessage(msg.content, msg.isBot, false);
+            }
         });
     }
 
@@ -894,8 +898,64 @@ document.addEventListener('DOMContentLoaded', () => {
                 saveBookingDraft();
             }
 
+    function renderAmenityImageCards(cards) {
+        const cardsContainer = document.createElement('div');
+        cardsContainer.style.display = 'flex';
+        cardsContainer.style.flexDirection = 'column';
+        cardsContainer.style.gap = '0.65rem';
+
+        cards.forEach((am) => {
+            const cardEl = document.createElement('div');
+            cardEl.className = 'chatbot-booking-card';
+            const imgs = Array.isArray(am.images) ? am.images : [];
+            const mainImg = imgs[0] || '';
+            const dayPrice = Number(am.daytime_price || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const nightPrice = Number(am.nighttime_price || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            cardEl.innerHTML = `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.45rem;">
+                    <strong style="font-size:0.85rem;color:#0d2c1d;">${escapeHtml(am.name || 'Amenity')}</strong>
+                    <span style="font-size:0.68rem;font-weight:700;color:#065f46;background:#d1fae5;padding:0.15rem 0.5rem;border-radius:999px;">${am.min_cap || 1}–${am.max_cap || 10} pax</span>
+                </div>
+                ${mainImg
+                    ? `<div style="width:100%;height:175px;border-radius:0.65rem;overflow:hidden;border:1px solid #d1fae5;background:#f4f7f5;">
+                           <img src="${escapeHtml(mainImg)}" alt="${escapeHtml(am.name || 'Amenity')}" class="cb-amenity-main-img" style="width:100%;height:100%;object-fit:cover;display:block;">
+                       </div>`
+                    : `<div style="width:100%;height:120px;border-radius:0.65rem;border:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;font-size:0.74rem;color:#64748b;background:#f8fafc;">No photo uploaded yet</div>`
+                }
+                ${imgs.length > 1 ? `<div class="cb-amenity-thumbs" style="display:flex;gap:0.35rem;overflow-x:auto;margin-top:0.4rem;padding-bottom:0.15rem;">
+                    ${imgs.map((src, idx) => `<button type="button" data-thumb-src="${escapeHtml(src)}" style="width:46px;height:36px;flex-shrink:0;border-radius:0.4rem;overflow:hidden;border:2px solid ${idx === 0 ? '#059669' : '#e2e8f0'};padding:0;cursor:pointer;background:#fff;">
+                        <img src="${escapeHtml(src)}" alt="Photo ${idx + 1}" style="width:100%;height:100%;object-fit:cover;display:block;">
+                    </button>`).join('')}
+                </div>` : ''}
+                <div style="display:flex;justify-content:space-between;gap:0.5rem;margin-top:0.45rem;font-size:0.72rem;color:#475569;">
+                    <span>Daytime: <strong style="color:#0d2c1d;">₱${dayPrice}</strong></span>
+                    <span>Overnight: <strong style="color:#0d2c1d;">₱${nightPrice}</strong></span>
+                </div>
+            `;
+
+            const mainImgEl = cardEl.querySelector('.cb-amenity-main-img');
+            cardEl.querySelectorAll('[data-thumb-src]').forEach((tBtn) => {
+                tBtn.addEventListener('click', () => {
+                    if (mainImgEl) mainImgEl.src = tBtn.getAttribute('data-thumb-src') || '';
+                    cardEl.querySelectorAll('[data-thumb-src]').forEach((b) => { b.style.borderColor = '#e2e8f0'; });
+                    tBtn.style.borderColor = '#059669';
+                });
+            });
+
+            cardsContainer.appendChild(cardEl);
+        });
+        return cardsContainer;
+    };
+
             if (data.booking_action === 'show_picks') {
                 showBookingPicksSummary();
+                return;
+            } else if (data.booking_action === 'show_amenity_images' && Array.isArray(data.amenity_cards) && data.amenity_cards.length > 0) {
+                const cardsContainer = renderAmenityImageCards(data.amenity_cards);
+                addCustomCardMessage(data.reply || 'Here is the amenity photo:', cardsContainer, false);
+                messages.push({ content: data.reply || 'Here is the amenity photo:', isBot: true, amenity_cards: data.amenity_cards });
+                saveState(isOpen, messages, selectedModel);
                 return;
             } else if (data.booking_action === 'cancel_booking' || data.booking_action === 'booking_cancelled') {
                 clearBookingDraft();
