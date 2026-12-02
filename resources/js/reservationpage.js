@@ -3754,7 +3754,7 @@ function initReservationPage() {
                     if (u && !gallery.includes(u)) gallery.push(u);
                 });
             }
-        } catch (err) {}
+        } catch (err) { }
 
         infoModalGalleryImages = gallery;
         infoModalGalleryIndex = 0;
@@ -4713,7 +4713,52 @@ function initReservationPage() {
                 return;
             }
 
-            if (result.next_action && result.next_action.redirect && result.next_action.redirect.url) {
+            if (methodType === 'qrph' && (result.qr_image_url || result.qr_string)) {
+                const qrImgEl = document.getElementById('pmQrImage');
+                const qrContainerEl = document.getElementById('pmQrContainer');
+                const simQrBtn = document.getElementById('pmSimulateQrBtn');
+                if (qrImgEl) {
+                    qrImgEl.src = result.qr_image_url
+                        || `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(result.qr_string)}`;
+                }
+                if (qrContainerEl) qrContainerEl.hidden = false;
+                if (simQrBtn) {
+                    simQrBtn.hidden = !result.is_test_mode;
+                    simQrBtn.disabled = false;
+                    simQrBtn.textContent = 'Simulate Test Payment (Dev)';
+                    simQrBtn.onclick = async () => {
+                        simQrBtn.disabled = true;
+                        simQrBtn.textContent = 'Simulating payment…';
+                        try {
+                            const simRes = await fetch('/reservation/simulate-qrph', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                                },
+                                body: JSON.stringify({ payment_intent_id: currentPaymentIntentId }),
+                            });
+                            const simJson = await simRes.json();
+                            if (!simRes.ok || !simJson.success) {
+                                simQrBtn.disabled = false;
+                                simQrBtn.textContent = 'Simulate Test Payment (Dev)';
+                                if (pmNotice) pmNotice.textContent = simJson.message || 'Simulation failed.';
+                            } else {
+                                simQrBtn.textContent = 'Payment simulated! Confirming…';
+                            }
+                        } catch {
+                            simQrBtn.disabled = false;
+                            simQrBtn.textContent = 'Simulate Test Payment (Dev)';
+                        }
+                    };
+                }
+                if (pmIframeContainer) pmIframeContainer.hidden = true;
+                if (pmStatusBox) pmStatusBox.hidden = false;
+                if (pmStatusText) pmStatusText.textContent = 'Scan the QR Ph code above using GCash, Maya, or any supported banking app…';
+
+                startPaymentPolling(currentPaymentIntentId);
+            } else if (result.next_action && result.next_action.redirect && result.next_action.redirect.url) {
                 const redirectUrl = result.next_action.redirect.url;
 
                 // Open Xendit checkout in a popup window.

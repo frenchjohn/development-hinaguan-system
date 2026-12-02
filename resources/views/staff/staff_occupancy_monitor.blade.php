@@ -107,7 +107,7 @@
 
                 {{-- Live status strip (KPIs matching Staff Records) --}}
                 <div class="mb-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6" id="occupancyKpiStrip">
-                    <article class="flex min-w-0 items-center gap-3.5 p-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5">
+                    <article data-kpi-modal="all" role="button" tabindex="0" title="Click to view all amenities summary" class="flex min-w-0 cursor-pointer items-center gap-3.5 p-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500/50 focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
                         <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100/80 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                             <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/></svg>
                         </div>
@@ -118,7 +118,7 @@
                         </div>
                     </article>
 
-                    <article class="flex min-w-0 items-center gap-3.5 p-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5">
+                    <article data-kpi-modal="occupied" role="button" tabindex="0" title="Click to view occupied amenities summary" class="flex min-w-0 cursor-pointer items-center gap-3.5 p-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5 hover:border-rose-500/50 focus:outline-none focus:ring-2 focus:ring-rose-500/30">
                         <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-100/80 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
                             <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
                         </div>
@@ -129,7 +129,7 @@
                         </div>
                     </article>
 
-                    <article class="flex min-w-0 items-center gap-3.5 p-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5">
+                    <article data-kpi-modal="reserved" role="button" tabindex="0" title="Click to view reserved amenities summary" class="flex min-w-0 cursor-pointer items-center gap-3.5 p-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/50 focus:outline-none focus:ring-2 focus:ring-amber-500/30">
                         <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100/80 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
                             <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         </div>
@@ -140,7 +140,7 @@
                         </div>
                     </article>
 
-                    <article class="flex min-w-0 items-center gap-3.5 p-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5">
+                    <article data-kpi-modal="available" role="button" tabindex="0" title="Click to view available amenities summary" class="flex min-w-0 cursor-pointer items-center gap-3.5 p-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500/50 focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
                         <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-100/80 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                             <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         </div>
@@ -151,7 +151,7 @@
                         </div>
                     </article>
 
-                    <article class="flex min-w-0 items-center gap-3.5 p-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5">
+                    <article data-kpi-modal="rate" role="button" tabindex="0" title="Click to view occupancy rate breakdown" class="flex min-w-0 cursor-pointer items-center gap-3.5 p-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500/50 focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
                         <div class="occupancy-rate-ring relative grid h-11 w-11 shrink-0 place-items-center rounded-full shadow-[inset_0_1px_2px_rgba(23,42,32,0.08)]" style="background: conic-gradient(var(--hp-green) calc(var(--pct) * 1%), var(--border) 0); --pct: {{ $occupancyRate }}">
                             <span class="grid h-8 w-8 place-items-center rounded-full bg-[var(--surface)] text-[10px] font-extrabold text-emerald-700 dark:text-emerald-400">{{ $occupancyRate }}%</span>
                         </div>
@@ -162,7 +162,7 @@
                         </div>
                     </article>
 
-                    <article class="flex min-w-0 items-center gap-3.5 p-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5">
+                    <article data-kpi-modal="visitors" role="button" tabindex="0" title="Click to view visitors inside with no amenity" class="flex min-w-0 cursor-pointer items-center gap-3.5 p-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-sm)] transition-all duration-200 hover:-translate-y-0.5 hover:border-purple-500/50 focus:outline-none focus:ring-2 focus:ring-purple-500/30">
                         <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-100/80 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300">
                             <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
                         </div>
@@ -180,7 +180,9 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5 mb-2.5">
                         <div class="flex items-center gap-2.5 flex-wrap">
                             <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
-                                <i class="bi bi-display text-xs"></i>
+                                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" />
+                                </svg>
                             </span>
                             <div class="flex flex-wrap items-center gap-x-6 gap-y-1">
                                 <h3 class="m-0 text-xs font-bold text-[var(--ink)]">Amenity Availability &amp; Filters</h3>
@@ -300,20 +302,8 @@
                 @php
                     $getCategoryName = function($name) {
                         $trimmed = trim((string) $name);
-                        $base = trim(preg_replace('/\s*[-_#]?\s*(?:\d+|[A-Z]\b|[IVXLCDM]+)$/i', '', $trimmed));
-                        if (empty($base)) {
-                            $base = $trimmed;
-                        }
-                        if (preg_match('/s$/i', $base)) {
-                            return $base;
-                        }
-                        if (preg_match('/(sh|ch|x|z)$/i', $base)) {
-                            return $base . 'es';
-                        }
-                        if (preg_match('/[^aeiou]y$/i', $base)) {
-                            return substr($base, 0, -1) . 'ies';
-                        }
-                        return $base . 's';
+                        $base = trim(preg_replace('/\s*[-_#]?\s*\d+$/', '', $trimmed));
+                        return $base !== '' ? $base : $trimmed;
                     };
 
                     $categories = $amenities->groupBy(function($amenity) use ($getCategoryName) {
@@ -754,6 +744,50 @@
 
         </div>
     </div>
+
+    {{-- KPI Summary Modal --}}
+    <div id="occupancyKpiModal" class="fixed inset-0 z-[1000] hidden items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="occupancyKpiModalTitle">
+        <div class="fixed inset-0 bg-black/60 transition-opacity" data-close-occ-kpi-modal="true"></div>
+        <div class="relative z-10 flex w-full max-w-3xl max-h-[88vh] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-white/10 dark:bg-neutral-900">
+            <div class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-white/10">
+                <div class="min-w-0">
+                    <h3 id="occupancyKpiModalTitle" class="m-0 text-base font-semibold text-slate-900 dark:text-white">Summary</h3>
+                    <p id="occupancyKpiModalSubtitle" class="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">Live occupancy summary</p>
+                </div>
+                <button type="button" id="closeOccKpiModalXBtn" class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-white/10 dark:hover:text-slate-200" aria-label="Close summary modal">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="flex shrink-0 flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-200 bg-slate-50/70 px-5 py-3 dark:border-white/10 dark:bg-white/[0.02]">
+                <div id="occupancyKpiStats" class="flex flex-wrap items-center gap-3 text-xs"></div>
+                <div class="relative w-full sm:w-60">
+                    <svg class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                    <input type="text" id="occupancyKpiSearchInput" placeholder="Search..." class="h-8 w-full rounded-lg border border-slate-300 bg-white pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-neutral-800 dark:text-white">
+                </div>
+            </div>
+
+            <div id="occupancyKpiCategoryBar" class="hidden shrink-0 flex-wrap items-center gap-1.5 border-b border-slate-200 bg-white px-5 py-2.5 dark:border-white/10 dark:bg-neutral-900"></div>
+
+            <div class="flex-1 overflow-y-auto px-5 py-4">
+                <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10">
+                    <table class="w-full border-collapse text-left text-xs">
+                        <thead id="occupancyKpiTableHead" class="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-white/10 dark:bg-neutral-800 dark:text-slate-400"></thead>
+                        <tbody id="occupancyKpiTableBody" class="divide-y divide-slate-100 bg-white dark:divide-white/10 dark:bg-transparent"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-3 dark:border-white/10 dark:bg-white/[0.03]">
+                <span id="occupancyKpiFooterCount" class="text-xs text-slate-500 dark:text-slate-400">0 items</span>
+                <button type="button" id="closeOccKpiModalBtn" class="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-transparent dark:text-slate-200 dark:hover:bg-white/10">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.OCCUPANCY_VISITORS_LIST = @json($visitorsList ?? []);
+    </script>
 
     <x-staff_chatbot />
 </body>

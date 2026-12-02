@@ -141,11 +141,14 @@ class XenditService
             'reference_id' => $referenceId,
             'type'         => 'DYNAMIC',
             'currency'     => 'PHP',
-            'amount'       => $amount,
+            'channel_code' => 'QRPH',
+            'amount'       => round($amount, 2),
             'expires_at'   => now()->addHours(2)->toIso8601String(),
         ];
 
-        $response = $this->client()->post('/qr_codes', $payload);
+        $response = $this->client()
+            ->withHeaders(['api-version' => '2022-07-31'])
+            ->post('/qr_codes', $payload);
 
         if ($response->failed()) {
             throw new RuntimeException(
@@ -172,7 +175,9 @@ class XenditService
      */
     public function getQRCode(string $qrCodeId): array
     {
-        $response = $this->client()->get('/qr_codes/' . $qrCodeId);
+        $response = $this->client()
+            ->withHeaders(['api-version' => '2022-07-31'])
+            ->get('/qr_codes/' . $qrCodeId);
 
         if ($response->failed()) {
             throw new RuntimeException(
@@ -181,14 +186,66 @@ class XenditService
             );
         }
 
-        $data = $response->json();
+        $data   = $response->json();
+        $status = $data['status'] ?? 'ACTIVE';
+
+        // In Xendit QR v2, a paid DYNAMIC QR code transitions to INACTIVE.
+        // Check its payments list so paid QR codes report SUCCEEDED rather than INACTIVE/cancelled.
+        if (strtoupper($status) === 'INACTIVE') {
+            try {
+                $payRes = $this->client()
+                    ->withHeaders(['api-version' => '2022-07-31'])
+                    ->get('/qr_codes/' . $qrCodeId . '/payments');
+                if ($payRes->successful()) {
+                    $payments = $payRes->json('data') ?? [];
+                    foreach ($payments as $p) {
+                        if (in_array(strtoupper((string) ($p['status'] ?? '')), ['SUCCEEDED', 'COMPLETED'], true)) {
+                            $status = 'SUCCEEDED';
+                            break;
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Keep original status if payments lookup fails
+            }
+        }
 
         return [
             'id'        => $data['id'],
-            'status'    => $data['status'] ?? 'ACTIVE',
+            'status'    => $status,
             'qr_string' => $data['qr_string'] ?? '',
             'amount'    => (float) ($data['amount'] ?? 0),
         ];
+    }
+
+    public function isTestMode(): bool
+    {
+        return str_starts_with($this->secretKey, 'xnd_development_');
+    }
+
+    /**
+     * Simulate a QR Ph payment in Xendit Test Mode (xnd_development_ only).
+     */
+    public function simulateQRCodePayment(string $qrCodeId, float $amount): array
+    {
+        if (! $this->isTestMode()) {
+            throw new RuntimeException('QR payment simulation is only available in Xendit test mode.');
+        }
+
+        $response = $this->client()
+            ->withHeaders(['api-version' => '2022-07-31'])
+            ->post('/qr_codes/' . $qrCodeId . '/payments/simulate', [
+                'amount' => round($amount, 2),
+            ]);
+
+        if ($response->failed()) {
+            throw new RuntimeException(
+                'Xendit simulateQRCodePayment failed: ' . $response->body(),
+                $response->status()
+            );
+        }
+
+        return $response->json() ?? [];
     }
 
     /**
@@ -203,7 +260,7 @@ class XenditService
     public static function normalizeStatus(string $status): string
     {
         return match (strtoupper(trim($status))) {
-            'SUCCEEDED'          => 'succeeded',
+            'SUCCEEDED', 'COMPLETED' => 'succeeded',
             'FAILED'             => 'failed',
             'VOIDED', 'INACTIVE' => 'cancelled',
             default              => 'pending',  // PENDING, ACTIVE, etc.

@@ -601,6 +601,13 @@ window.AppPage['staff_records'] = function () {
         const modalStatusBadge = document.getElementById('reservationModalStatusBadge');
         const modalReopenBtn = document.getElementById('modalReopenBtn');
 
+        const modalDownloadReceiptBtn = document.getElementById('modalDownloadReceiptBtn');
+        if (modalDownloadReceiptBtn) {
+            modalDownloadReceiptBtn.href = '#';
+            modalDownloadReceiptBtn.classList.add('hidden');
+            modalDownloadReceiptBtn.style.display = 'none';
+        }
+
         if (modalReopenBtn) {
             modalReopenBtn.classList.add('hidden');
             modalReopenBtn.style.display = 'none';
@@ -1204,6 +1211,22 @@ window.AppPage['staff_records'] = function () {
         );
         const isReopenable = isStatusReopenable && !isPastExpectedCheckIn;
 
+        if (modalDownloadReceiptBtn) {
+            if (isCheckedOut && reservation?.id) {
+                modalDownloadReceiptBtn.onclick = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openReceiptPreviewModal(reservation.id, formatReservationId(reservation.id), reservation.booker_name);
+                };
+                modalDownloadReceiptBtn.classList.remove('hidden');
+                modalDownloadReceiptBtn.style.display = 'inline-flex';
+            } else {
+                modalDownloadReceiptBtn.onclick = null;
+                modalDownloadReceiptBtn.classList.add('hidden');
+                modalDownloadReceiptBtn.style.display = 'none';
+            }
+        }
+
         if (modalReopenBtn) {
             if (isStatusReopenable) {
                 modalReopenBtn.classList.remove('hidden');
@@ -1530,9 +1553,79 @@ window.AppPage['staff_records'] = function () {
         updateCountersFromReservations(filteredRows);
     };
 
+    // ---- Official Receipt Preview Modal ----
+    const receiptPreviewModal = document.getElementById('receiptPreviewModal');
+    const receiptPreviewIframe = document.getElementById('receiptPreviewIframe');
+    const receiptPreviewLoading = document.getElementById('receiptPreviewLoading');
+    const receiptPreviewResBadge = document.getElementById('receiptPreviewResBadge');
+    const receiptPreviewSubtitle = document.getElementById('receiptPreviewSubtitle');
+    const receiptPreviewDownloadBtn = document.getElementById('receiptPreviewDownloadBtn');
+    const receiptPreviewPrintBtn = document.getElementById('receiptPreviewPrintBtn');
+
+    if (receiptPreviewModal && receiptPreviewModal.parentElement !== document.body) {
+        document.body.appendChild(receiptPreviewModal);
+    }
+
+    const closeReceiptPreviewModal = () => {
+        if (!receiptPreviewModal) return;
+        receiptPreviewModal.classList.remove('is-open');
+        receiptPreviewModal.setAttribute('aria-hidden', 'true');
+        if (receiptPreviewIframe) receiptPreviewIframe.src = 'about:blank';
+        window.dispatchEvent(new CustomEvent('modal:closed'));
+    };
+
+    const openReceiptPreviewModal = (resId, formattedCode = '', guestName = '') => {
+        if (!receiptPreviewModal || !resId) return;
+        const encodedId = encodeURIComponent(resId);
+        const displayCode = formattedCode || formatReservationId(resId);
+
+        if (receiptPreviewResBadge) receiptPreviewResBadge.textContent = `#${displayCode}`;
+        if (receiptPreviewSubtitle) receiptPreviewSubtitle.textContent = guestName ? `Guest: ${guestName}` : 'Hinaguan Nature Park';
+        if (receiptPreviewDownloadBtn) receiptPreviewDownloadBtn.href = `/reservation/${encodedId}/download-receipt`;
+
+        if (receiptPreviewLoading) receiptPreviewLoading.classList.remove('hidden');
+        if (receiptPreviewIframe) {
+            receiptPreviewIframe.onload = () => {
+                if (receiptPreviewLoading) receiptPreviewLoading.classList.add('hidden');
+            };
+            receiptPreviewIframe.src = `/reservation/${encodedId}/download-receipt?preview=1`;
+        }
+
+        receiptPreviewModal.classList.add('is-open');
+        receiptPreviewModal.setAttribute('aria-hidden', 'false');
+    };
+
+    document.querySelectorAll('[data-close-receipt-preview="true"]').forEach((btn) => {
+        btn.addEventListener('click', closeReceiptPreviewModal);
+    });
+
+    receiptPreviewModal?.addEventListener('click', (event) => {
+        if (event.target === receiptPreviewModal || event.target.classList.contains('guest-modal__backdrop')) {
+            closeReceiptPreviewModal();
+        }
+    });
+
+    receiptPreviewPrintBtn?.addEventListener('click', () => {
+        if (!receiptPreviewIframe?.contentWindow) return;
+        receiptPreviewIframe.contentWindow.focus();
+        receiptPreviewIframe.contentWindow.print();
+    });
+
+    document.addEventListener('click', (e) => {
+        const previewBtn = e.target.closest('.btn-preview-receipt');
+        if (!previewBtn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        openReceiptPreviewModal(
+            previewBtn.dataset.receiptResId,
+            previewBtn.dataset.receiptResCode,
+            previewBtn.dataset.receiptGuest
+        );
+    });
+
     reservationTableRows.forEach((row) => {
         row.addEventListener('click', (e) => {
-            if (e.target.closest('.btn-expand-row') || e.target.closest('.btn-reopen-reservation')) return;
+            if (e.target.closest('.btn-expand-row') || e.target.closest('.btn-reopen-reservation') || e.target.closest('.btn-preview-receipt')) return;
             const reservationId = row.getAttribute('data-reservation-id');
             openReservationModal(reservationId);
         });
@@ -1557,7 +1650,8 @@ window.AppPage['staff_records'] = function () {
     // Close on Escape key
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-            if (reopenConfirmModal?.classList.contains('is-open')) closeReopenConfirmModal();
+            if (receiptPreviewModal?.classList.contains('is-open')) closeReceiptPreviewModal();
+            else if (reopenConfirmModal?.classList.contains('is-open')) closeReopenConfirmModal();
             else if (reopenSuccessModal?.classList.contains('is-open')) closeReopenSuccessModal();
             else if (guestModal?.classList.contains('is-open')) {
                 guestModal.classList.remove('is-open');

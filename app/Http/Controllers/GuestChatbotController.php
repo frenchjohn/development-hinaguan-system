@@ -297,7 +297,9 @@ class GuestChatbotController extends Controller
             . "         STRICTLY DO NOT ASK 'Which one catches your eye?' or ask what amenity they want again!\n"
             . "         STAY 100% FOCUSED ON THE AMENITY BEING DISCUSSED! Acknowledge their date and tour type FOR THAT AMENITY:\n"
             . "         - For Air-conditioned A-Houses (which are A-House 2 and A-House 3 at ₱1,000 night / ₱700 day with free entrance & pool access for 2):\n"
-            . "           'Wonderful! 🌙💚 A Night Tour tonight, [Date], for the **Air-conditioned A-House** (₱1,000, includes free entrance & pool access for 2) sounds lovely! Our air-conditioned units are **A-House 2** and **A-House 3**. Shall I lock in **A-House 2** for you, or do you have a preference between A-House 2 and A-House 3? Also, to prepare your digital reservation pass, may I have your **Full Name**, please? 😊'\n"
+            . "           'Wonderful! 🌙💚 A Night Tour on [Date] for an **Air-conditioned A-House** (₱1,000, includes free entrance & pool access for 2) sounds lovely! Which specific unit would you prefer: **A-House 2** or **A-House 3**? Please tell me the exact unit number so I can check/lock it in for you! 😊'\n"
+            . "         - For any generic amenity without a unit number (e.g., 'A-House', 'Cottage', 'Payag'):\n"
+            . "           STRICTLY DO NOT guess or auto-assign a unit (never assume A-House 1 or 2). Always ask which specific unit number (1, 2, 3, etc.) they want!\n"
             . "         - If the specific amenity unit is already locked in (e.g. A-House 2, Payag 2):\n"
             . "           Warmly confirm it and immediately ask for their **Full Name**!\n"
             . "       * ONLY IF NO AMENITY HAS BEEN DISCUSSED OR CHOSEN YET:\n"
@@ -382,7 +384,11 @@ class GuestChatbotController extends Controller
             . "     * IMMEDIATELY inform the guest: '⚠️ [Amenity Name] is already booked for [Date] ([Slot]).'\n"
             . "     * If available alternative units exist (e.g. A-House 2 is free when A-House 3 is booked): warmly suggest the alternative: 'However, [Alternative Name] is available for that date! Would you like to reserve [Alternative Name] instead, or would you prefer a different date?'\n"
             . "     * If all units in that category are booked, suggest other available categories (Cottages, Payags) or an alternate date.\n\n"
-            . "15. CRITICAL RULE ON ADDITIONAL HEAD / EXTRA PERSON FEES & PAYMENT (HANDLED ON ARRIVAL ONLY):\n"
+            . "15. CRITICAL RULE ON CAPACITY, OVERCROWDING WARNINGS & ADDITIONAL HEAD FEES (HANDLED ON ARRIVAL ONLY):\n"
+            . "   - ALWAYS sum the maximum capacity of ALL selected amenities when multiple amenities are chosen (e.g., 2 amenities with capacity 2 and 4 = 2 + 4 = 6 pax total capacity).\n"
+            . "   - If the guest count EXCEEDS the total combined capacity:\n"
+            . "     * If ANY A-House is included in the booking: warn that the group exceeds the total capacity (showing the breakdown e.g. 2 + 4 = 6 pax), so the amenity may be crowded AND extra guests may pay additional charges per head (₱100 per extra head, paid upon arrival/check-in — NEVER added to the online 50% downpayment).\n"
+            . "     * If NO A-House is included (e.g. Cottages/Payags only): give a clear overcrowding warning that the group exceeds the total recommended capacity (e.g. 2 + 4 = 6 pax) and the amenity may be overcrowded (suggest adding another unit if needed).\n"
             . "   - The online reservation total and required 50% downpayment are based SOLELY on the reserved amenity rental fees (e.g. A-House 2 is ₱1,000 for Night Tour, 50% downpayment is ₱500; Payag 3 is ₱300, 50% downpayment is ₱150)!\n"
             . "   - EXTRA HEAD FEES, ADDITIONAL PERSON FEES, OR EXTRA ENTRANCE/POOL FEES DO NOT APPLY TO THE ONLINE DOWNPAYMENT OR TOTAL!\n"
             . "   - STRICT PROHIBITION: NEVER add the ₱100 extra head fee (or any extra guest fee) to the online reservation total or 50% downpayment! NEVER say '₱1,100 tanan ug ₱550 ang downpayment' or '₱1,100 total with ₱550 downpayment'!\n"
@@ -1258,6 +1264,66 @@ class GuestChatbotController extends Controller
         // Only trigger if the guest's CURRENT message specifically mentions or inquires about amenities!
         $inquiredAmenities = $this->extractAllAmenitiesFromMessage($userMessage);
 
+        // Strictly ask for the exact unit number (1, 2, 3...) when guest mentions a generic category without a number
+        if (empty($inquiredAmenities) && empty($isGeneralFaq) && $this->detectNonExistentAmenity($userMessage) === null) {
+            $unspecificCat = $this->detectUnspecificAmenityCategory($userMessage);
+            if ($unspecificCat) {
+                $prefix = $unspecificCat['prefix'];
+                $query = Amenity::with('benefits')->where('status', true)
+                    ->where('amenities_name', 'LIKE', "{$prefix}%")
+                    ->orderBy('amenities_name', 'asc');
+                $units = $query->get();
+
+                if (!empty($unspecificCat['aircon_only'])) {
+                    $units = $units->filter(fn($u) => (bool) ($u->benefits?->is_aircon ?? false));
+                } elseif (!empty($unspecificCat['regular_only'])) {
+                    $units = $units->filter(fn($u) => !(bool) ($u->benefits?->is_aircon ?? false));
+                }
+
+                $sDate = $bookingDraft['startDate'] ?? ($bookingDraft['tentativeDate'] ?? null);
+                $eDate = $bookingDraft['endDate'] ?? ($bookingDraft['tentativeEndDate'] ?? $sDate);
+                $sSlot = $bookingDraft['startSlot'] ?? ($bookingDraft['slot'] ?? 'Daytime');
+                $eSlot = $bookingDraft['endSlot'] ?? $sSlot;
+
+                $unitLabels = [];
+                foreach ($units as $u) {
+                    $label = $u->amenities_name;
+                    if (!empty($u->benefits?->is_aircon) && $prefix === 'A-House') {
+                        $label .= ' (Aircon)';
+                    }
+                    if ($sDate && !$this->checkAmenityAvailability($u->id, $sDate, $sSlot, $eDate, $eSlot)) {
+                        continue;
+                    }
+                    $unitLabels[] = $label;
+                }
+
+                $unitsListStr = !empty($unitLabels)
+                    ? implode(', ', $unitLabels)
+                    : ($prefix === 'A-House' ? 'A-House 1 to 8' : ($prefix === 'Cottage' ? 'Cottage 1 to 6' : 'Payag 1 to 6'));
+                $catLabel = $unspecificCat['label'];
+                $exampleUnit = $prefix === 'A-House' ? 'A-House 2' : ($prefix === 'Cottage' ? 'Cottage 1' : 'Payag 1');
+
+                if ($sDate && empty($unitLabels)) {
+                    $sDateFmt = Carbon::parse($sDate)->format('F j, Y');
+                    if ($isBisaya) {
+                        return "Pasayloa, puno na ang tanang **{$catLabel}** para sa **{$sDateFmt} ({$sSlot})**. Gusto ba nimo mopili og laing amenity category (Cottage, Payag, o Function Hall) o laing petsa?";
+                    } elseif ($isTagalog) {
+                        return "Paumanhin po, puno na ang lahat ng **{$catLabel}** para sa **{$sDateFmt} ({$sSlot})**. Nais niyo po bang pumili ng ibang amenity category o ibang petsa?";
+                    } else {
+                        return "Sorry, all **{$catLabel}** units are currently booked for **{$sDateFmt} ({$sSlot})**. Would you like to choose another amenity category or a different date?";
+                    }
+                }
+
+                if ($isBisaya) {
+                    return "Unsang partikular nga **{$catLabel}** unit number ang imong gusto (pananglitan: **{$exampleUnit}**)? 😊\n\nAnia ang mga unit nga available: **{$unitsListStr}**.\n\nPalihug isulti ang eksaktong unit number (1, 2, 3, ubp.) aron ma-check o ma-lock in nako para kanimo!";
+                } elseif ($isTagalog) {
+                    return "Aling partikular na **{$catLabel}** unit number po ang nais ninyo (halimbawa: **{$exampleUnit}**)? 😊\n\nNarito po ang mga available units: **{$unitsListStr}**.\n\nPakisabi po ang eksaktong unit number (1, 2, 3, atbp.) upang ma-check o ma-lock in ko para sa inyo!";
+                } else {
+                    return "Which specific **{$catLabel}** unit number would you like (for example, **{$exampleUnit}**)? 😊\n\nAvailable units: **{$unitsListStr}**.\n\nPlease specify the exact unit number (1, 2, 3, etc.) so I can check or lock it in for you!";
+                }
+            }
+        }
+
         if (!empty($inquiredAmenities) && empty($bookingDraft['amenities'])) {
             $sDate = $bookingDraft['startDate'] ?? ($bookingDraft['tentativeDate'] ?? null);
             $sDateFmt = $sDate ? Carbon::parse($sDate)->format('F j, Y') : null;
@@ -1308,6 +1374,13 @@ class GuestChatbotController extends Controller
                     $bulletsTag[] = "• **{$amName}** ({$curPFmt}): {$descTag}";
                 }
 
+                $capSummaryMulti = $this->buildCapacitySummary($inquiredAmenities->map(fn($a) => [
+                    'id' => $a->id,
+                    'name' => $a->amenities_name,
+                    'maximum_capacity' => (int) ($a->maximum_capacity ?? 10),
+                ])->all());
+                $capBreakdownMulti = $capSummaryMulti['breakdown'];
+
                 $namesStr = implode(' and ', $names);
                 $namesStrBis = implode(' ug ', $names);
                 $namesStrTag = implode(' at ', $names);
@@ -1320,21 +1393,21 @@ class GuestChatbotController extends Controller
 
                 if ($sDateFmt && $hasExplicitSlot) {
                     if ($isBisaya) {
-                        return "Available ang **{$namesStrBis}** para sa **{$sDateFmt} ({$sSlot})**! 🌿\n\n{$bulletsBisStr}\n\nKinatibuk-ang Total: **{$totFmt}** (50% downpayment: **{$dpFmt}**).\n\nSigurado ba ka nga gusto nimo i-reserve ang **{$namesStrBis}**, o gusto nimo nga ipakita nako ang tanang available nga amenities nianang petsaha?";
+                        return "Available ang **{$namesStrBis}** para sa **{$sDateFmt} ({$sSlot})**! 🌿\n\n{$bulletsBisStr}\n\n• Total Capacity: **{$capBreakdownMulti}**\n• Kinatibuk-ang Total: **{$totFmt}** (50% downpayment: **{$dpFmt}**)\n\nSigurado ba ka nga gusto nimo i-reserve ang **{$namesStrBis}**, o gusto nimo nga ipakita nako ang tanang available nga amenities nianang petsaha?";
                     } elseif ($isTagalog) {
-                        return "Available po ang **{$namesStrTag}** para sa **{$sDateFmt} ({$sSlot})**! 🌿\n\n{$bulletsTagStr}\n\nKabuuang Total: **{$totFmt}** (50% downpayment: **{$dpFmt}**).\n\nSigurado po ba kayong nais ninyong i-reserve ang **{$namesStrTag}**, o nais niyo po bang ipakita ko ang lahat ng available amenities sa petsang iyan?";
+                        return "Available po ang **{$namesStrTag}** para sa **{$sDateFmt} ({$sSlot})**! 🌿\n\n{$bulletsTagStr}\n\n• Total Capacity: **{$capBreakdownMulti}**\n• Kabuuang Total: **{$totFmt}** (50% downpayment: **{$dpFmt}**)\n\nSigurado po ba kayong nais ninyong i-reserve ang **{$namesStrTag}**, o nais niyo po bang ipakita ko ang lahat ng available amenities sa petsang iyan?";
                     } else {
-                        return "Both **{$namesStr}** are available for **{$sDateFmt} ({$sSlot})**! 🌿\n\n{$bulletsEnStr}\n\nCombined Total: **{$totFmt}** (50% required downpayment: **{$dpFmt}**).\n\nAre you sure you would like to reserve both **{$namesStr}**, or would you like me to show you all the available amenities for that date?";
+                        return "Both **{$namesStr}** are available for **{$sDateFmt} ({$sSlot})**! 🌿\n\n{$bulletsEnStr}\n\n• Total Capacity: **{$capBreakdownMulti}**\n• Combined Total: **{$totFmt}** (50% required downpayment: **{$dpFmt}**)\n\nAre you sure you would like to reserve both **{$namesStr}**, or would you like me to show you all the available amenities for that date?";
                     }
                 } elseif ($sDateFmt && !$hasExplicitSlot) {
                     $totDayFmt = "₱" . number_format($totDay, 2);
                     $totNightFmt = "₱" . number_format($totNight, 2);
                     if ($isBisaya) {
-                        return "Available ang **{$namesStrBis}** para sa **{$sDateFmt}**! 🌿\n\n• Daytime Total: **{$totDayFmt}**\n• Nighttime Total: **{$totNightFmt}**\n\nGusto ba nimo i-reserve ang duha para sa **Daytime** o **Nighttime**, o gusto nimo nga ipakita nako ang tanang available nga amenities nianang petsaha?";
+                        return "Available ang **{$namesStrBis}** para sa **{$sDateFmt}**! 🌿\n\n• Total Capacity: **{$capBreakdownMulti}**\n• Daytime Total: **{$totDayFmt}**\n• Nighttime Total: **{$totNightFmt}**\n\nGusto ba nimo i-reserve ang duha para sa **Daytime** o **Nighttime**, o gusto nimo nga ipakita nako ang tanang available nga amenities nianang petsaha?";
                     } elseif ($isTagalog) {
-                        return "Available po ang **{$namesStrTag}** para sa **{$sDateFmt}**! 🌿\n\n• Daytime Total: **{$totDayFmt}**\n• Nighttime Total: **{$totNightFmt}**\n\nNais niyo po bang i-reserve ang pareho para sa **Daytime** o **Nighttime**, o nais niyo po bang ipakita ko ang lahat ng available amenities sa petsang iyan?";
+                        return "Available po ang **{$namesStrTag}** para sa **{$sDateFmt}**! 🌿\n\n• Total Capacity: **{$capBreakdownMulti}**\n• Daytime Total: **{$totDayFmt}**\n• Nighttime Total: **{$totNightFmt}**\n\nNais niyo po bang i-reserve ang pareho para sa **Daytime** o **Nighttime**, o nais niyo po bang ipakita ko ang lahat ng available amenities sa petsang iyan?";
                     } else {
-                        return "Both **{$namesStr}** are available for **{$sDateFmt}**! 🌿\n\n• Daytime Total: **{$totDayFmt}**\n• Nighttime Total: **{$totNightFmt}**\n\nWould you like to reserve both for **Daytime** or **Nighttime**, or would you like me to show you all available amenities for that date?";
+                        return "Both **{$namesStr}** are available for **{$sDateFmt}**! 🌿\n\n• Total Capacity: **{$capBreakdownMulti}**\n• Daytime Total: **{$totDayFmt}**\n• Nighttime Total: **{$totNightFmt}**\n\nWould you like to reserve both for **Daytime** or **Nighttime**, or would you like me to show you all available amenities for that date?";
                     }
                 } else {
                     if ($isBisaya) {
@@ -1465,14 +1538,15 @@ class GuestChatbotController extends Controller
         // 5.46 Primary Booker Details - Step 3 Sub-step 4: Number of Guests (Pax)
         if (!empty($bookingDraft['amenities']) && !empty($bookingDraft['guest']['name']) && !empty($bookingDraft['guest']['phone']) && !empty($bookingDraft['guest']['email']) && empty($bookingDraft['guest']['guests_count']) && empty($isGeneralFaq)) {
             $email = $bookingDraft['guest']['email'];
-            $maxCap = array_sum(array_map(fn($a) => (int) ($a['maximum_capacity'] ?? 10), $bookingDraft['amenities'])) ?: 10;
+            $capSummary = $this->buildCapacitySummary($bookingDraft['amenities']);
+            $capText = $capSummary['breakdown'];
 
             if ($isBisaya) {
-                return "Salamat! 🌿💚 Gidugang nako ang **{$email}** sa imong booking details.\n\nHapit na ta mahuman sa imong booking details! 😊\n\nPila ka **bisita (guests)** sa kinatibuk-an ang mokuyog kanimo niini nga pagbisita? 👥 (Maximum capacity para sa imong napiling amenities: {$maxCap} pax)";
+                return "Salamat! 🌿💚 Gidugang nako ang **{$email}** sa imong booking details.\n\nHapit na ta mahuman sa imong booking details! 😊\n\nPila ka **bisita (guests)** sa kinatibuk-an ang mokuyog kanimo niini nga pagbisita? 👥 (Total capacity para sa imong napiling amenities: {$capText})";
             } elseif ($isTagalog) {
-                return "Maraming salamat po! 🌿💚 Naidagdag ko na ang **{$email}** sa inyong booking details.\n\nHalos tapos na po tayo sa inyong booking details! 😊\n\nIlang **bisita (guests)** po sa kabuuan ang kasama ninyong bibisita para sa stay na ito? 👥 (Maximum capacity para sa inyong napiling amenities: {$maxCap} pax)";
+                return "Maraming salamat po! 🌿💚 Naidagdag ko na ang **{$email}** sa inyong booking details.\n\nHalos tapos na po tayo sa inyong booking details! 😊\n\nIlang **bisita (guests)** po sa kabuuan ang kasama ninyong bibisita para sa stay na ito? 👥 (Total capacity para sa inyong napiling amenities: {$capText})";
             } else {
-                return "Thank you! 🌿💚 I've added **{$email}** to your booking details.\n\nWe're almost done with your booking details! 😊\n\nHow many **guests** in total will be visiting with you? 👥 (Maximum capacity for your selected amenities: {$maxCap} pax)";
+                return "Thank you! 🌿💚 I've added **{$email}** to your booking details.\n\nWe're almost done with your booking details! 😊\n\nHow many **guests** in total will be visiting with you? 👥 (Total capacity for your selected amenities: {$capText})";
             }
         }
 
@@ -1507,15 +1581,31 @@ class GuestChatbotController extends Controller
             $bal = round($tot - $dp, 2);
             $balFmt = "₱" . number_format($bal, 2);
 
-            $maxCap = array_sum(array_map(fn($a) => (int) ($a['maximum_capacity'] ?? 10), $bookingDraft['amenities'])) ?: 10;
+            $capSummary = $this->buildCapacitySummary($bookingDraft['amenities']);
+            $maxCap = $capSummary['maxCap'];
+            $capBreakdown = $capSummary['breakdown'];
+            $hasAHouse = $capSummary['hasAHouse'];
             $extraHeads = max(0, $pax - $maxCap);
-            $extraNoticeBis = $extraHeads > 0 ? "\n• ℹ️ Pahinumdom sa Extra Guests: Adunay {$extraHeads} ka extra head (₱100 matag usa). Bayran kini inig-abot na ninyo sa park sa entrance/check-in; DILI kini apil sa online 50% downpayment." : "";
-            $extraNoticeTag = $extraHeads > 0 ? "\n• ℹ️ Paalala sa Extra Guests: May {$extraHeads} na extra head (₱100 bawat isa). Babayaran po ito pagdating sa park sa entrance/check-in; HINDI po ito kasama sa online 50% downpayment." : "";
-            $extraNoticeEn = $extraHeads > 0 ? "\n• ℹ️ Extra Guest Notice: There are {$extraHeads} extra guest(s) (₱100 each). This will be handled and paid upon arrival at the park during check-in; it is NOT included in the online 50% downpayment." : "";
+
+            $extraNoticeBis = '';
+            $extraNoticeTag = '';
+            $extraNoticeEn = '';
+
+            if ($extraHeads > 0) {
+                if ($hasAHouse) {
+                    $extraNoticeBis = "\n• ⚠️ Pahinumdom sa Kapasidad & Extra Charges: Ang imong grupo ({$pax} pax) milapas sa total capacity ({$capBreakdown}). Mahimong maghuot ang amenity **ug adunay dugang bayad per head** (₱100 matag extra guest) para sa sobra nga bisita. Bayran kini inig-abot ninyo sa park sa check-in; DILI kini apil sa online 50% downpayment.";
+                    $extraNoticeTag = "\n• ⚠️ Paalala sa Kapasidad at Extra Charges: Ang inyong grupo ({$pax} pax) ay lumampas sa total capacity ({$capBreakdown}). Maaaring masikip ang amenity **at may karagdagang bayad per head** (₱100 bawat extra guest) para sa sobrang bisita. Babayaran ito pagdating sa park sa check-in; HINDI ito kasama sa online 50% downpayment.";
+                    $extraNoticeEn = "\n• ⚠️ Capacity & Extra Charge Warning: Your group ({$pax} pax) exceeds the total combined capacity ({$capBreakdown}). The amenity may be crowded **and extra guests may incur additional charges per head** (₱100 per extra guest), payable upon arrival at check-in; this is NOT included in the online 50% downpayment.";
+                } else {
+                    $extraNoticeBis = "\n• ⚠️ Pahinumdom sa Kapasidad (Overcrowding Warning): Ang imong grupo ({$pax} pax) milapas sa total capacity ({$capBreakdown}). Mahimong overcrowded ang amenity — mahimo kang modugang og laing amenity kung gusto nimo og mas luag nga lugar.";
+                    $extraNoticeTag = "\n• ⚠️ Paalala sa Kapasidad (Overcrowding Warning): Ang inyong grupo ({$pax} pax) ay lumampas sa total capacity ({$capBreakdown}). Maaaring maging overcrowded ang amenity — maaari kayong magdagdag ng isa pang amenity kung gusto ng mas maluwag na espasyo.";
+                    $extraNoticeEn = "\n• ⚠️ Overcrowding / Capacity Warning: Your group ({$pax} pax) exceeds the total combined capacity ({$capBreakdown}). The amenity may be overcrowded — consider adding another amenity unit if you prefer more space.";
+                }
+            }
 
             if ($isBisaya) {
                 return "Daghang salamat, **{$bookerName}**! 🌿💚 Ania ang katingbanan sa imong reservation:\n\n"
-                    . "• 🛖 Amenity: **{$amNamesStr}**\n"
+                    . "• 🛖 Amenity: **{$amNamesStr}** (Total Capacity: {$capBreakdown})\n"
                     . "• 📅 Schedule: **{$sdFmt} – {$tourName}**\n"
                     . "• 👤 Primary Guest: **{$bookerName}** (" . ($phone ?: 'No phone') . ", " . ($email ?: 'No email') . ")\n"
                     . "• 👥 Gidaghanon sa Bisita: **{$pax} pax**\n"
@@ -1525,7 +1615,7 @@ class GuestChatbotController extends Controller
                     . "Kung andam na ka, i-tap ang button sa ubos aron mabayran ang 50% downpayment aron ma-finalize ang imong booking! 😊\n[PROCEED_PAYMENT_BUTTON]";
             } elseif ($isTagalog) {
                 return "Maraming salamat po, **{$bookerName}**! 🌿💚 Narito po ang buod ng inyong reservation:\n\n"
-                    . "• 🛖 Amenity: **{$amNamesStr}**\n"
+                    . "• 🛖 Amenity: **{$amNamesStr}** (Total Capacity: {$capBreakdown})\n"
                     . "• 📅 Schedule: **{$sdFmt} – {$tourName}**\n"
                     . "• 👤 Primary Guest: **{$bookerName}** (" . ($phone ?: 'No phone') . ", " . ($email ?: 'No email') . ")\n"
                     . "• 👥 Bilang ng Bisita: **{$pax} pax**\n"
@@ -1535,7 +1625,7 @@ class GuestChatbotController extends Controller
                     . "Kapag handa na po kayo, i-tap lamang ang button sa ibaba upang bayaran ang 50% downpayment para ma-finalize ang inyong booking! 😊\n[PROCEED_PAYMENT_BUTTON]";
             } else {
                 return "Thank you so much, **{$bookerName}**! 🌿💚 Here is the summary of your reservation:\n\n"
-                    . "• 🛖 Amenity: **{$amNamesStr}**\n"
+                    . "• 🛖 Amenity: **{$amNamesStr}** (Total Capacity: {$capBreakdown})\n"
                     . "• 📅 Schedule: **{$sdFmt} – {$tourName}**\n"
                     . "• 👤 Primary Guest: **{$bookerName}** (" . ($phone ?: 'No phone') . ", " . ($email ?: 'No email') . ")\n"
                     . "• 👥 Number of Guests: **{$pax} pax**\n"
@@ -2422,9 +2512,10 @@ class GuestChatbotController extends Controller
             }
 
             // C. Guests count: if guests_count not yet locked in draft
+            // Strictly match only explicit guest-headcount summary lines (never amenity descriptions like "pool access for 2 guests")
             if (empty($draft['guest']['guests_count'])) {
-                if (preg_match('/(?:for\s+(?:your\s+)?|for\s+)(\d{1,3})\s*(?:guests?|pax|people)/i', $asstText, $gx)) {
-                    $gCount = (int) $gx[1];
+                if (preg_match('/(?:Number of Guests|Gidaghanon sa Bisita|Bilang ng Bisita)\s*:\s*\*{0,2}(\d{1,3})\s*(?:pax|guests?)\*{0,2}|recorded your booking details\s*\((\d{1,3})\s*guests?/i', $asstText, $gx)) {
+                    $gCount = (int) (!empty($gx[1]) ? $gx[1] : $gx[2]);
                     if ($gCount >= 1 && $gCount <= 200) {
                         $draft['guest']['guests_count'] = $gCount;
                         $draft['tentativeGuests'] = null;
@@ -2443,6 +2534,82 @@ class GuestChatbotController extends Controller
     /**
      * Helper to resolve a single amenity from a string snippet (e.g. "payag6", "cottage 1", "function hall").
      */
+    /**
+     * Detect if a user mentioned a multi-unit amenity category (e.g. "ahouse", "cottage", "payag")
+     * WITHOUT specifying a unit number (1, 2, 3, etc.) or quantity.
+     */
+    private function detectUnspecificAmenityCategory(string $message): ?array
+    {
+        $msg = mb_strtolower(trim($message));
+        if ($msg === '') {
+            return null;
+        }
+
+        // Skip if user already specified a unit number (e.g. "ahouse 2", "cottage 1", "payag 3")
+        if (preg_match('/\b(?:Payags?|A-?Houses?|Cottages?)\s*\d+\b/i', $message)) {
+            return null;
+        }
+        // Skip if user is asking to view all amenities / rates list
+        if (preg_match('/\b(?:show\s+(?:me\s+)?all|all\s+amenities|view\s+available|list\s+all|pakita|rates?\s+table)\b/i', $msg)) {
+            return null;
+        }
+        // Skip if user gave a specific quantity phrase like "2 cottages" or "two a-houses"
+        if (preg_match('/\b(?:two|three|four|five|six|\d+)\s+(?:cottages?|payags?|a-?houses?)\b/i', $msg)) {
+            return null;
+        }
+
+        if (preg_match('/\b(?:air-?con(?:ditioned)?)\s*(?:a-?houses?|ahouses?|rooms?|units?)?\b/i', $msg) && !preg_match('/\b(?:cottage|payag|function\s*hall)\b/i', $msg)) {
+            return ['prefix' => 'A-House', 'label' => 'Air-conditioned A-House', 'aircon_only' => true];
+        }
+        if (preg_match('/\b(?:regular|standard|non-?aircon)\s*(?:a-?houses?|ahouses?)\b/i', $msg)) {
+            return ['prefix' => 'A-House', 'label' => 'Regular A-House', 'regular_only' => true];
+        }
+        if (preg_match('/\b(?:a-?houses?|ahouses?)\b/i', $msg)) {
+            return ['prefix' => 'A-House', 'label' => 'A-House'];
+        }
+        if (preg_match('/\bcottages?\b/i', $msg)) {
+            return ['prefix' => 'Cottage', 'label' => 'Cottage'];
+        }
+        if (preg_match('/\bpayags?\b/i', $msg)) {
+            return ['prefix' => 'Payag', 'label' => 'Payag'];
+        }
+
+        return null;
+    }
+
+    /**
+     * Summarize combined maximum capacity across selected amenities (e.g., "2 + 4 = 6 pax").
+     */
+    private function buildCapacitySummary(array $amenities): array
+    {
+        $caps = [];
+        $hasAHouse = false;
+        foreach ($amenities as $a) {
+            $cap = (int) ($a['maximum_capacity'] ?? 0);
+            if ($cap <= 0 && !empty($a['id'])) {
+                $dbAm = Amenity::find($a['id']);
+                $cap = (int) ($dbAm?->maximum_capacity ?? 0);
+            }
+            $caps[] = max(1, $cap ?: 10);
+            $name = (string) ($a['name'] ?? $a['amenities_name'] ?? '');
+            if (stripos($name, 'a-house') !== false || stripos($name, 'ahouse') !== false) {
+                $hasAHouse = true;
+            }
+        }
+
+        $maxCap = array_sum($caps) ?: 10;
+        $breakdown = count($caps) > 1
+            ? implode(' + ', $caps) . " = {$maxCap} pax"
+            : "{$maxCap} pax";
+
+        return [
+            'caps' => $caps,
+            'maxCap' => $maxCap,
+            'breakdown' => $breakdown,
+            'hasAHouse' => $hasAHouse,
+        ];
+    }
+
     private function findSingleAmenityFromSnippet(string $snippet): ?Amenity
     {
         if (preg_match('/\b(Payags?|A-?Houses?|Cottages?)\s*(\d+)\b/i', $snippet, $m)) {
@@ -2463,21 +2630,6 @@ class GuestChatbotController extends Controller
             return Amenity::with('benefits')->where('status', true)
                 ->where('amenities_name', 'LIKE', '%Function Hall%')
                 ->first();
-        }
-        if (preg_match('/\b(?:air-?conditioned|aircon)\b/i', $snippet) && (preg_match('/\b(?:house|room|unit)\b/i', $snippet) || !preg_match('/\b(?:cottage|payag)\b/i', $snippet))) {
-            return Amenity::with('benefits')->where('status', true)
-                ->whereHas('benefits', fn($b) => $b->where('is_aircon', true))
-                ->orderBy('amenities_name', 'asc')
-                ->first() ?: Amenity::where('amenities_name', 'A-House 2')->first();
-        }
-        if (preg_match('/\b(?:regular|standard|non-?aircon)\s*(?:a-?house)?\b/i', $snippet)) {
-            return Amenity::where('amenities_name', 'A-House 1')->first();
-        }
-        if (preg_match('/\bpayag\b/i', $snippet)) {
-            return Amenity::where('amenities_name', 'Payag 1')->first();
-        }
-        if (preg_match('/\bcottage\b/i', $snippet)) {
-            return Amenity::where('amenities_name', 'Cottage 1')->first();
         }
         return null;
     }
@@ -4106,19 +4258,22 @@ class GuestChatbotController extends Controller
 
         $msgWithoutPhone = preg_replace('/(?:\+?63|0)?9\d{2}[\s\-\.]?\d{3}[\s\-\.]?\d{4}|(?:\+?63|0)?9\d{9}/', ' ', $userMessage);
         $msgWithoutPhone = preg_replace('/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/', ' ', $msgWithoutPhone);
+        $isAskingGuestsCount = ($draft['guest_field'] ?? '') === 'guests_count';
+        $hasExplicitPaxWord = false;
         if (preg_match('/\b(?:it\'?s|its|we\s*are|kami|mi|kaming|just|only|around)?\s*(\d{1,3})\s*(?:guests?|pax|people|persons|katao|ka\s*tao|ka\s*tawo|kabuok)?\b/i', $msgWithoutPhone, $paxMatch)) {
             $paxVal = (int) $paxMatch[1];
             $hasExplicitPaxWord = (bool) preg_match('/\b(?:guests?|pax|people|persons|katao|ka\s*tao|ka\s*tawo|kabuok|it\'?s|its|we\s*are|kami|mi)\b/i', $userMessage);
-            // Accept standalone or prefixed number if email was already known, or if an explicit pax/headcount word was provided
-            if ($paxVal >= 1 && $paxVal <= 200 && ($hasExplicitPaxWord || ($hadEmailBefore && !$emailExtractedInThisTurn) || !empty($draft['guest']['email']))) {
+            // Accept standalone number ONLY when we actually asked for guests_count (after email was already recorded in a prior turn), or when an explicit pax word is given
+            if ($paxVal >= 1 && $paxVal <= 200 && ($hasExplicitPaxWord || ($hadEmailBefore && !$emailExtractedInThisTurn && $isAskingGuestsCount))) {
                 $draft['guest']['guests_count'] = $paxVal;
             }
         } elseif (preg_match('/\b(?:just\s+me|solo|ako\s*lang|only\s+me|just\s+1|1\s+person|1\s+pax)\b/i', $msgLower)) {
+            $hasExplicitPaxWord = true;
             $draft['guest']['guests_count'] = 1;
         } elseif (preg_match('/\b(isa|usa|duha|dalawa|tulo|tatlo|upat|apat|lima|unom|anim|pito|walo|siyam|napulo|sampu)\b/i', $msgLower, $wMatch)) {
             $wordKey = strtolower($wMatch[1]);
             $hasExplicitPaxWord = (bool) preg_match('/\b(?:kami|mi|tawo|tao|pax|guests?|katao)\b/i', $msgLower);
-            if (isset($wordNumbers[$wordKey]) && ($hasExplicitPaxWord || ($hadEmailBefore && !$emailExtractedInThisTurn) || !empty($draft['guest']['email']))) {
+            if (isset($wordNumbers[$wordKey]) && ($hasExplicitPaxWord || ($hadEmailBefore && !$emailExtractedInThisTurn && $isAskingGuestsCount))) {
                 $draft['guest']['guests_count'] = $wordNumbers[$wordKey];
             }
         }

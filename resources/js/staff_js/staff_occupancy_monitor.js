@@ -16,12 +16,35 @@ window.AppPage['staff_occupancy_monitor'] = function () {
         return digits.length < 3 ? digits.padStart(3, '0') : digits;
     };
 
+    const OCC_CATEGORY_STORAGE_KEY = 'staffOccupancyActiveCategory';
+    const OCC_AVAILABILITY_STORAGE_KEY = 'staffOccupancyAvailabilityFilter';
+    const OCC_SEARCH_STORAGE_KEY = 'staffOccupancySearchQuery';
+
+    const readSessionState = (key, fallback = '') => {
+        try {
+            const val = sessionStorage.getItem(key);
+            return val !== null ? val : fallback;
+        } catch {
+            return fallback;
+        }
+    };
+
+    const writeSessionState = (key, val) => {
+        try {
+            if (val === null || val === undefined || val === '') {
+                sessionStorage.removeItem(key);
+            } else {
+                sessionStorage.setItem(key, String(val));
+            }
+        } catch {}
+    };
+
     // State initialized from URL query params or inputs
     const urlParams = new URLSearchParams(window.location.search);
     let appliedStartDate = urlParams.get('start_date') || document.getElementById('modalStartDateInput')?.value || todayStr;
     let appliedEndDate   = urlParams.get('end_date')   || (document.getElementById('modalEndDateInput')?.value ? document.getElementById('modalEndDateInput').value : appliedStartDate);
     let appliedSession   = (urlParams.get('session')   || document.getElementById('modalSessionSelect')?.value || 'all').toLowerCase();
-    let activeCategory   = 'all';
+    let activeCategory   = readSessionState(OCC_CATEGORY_STORAGE_KEY, 'all');
     let currentAbortController = null;
 
     // ------------------------------------------------------------
@@ -141,6 +164,11 @@ window.AppPage['staff_occupancy_monitor'] = function () {
             toggleClearSearchBtn();
         }
         if (availSel) availSel.value = 'all';
+
+        activeCategory = 'all';
+        writeSessionState(OCC_CATEGORY_STORAGE_KEY, 'all');
+        writeSessionState(OCC_AVAILABILITY_STORAGE_KEY, 'all');
+        writeSessionState(OCC_SEARCH_STORAGE_KEY, '');
 
         const url = new URL(window.location.href);
         url.searchParams.delete('start_date');
@@ -303,20 +331,46 @@ window.AppPage['staff_occupancy_monitor'] = function () {
     // ------------------------------------------------------------
     // 3. CATEGORY PILL FILTERING
     // ------------------------------------------------------------
+    function syncActiveCategoryPill() {
+        const categoryPills = document.querySelectorAll('[data-category-filter]');
+        if (!categoryPills.length) return;
+
+        const targetLower = (activeCategory || 'all').toLowerCase();
+        let matchedPill = Array.from(categoryPills).find(
+            p => (p.dataset.categoryFilter || 'all').toLowerCase() === targetLower
+        );
+
+        if (!matchedPill) {
+            activeCategory = 'all';
+            writeSessionState(OCC_CATEGORY_STORAGE_KEY, 'all');
+            matchedPill = Array.from(categoryPills).find(
+                p => (p.dataset.categoryFilter || 'all').toLowerCase() === 'all'
+            ) || categoryPills[0];
+        }
+
+        categoryPills.forEach(p => {
+            const isSelected = p === matchedPill;
+            p.classList.toggle('is-active', isSelected);
+            p.classList.toggle('bg-hp-green', isSelected);
+            p.classList.toggle('text-white', isSelected);
+            p.classList.toggle('border-hp-green', isSelected);
+            p.classList.toggle('bg-glass', !isSelected);
+            p.classList.toggle('text-hp-text', !isSelected);
+            p.classList.toggle('border-glass-border', !isSelected);
+        });
+    }
+
     function bindCategoryPills() {
         const categoryPills = document.querySelectorAll('[data-category-filter]');
         categoryPills.forEach(pill => {
             pill.onclick = () => {
-                categoryPills.forEach(p => {
-                    p.classList.remove('is-active', 'bg-hp-green', 'text-white', 'border-hp-green');
-                    p.classList.add('bg-glass', 'text-hp-text', 'border-glass-border');
-                });
-                pill.classList.add('is-active', 'bg-hp-green', 'text-white', 'border-hp-green');
-                pill.classList.remove('bg-glass', 'text-hp-text', 'border-glass-border');
                 activeCategory = pill.dataset.categoryFilter || 'all';
+                writeSessionState(OCC_CATEGORY_STORAGE_KEY, activeCategory);
+                syncActiveCategoryPill();
                 applyFilters();
             };
         });
+        syncActiveCategoryPill();
     }
 
     // ------------------------------------------------------------
@@ -576,7 +630,13 @@ window.AppPage['staff_occupancy_monitor'] = function () {
     // ------------------------------------------------------------
     const searchInput = document.getElementById('searchAmenities');
     if (searchInput) {
+        const savedSearch = readSessionState(OCC_SEARCH_STORAGE_KEY, '');
+        if (savedSearch && !searchInput.value) {
+            searchInput.value = savedSearch;
+            toggleClearSearchBtn();
+        }
         searchInput.oninput = () => {
+            writeSessionState(OCC_SEARCH_STORAGE_KEY, searchInput.value);
             toggleClearSearchBtn();
             applyFilters();
         };
@@ -584,7 +644,12 @@ window.AppPage['staff_occupancy_monitor'] = function () {
 
     const availabilityFilter = document.getElementById('availabilityFilter');
     if (availabilityFilter) {
+        const savedAvail = readSessionState(OCC_AVAILABILITY_STORAGE_KEY, 'all');
+        if (savedAvail && Array.from(availabilityFilter.options).some(opt => opt.value === savedAvail)) {
+            availabilityFilter.value = savedAvail;
+        }
         availabilityFilter.onchange = () => {
+            writeSessionState(OCC_AVAILABILITY_STORAGE_KEY, availabilityFilter.value);
             applyFilters();
         };
     }
@@ -645,6 +710,7 @@ window.AppPage['staff_occupancy_monitor'] = function () {
                 const searchInp = document.getElementById('searchAmenities');
                 if (searchInp) {
                     searchInp.value = '';
+                    writeSessionState(OCC_SEARCH_STORAGE_KEY, '');
                     toggleClearSearchBtn();
                     applyFilters();
                     searchInp.focus();
@@ -673,6 +739,11 @@ window.AppPage['staff_occupancy_monitor'] = function () {
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
+                const kpiModal = document.getElementById('occupancyKpiModal');
+                if (kpiModal && !kpiModal.classList.contains('hidden')) {
+                    closeOccKpiModal();
+                    return;
+                }
                 const dateModal = getDateFilterModal();
                 if (dateModal && !dateModal.classList.contains('hidden')) {
                     closeModal();
@@ -684,6 +755,321 @@ window.AppPage['staff_occupancy_monitor'] = function () {
                     return;
                 }
             }
+        });
+    }
+
+    // ------------------------------------------------------------
+    // 5. KPI COUNTER SUMMARY MODAL (Amenities, Occupied, Reserved, Available, Rate, Visitors)
+    // ------------------------------------------------------------
+    let activeOccKpiMode = 'all';
+    let activeOccKpiCategory = 'all';
+    let currentOccKpiRows = [];
+
+    const escapeOccHtml = (val) => String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const parseCardJson = (raw) => {
+        try { return JSON.parse(raw || '[]'); } catch { return []; }
+    };
+
+    const collectLiveAmenityItems = () => {
+        const cards = Array.from(document.querySelectorAll('.occupancy-card'));
+        return cards.map((card) => {
+            const catEl = card.closest('.occupancy-category-group, .occupancy-category');
+            const catTitle = catEl?.dataset?.category || catEl?.querySelector('h2, h3, .occupancy-category__title')?.textContent?.trim() || 'Amenities';
+            const occupied = parseCardJson(card.dataset.occupiedJson);
+            const reserved = parseCardJson(card.dataset.reservedJson);
+            const status = occupied.length > 0 ? 'occupied' : (reserved.length > 0 ? 'reserved' : 'available');
+            return {
+                cardEl: card,
+                id: card.dataset.amenityId || '',
+                name: card.dataset.displayName || card.dataset.amenityName || 'Amenity',
+                category: catTitle,
+                dayPrice: card.dataset.daytimePrice || '—',
+                nightPrice: card.dataset.nighttimePrice || '—',
+                minCap: card.dataset.minCap || '—',
+                maxCap: card.dataset.maxCap || '—',
+                occupied,
+                reserved,
+                status,
+            };
+        });
+    };
+
+    const getOccStatusBadge = (status) => {
+        if (status === 'occupied') return 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-300';
+        if (status === 'reserved') return 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300';
+        return 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300';
+    };
+
+    const renderOccKpiTable = (rows) => {
+        const thead = document.getElementById('occupancyKpiTableHead');
+        const tbody = document.getElementById('occupancyKpiTableBody');
+        const countEl = document.getElementById('occupancyKpiFooterCount');
+        if (!thead || !tbody) return;
+
+        if (activeOccKpiMode === 'visitors') {
+            thead.innerHTML = `
+                <tr>
+                    <th class="px-4 py-2.5">Res #</th>
+                    <th class="px-3 py-2.5">Guest / Booker</th>
+                    <th class="px-3 py-2.5">Type</th>
+                    <th class="px-3 py-2.5">Check-In &amp; Session</th>
+                    <th class="px-4 py-2.5 text-right">Guests Inside</th>
+                </tr>
+            `;
+            if (!rows.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400">No checked-in visitors without an amenity right now.</td></tr>';
+                if (countEl) countEl.textContent = '0 visitor groups';
+                return;
+            }
+            tbody.innerHTML = rows.map(v => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
+                    <td class="px-4 py-2.5 font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap">#${escapeOccHtml(formatReservationId(v.id))}</td>
+                    <td class="px-3 py-2.5 font-medium text-slate-900 dark:text-white">${escapeOccHtml(v.booker_name)}</td>
+                    <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeOccHtml(v.reservation_type)}</td>
+                    <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeOccHtml(v.check_in_at)} · ${escapeOccHtml(v.slot)}</td>
+                    <td class="px-4 py-2.5 text-right font-semibold text-slate-900 dark:text-white whitespace-nowrap">${Number(v.guests_inside || 0)}</td>
+                </tr>
+            `).join('');
+            if (countEl) countEl.textContent = `Showing ${rows.length} of ${currentOccKpiRows.length} visitor groups`;
+            return;
+        }
+
+        if (activeOccKpiMode === 'rate') {
+            thead.innerHTML = `
+                <tr>
+                    <th class="px-4 py-2.5">Category</th>
+                    <th class="px-3 py-2.5 text-right">Total</th>
+                    <th class="px-3 py-2.5 text-right">Occupied</th>
+                    <th class="px-3 py-2.5 text-right">Reserved</th>
+                    <th class="px-3 py-2.5 text-right">Available</th>
+                    <th class="px-4 py-2.5 text-right">In Use %</th>
+                </tr>
+            `;
+            if (!rows.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400">No category data found.</td></tr>';
+                if (countEl) countEl.textContent = '0 categories';
+                return;
+            }
+            tbody.innerHTML = rows.map(c => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.02]">
+                    <td class="px-4 py-2.5 font-semibold text-slate-900 dark:text-white">${escapeOccHtml(c.category)}</td>
+                    <td class="px-3 py-2.5 text-right text-slate-700 dark:text-slate-200">${c.total}</td>
+                    <td class="px-3 py-2.5 text-right font-medium text-rose-600 dark:text-rose-400">${c.occupied}</td>
+                    <td class="px-3 py-2.5 text-right font-medium text-amber-600 dark:text-amber-400">${c.reserved}</td>
+                    <td class="px-3 py-2.5 text-right font-medium text-emerald-600 dark:text-emerald-400">${c.available}</td>
+                    <td class="px-4 py-2.5 text-right font-semibold text-slate-900 dark:text-white">${c.rate}%</td>
+                </tr>
+            `).join('');
+            if (countEl) countEl.textContent = `Showing ${rows.length} categories`;
+            return;
+        }
+
+        const showBookingCol = activeOccKpiMode === 'occupied' || activeOccKpiMode === 'reserved';
+        thead.innerHTML = `
+            <tr>
+                <th class="px-4 py-2.5">Amenity</th>
+                <th class="px-3 py-2.5">Category</th>
+                <th class="px-3 py-2.5">Capacity</th>
+                <th class="px-3 py-2.5">${showBookingCol ? 'Guest / Reservation' : 'Day / Night Rate'}</th>
+                <th class="px-4 py-2.5 text-right">Status</th>
+            </tr>
+        `;
+
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400">No matching amenities found.</td></tr>';
+            if (countEl) countEl.textContent = '0 amenities';
+            return;
+        }
+
+        tbody.innerHTML = rows.map(item => {
+            const list = activeOccKpiMode === 'occupied' ? item.occupied : (activeOccKpiMode === 'reserved' ? item.reserved : []);
+            const bookingSummary = list.length
+                ? list.map(b => `${escapeOccHtml(b.booker_name || b.guest_name || 'Guest')} (#${escapeOccHtml(formatReservationId(b.reservation_id || b.id || ''))})`).join(', ')
+                : `${escapeOccHtml(item.dayPrice)} / ${escapeOccHtml(item.nightPrice)}`;
+            const statusLabel = item.status === 'occupied' ? 'Occupied' : (item.status === 'reserved' ? 'Reserved' : 'Available');
+
+            return `
+                <tr class="occ-kpi-amenity-row cursor-pointer transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.04]" data-amenity-id="${escapeOccHtml(item.id)}" title="Click to view amenity details">
+                    <td class="px-4 py-2.5 font-semibold text-[#155e3c] dark:text-emerald-400 whitespace-nowrap">${escapeOccHtml(item.name)}</td>
+                    <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeOccHtml(item.category)}</td>
+                    <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300 whitespace-nowrap">${escapeOccHtml(item.minCap)}–${escapeOccHtml(item.maxCap)} pax</td>
+                    <td class="px-3 py-2.5 text-slate-600 dark:text-slate-300">${showBookingCol ? bookingSummary : `${escapeOccHtml(item.dayPrice)} / ${escapeOccHtml(item.nightPrice)}`}</td>
+                    <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                        <span class="inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold ${getOccStatusBadge(item.status)}">${statusLabel}</span>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+        if (countEl) countEl.textContent = `Showing ${rows.length} of ${currentOccKpiRows.length} amenities`;
+    };
+
+    function openOccKpiModal(mode) {
+        const modal = document.getElementById('occupancyKpiModal');
+        const titleEl = document.getElementById('occupancyKpiModalTitle');
+        const subtitleEl = document.getElementById('occupancyKpiModalSubtitle');
+        const statsEl = document.getElementById('occupancyKpiStats');
+        const searchInp = document.getElementById('occupancyKpiSearchInput');
+        if (!modal) return;
+
+        activeOccKpiMode = mode;
+        const allItems = collectLiveAmenityItems();
+        const occCount = allItems.filter(i => i.status === 'occupied').length;
+        const resCount = allItems.filter(i => i.status === 'reserved').length;
+        const availCount = allItems.filter(i => i.status === 'available').length;
+
+        if (mode === 'occupied') {
+            currentOccKpiRows = allItems.filter(i => i.status === 'occupied');
+            if (titleEl) titleEl.textContent = 'Occupied Amenities';
+            if (subtitleEl) subtitleEl.textContent = 'Units currently occupied by checked-in guests';
+            if (statsEl) statsEl.innerHTML = `<span>Occupied: <strong class="text-rose-600 dark:text-rose-400">${occCount}</strong></span><span>Total Units: <strong>${allItems.length}</strong></span>`;
+        } else if (mode === 'reserved') {
+            currentOccKpiRows = allItems.filter(i => i.status === 'reserved');
+            if (titleEl) titleEl.textContent = 'Reserved Amenities';
+            if (subtitleEl) subtitleEl.textContent = 'Units with upcoming reservations for the selected schedule';
+            if (statsEl) statsEl.innerHTML = `<span>Reserved: <strong class="text-amber-600 dark:text-amber-400">${resCount}</strong></span><span>Total Units: <strong>${allItems.length}</strong></span>`;
+        } else if (mode === 'available') {
+            currentOccKpiRows = allItems.filter(i => i.status === 'available');
+            if (titleEl) titleEl.textContent = 'Available Amenities';
+            if (subtitleEl) subtitleEl.textContent = 'Units ready to book for the selected schedule';
+            if (statsEl) statsEl.innerHTML = `<span>Available: <strong class="text-emerald-600 dark:text-emerald-400">${availCount}</strong></span><span>Total Units: <strong>${allItems.length}</strong></span>`;
+        } else if (mode === 'rate') {
+            const byCat = {};
+            allItems.forEach(item => {
+                if (!byCat[item.category]) {
+                    byCat[item.category] = { category: item.category, total: 0, occupied: 0, reserved: 0, available: 0, rate: 0 };
+                }
+                byCat[item.category].total++;
+                byCat[item.category][item.status]++;
+            });
+            currentOccKpiRows = Object.values(byCat).map(c => ({
+                ...c,
+                rate: c.total > 0 ? Math.round(((c.occupied + c.reserved) / c.total) * 100) : 0,
+            }));
+            const overallRate = allItems.length > 0 ? Math.round(((occCount + resCount) / allItems.length) * 100) : 0;
+            if (titleEl) titleEl.textContent = 'Occupancy Rate Breakdown';
+            if (subtitleEl) subtitleEl.textContent = 'Utilization across each amenity category';
+            if (statsEl) statsEl.innerHTML = `<span>Overall Rate: <strong>${overallRate}%</strong></span><span>In Use: <strong>${occCount + resCount} of ${allItems.length}</strong></span>`;
+        } else if (mode === 'visitors') {
+            currentOccKpiRows = Array.isArray(window.OCCUPANCY_VISITORS_LIST) ? window.OCCUPANCY_VISITORS_LIST : [];
+            const totalPax = currentOccKpiRows.reduce((s, v) => s + Number(v.guests_inside || 0), 0);
+            if (titleEl) titleEl.textContent = 'Visitors Inside (No Amenity)';
+            if (subtitleEl) subtitleEl.textContent = 'Checked-in guests currently inside without a reserved cottage or room';
+            if (statsEl) statsEl.innerHTML = `<span>Total Guests: <strong>${totalPax}</strong></span><span>Groups: <strong>${currentOccKpiRows.length}</strong></span>`;
+        } else {
+            currentOccKpiRows = allItems;
+            if (titleEl) titleEl.textContent = 'All Amenities Summary';
+            if (subtitleEl) subtitleEl.textContent = 'Complete list of park units and live availability';
+            if (statsEl) statsEl.innerHTML = `<span>Total: <strong>${allItems.length}</strong></span><span class="text-emerald-600 dark:text-emerald-400">Available: <strong>${availCount}</strong></span><span class="text-rose-600 dark:text-rose-400">Occupied: <strong>${occCount}</strong></span><span class="text-amber-600 dark:text-amber-400">Reserved: <strong>${resCount}</strong></span>`;
+        }
+
+        if (searchInp) searchInp.value = '';
+        activeOccKpiCategory = 'all';
+        renderOccKpiCategoryButtons();
+        applyOccKpiFilters();
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        modal.setAttribute('aria-hidden', 'false');
+    }
+
+    function renderOccKpiCategoryButtons() {
+        const bar = document.getElementById('occupancyKpiCategoryBar');
+        if (!bar) return;
+
+        const supportsCategories = ['all', 'occupied', 'reserved', 'available'].includes(activeOccKpiMode);
+        if (!supportsCategories || !currentOccKpiRows.length) {
+            bar.classList.add('hidden');
+            bar.classList.remove('flex');
+            bar.innerHTML = '';
+            return;
+        }
+
+        const counts = {};
+        currentOccKpiRows.forEach((item) => {
+            const cat = item.category || 'Other';
+            counts[cat] = (counts[cat] || 0) + 1;
+        });
+
+        const categories = Object.keys(counts);
+        const makeBtn = (catKey, label, count) => {
+            const isActive = activeOccKpiCategory === catKey;
+            const cls = isActive
+                ? 'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg bg-[#155e3c] px-2.5 text-[11px] font-semibold text-white'
+                : 'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10';
+            return `<button type="button" class="${cls}" data-occ-kpi-cat="${escapeOccHtml(catKey)}"><span>${escapeOccHtml(label)}</span><span class="opacity-75">${count}</span></button>`;
+        };
+
+        bar.innerHTML = makeBtn('all', 'All', currentOccKpiRows.length)
+            + categories.map(cat => makeBtn(cat, cat, counts[cat])).join('');
+        bar.classList.remove('hidden');
+        bar.classList.add('flex');
+    }
+
+    function applyOccKpiFilters() {
+        const searchInp = document.getElementById('occupancyKpiSearchInput');
+        const q = (searchInp?.value || '').trim().toLowerCase();
+        const supportsCategories = ['all', 'occupied', 'reserved', 'available'].includes(activeOccKpiMode);
+
+        let filtered = currentOccKpiRows;
+        if (supportsCategories && activeOccKpiCategory !== 'all') {
+            filtered = filtered.filter(item => (item.category || 'Other') === activeOccKpiCategory);
+        }
+        if (q) {
+            filtered = filtered.filter(item => JSON.stringify(item).toLowerCase().includes(q));
+        }
+        renderOccKpiTable(filtered);
+    }
+
+    function closeOccKpiModal() {
+        const modal = document.getElementById('occupancyKpiModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        modal.setAttribute('aria-hidden', 'true');
+    }
+
+    if (!window.__occKpiModalBound) {
+        window.__occKpiModalBound = true;
+        document.addEventListener('click', (e) => {
+            const kpiCard = e.target.closest('[data-kpi-modal]');
+            if (kpiCard) {
+                openOccKpiModal(kpiCard.dataset.kpiModal);
+                return;
+            }
+            const catBtn = e.target.closest('[data-occ-kpi-cat]');
+            if (catBtn) {
+                activeOccKpiCategory = catBtn.dataset.occKpiCat || 'all';
+                renderOccKpiCategoryButtons();
+                applyOccKpiFilters();
+                return;
+            }
+            if (e.target.closest('#closeOccKpiModalXBtn') || e.target.closest('#closeOccKpiModalBtn') || e.target.hasAttribute('data-close-occ-kpi-modal')) {
+                closeOccKpiModal();
+                return;
+            }
+            const amRow = e.target.closest('tr.occ-kpi-amenity-row');
+            if (amRow) {
+                const amId = amRow.dataset.amenityId;
+                closeOccKpiModal();
+                const card = document.querySelector(`.occupancy-card[data-amenity-id="${amId}"]`);
+                card?.click();
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-kpi-modal]')) {
+                e.preventDefault();
+                openOccKpiModal(e.target.dataset.kpiModal);
+            }
+        });
+        document.addEventListener('input', (e) => {
+            if (e.target.id !== 'occupancyKpiSearchInput') return;
+            applyOccKpiFilters();
         });
     }
 

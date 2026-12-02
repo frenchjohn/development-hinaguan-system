@@ -1226,6 +1226,10 @@
 
                                     <p class="rp-qr-hint">Scan QR code using any supported mobile app to complete payment.</p>
 
+                                    <button type="button" id="pmSimulateQrBtn" hidden class="mt-2 inline-flex items-center justify-center rounded-lg border border-emerald-600/30 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 cursor-pointer transition-colors">
+                                        Simulate Test Payment (Dev)
+                                    </button>
+
                                 </div>
 
                             </div>

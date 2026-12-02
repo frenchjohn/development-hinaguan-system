@@ -2531,7 +2531,7 @@ Route::post('/reservation/create-intent', function (Request $request) use ($isAm
 
 Route::post('/reservation/process-payment', function (Request $request) use ($createReservationFromPayment) {
     $data = $request->validate([
-        'payment_intent_id'  => ['required', 'string'],
+        'payment_intent_id'   => ['required', 'string'],
         'payment_method_type' => ['required', 'string', 'in:gcash,paymaya,qrph'],
     ]);
 
@@ -2576,11 +2576,24 @@ Route::post('/reservation/process-payment', function (Request $request) use ($cr
                 'channel' => 'qrph',
             ], now()->addHours(2));
 
+            $qrImageUrl = null;
+            if (!empty($qr['qr_string'])) {
+                try {
+                    $qrCode = new \Endroid\QrCode\QrCode($qr['qr_string']);
+                    $writer = new \Endroid\QrCode\Writer\SvgWriter();
+                    $qrImageUrl = $writer->write($qrCode)->getDataUri();
+                } catch (\Throwable $qrEx) {
+                    $qrImageUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=' . urlencode($qr['qr_string']);
+                }
+            }
+
             return response()->json([
                 'success'            => true,
                 'status'             => 'pending',
                 'payment_intent_id'  => $referenceId,
                 'qr_string'          => $qr['qr_string'],
+                'qr_image_url'       => $qrImageUrl,
+                'is_test_mode'       => $xendit->isTestMode(),
                 'next_action'        => null,
                 'reservation_id'     => null,
             ]);
@@ -2644,6 +2657,49 @@ Route::post('/reservation/process-payment', function (Request $request) use ($cr
     }
 })->name('reservation.process-payment')->withoutMiddleware([VerifyCsrfToken::class]);
 
+Route::post('/reservation/simulate-qrph', function (Request $request) {
+    $data = $request->validate([
+        'payment_intent_id' => ['required', 'string'],
+    ]);
+
+    $referenceId = $data['payment_intent_id'];
+    $xendit      = app(\App\Services\XenditService::class);
+
+    if (! $xendit->isTestMode()) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Simulation is only allowed in Xendit test mode.',
+        ], 403);
+    }
+
+    $chargeInfo = Cache::get("xendit_charge_{$referenceId}");
+    $pending    = Cache::get("pending_reservation_{$referenceId}");
+
+    if (! $chargeInfo || ($chargeInfo['type'] ?? '') !== 'qr' || empty($chargeInfo['id'])) {
+        return response()->json([
+            'success' => false,
+            'message' => 'QR Ph payment session not found or expired.',
+        ], 404);
+    }
+
+    $depositAmount = max((float) ($pending['deposit_amount'] ?? 0), 20.00);
+
+    try {
+        $xendit->simulateQRCodePayment($chargeInfo['id'], $depositAmount);
+        Cache::put("xendit_qr_paid_{$referenceId}", true, now()->addHours(2));
+        return response()->json([
+            'success' => true,
+            'message' => 'Test QR Ph payment simulated.',
+        ]);
+    } catch (\Throwable $e) {
+        report($e);
+        return response()->json([
+            'success' => false,
+            'message' => \App\Services\XenditService::readableError($e),
+        ], 400);
+    }
+})->name('reservation.simulate-qrph')->withoutMiddleware([VerifyCsrfToken::class]);
+
 Route::post('/reservation/check-payment-status', function (Request $request) use ($createReservationFromPayment) {
     $data = $request->validate([
         'payment_intent_id' => ['required', 'string'],
@@ -2677,8 +2733,12 @@ Route::post('/reservation/check-payment-status', function (Request $request) use
             $charge = $xendit->getEWalletCharge($chargeInfo['id']);
             $status = \App\Services\XenditService::normalizeStatus($charge['status']);
         } else {
-            $qr     = $xendit->getQRCode($chargeInfo['id']);
-            $status = \App\Services\XenditService::normalizeStatus($qr['status']);
+            if (Cache::get("xendit_qr_paid_{$referenceId}")) {
+                $status = 'succeeded';
+            } else {
+                $qr     = $xendit->getQRCode($chargeInfo['id']);
+                $status = \App\Services\XenditService::normalizeStatus($qr['status']);
+            }
         }
 
         $reservation = null;
@@ -2988,12 +3048,25 @@ Route::get('/reservation/{id}/download-receipt', function ($id) {
     $checkOutDateTime = $reservation->check_out ? $reservation->check_out->format('F j, Y g:i A') : now()->format('F j, Y g:i A');
 
     $pdfService = app(\App\Services\ReceiptPdfService::class);
+    $totalCost = (float) ($reservation->total_amount ?: $reservation->amount_paid ?: 0);
+
+    if (request()->boolean('preview')) {
+        $data = $pdfService->buildData(
+            customer: $customer,
+            reservation: $reservation,
+            checkInDateTime: $checkInDateTime,
+            checkOutDateTime: $checkOutDateTime,
+            totalCost: $totalCost
+        );
+        return response()->view('pdf.checkout-receipt', $data);
+    }
+
     $pdf = $pdfService->generatePdf(
         customer: $customer,
         reservation: $reservation,
         checkInDateTime: $checkInDateTime,
         checkOutDateTime: $checkOutDateTime,
-        totalCost: (float) ($reservation->total_amount ?: $reservation->amount_paid ?: 0)
+        totalCost: $totalCost
     );
 
     return $pdf->download("Hinaguan-Receipt-Res-{$reservation->id}.pdf");
@@ -6559,11 +6632,24 @@ Route::prefix('staff')->name('staff.')->group(function () use ($isAmenitySlotTak
 
         // Visitors: checked-in guests (main + companions, still inside) whose
         // reservation availed no amenity at all (only applicable if today is in inspected range).
-        $visitorCount = ($today >= $startDate && $today <= $endDate)
-            ? $reservations
-                ->filter(fn ($res) => $res->reservationAmenities->isEmpty() && in_array(strtolower(trim((string)$res->status)), ['checked in', 'checked-in', 'checked_in', 'active']))
-                ->sum(fn ($res) => $res->reservationGuests->whereNull('checked_out_at')->count())
-            : 0;
+        $visitorReservations = ($today >= $startDate && $today <= $endDate)
+            ? $reservations->filter(fn ($res) => $res->reservationAmenities->isEmpty() && in_array(strtolower(trim((string) $res->status)), ['checked in', 'checked-in', 'checked_in', 'active']))
+            : collect();
+
+        $visitorCount = $visitorReservations->sum(fn ($res) => $res->reservationGuests->whereNull('checked_out_at')->count());
+
+        $visitorsList = $visitorReservations->map(function ($res) {
+            $insideGuests = $res->reservationGuests->whereNull('checked_out_at');
+            $checkInAt = $res->check_in ? \Illuminate\Support\Carbon::parse($res->check_in)->timezone(config('app.timezone', 'Asia/Manila'))->format('M d, Y · h:i A') : '—';
+            return [
+                'id' => (int) $res->id,
+                'booker_name' => (string) ($res->booker_name ?? 'Guest'),
+                'reservation_type' => (string) ($res->reservation_type ?? 'Walk-In'),
+                'guests_inside' => (int) $insideGuests->count(),
+                'check_in_at' => $checkInAt,
+                'slot' => (string) ($res->start_slot ?: 'Daytime'),
+            ];
+        })->values()->all();
 
         return view('staff.staff_occupancy_monitor', compact(
             'amenities',
@@ -6576,6 +6662,7 @@ Route::prefix('staff')->name('staff.')->group(function () use ($isAmenitySlotTak
             'inUseCount',
             'occupancyRate',
             'visitorCount',
+            'visitorsList',
             'today',
             'startDate',
             'endDate',

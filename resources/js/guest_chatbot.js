@@ -3042,10 +3042,15 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             // QR Ph Flow: render the dynamic QR code directly inside chat!
-            if (methodType === 'qrph' && result.qr_string) {
+            if (methodType === 'qrph' && (result.qr_image_url || result.qr_string)) {
                 const qrCard = document.createElement('div');
                 qrCard.className = 'chatbot-qr-container';
-                const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(result.qr_string)}`;
+                const qrUrl = result.qr_image_url
+                    || `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(result.qr_string)}`;
+
+                const simBtnHtml = result.is_test_mode
+                    ? `<button type="button" class="chatbot-simulate-qr-btn" style="margin-top:0.55rem;width:100%;padding:0.45rem 0.75rem;border-radius:0.5rem;border:1px solid #047857;background:#ecfdf5;color:#065f46;font-size:0.72rem;font-weight:700;cursor:pointer;">Simulate Test Payment (Dev)</button>`
+                    : '';
 
                 qrCard.innerHTML = `
                     <div style="font-size:0.75rem;font-weight:700;color:#111827;margin-bottom:0.35rem;">
@@ -3058,7 +3063,38 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div style="font-size:0.7rem;color:#047857;font-weight:600;margin-top:0.4rem;">
                         <i class="bi bi-arrow-repeat me-1 spin-icon"></i> Polling for automatic confirmation…
                     </div>
+                    ${simBtnHtml}
                 `;
+
+                const simBtn = qrCard.querySelector('.chatbot-simulate-qr-btn');
+                if (simBtn) {
+                    simBtn.addEventListener('click', async () => {
+                        simBtn.disabled = true;
+                        simBtn.textContent = 'Simulating payment…';
+                        try {
+                            const simRes = await fetch('/reservation/simulate-qrph', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'Accept': 'application/json',
+                                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                                },
+                                body: JSON.stringify({ payment_intent_id: paymentIntentId }),
+                            });
+                            const simJson = await simRes.json();
+                            if (!simRes.ok || !simJson.success) {
+                                simBtn.disabled = false;
+                                simBtn.textContent = 'Simulate Test Payment (Dev)';
+                                addMessage(`⚠️ Simulation failed: ${simJson.message || 'Please try again.'}`, true);
+                            } else {
+                                simBtn.textContent = 'Payment simulated! Confirming…';
+                            }
+                        } catch {
+                            simBtn.disabled = false;
+                            simBtn.textContent = 'Simulate Test Payment (Dev)';
+                        }
+                    });
+                }
 
                 addCustomCardMessage("Here is your dynamic QR Ph code. We'll automatically confirm your reservation as soon as payment is detected:", qrCard);
                 startPaymentPolling(paymentIntentId);
