@@ -305,18 +305,59 @@ document.addEventListener('DOMContentLoaded', () => {
     const SAVED_GUEST_KEY = 'hnp_guest_saved_profile';
 
     const loadSavedGuest = () => {
+        let profile = { name: '', phone: '', email: '' };
         try {
             const raw = localStorage.getItem(SAVED_GUEST_KEY);
             if (raw) {
                 const parsed = JSON.parse(raw);
-                return {
+                profile = {
                     name: parsed?.name || '',
                     phone: parsed?.phone || '',
                     email: parsed?.email || '',
                 };
             }
         } catch {}
-        return { name: '', phone: '', email: '' };
+
+        // Fallback: recover email/phone from saved chat history in localStorage (STATE_KEY) if missing
+        if (!profile.email || !profile.phone) {
+            try {
+                const stateRaw = localStorage.getItem(STATE_KEY);
+                if (stateRaw) {
+                    const stateParsed = JSON.parse(stateRaw);
+                    const msgs = Array.isArray(stateParsed?.messages) ? stateParsed.messages : [];
+                    for (let i = msgs.length - 1; i >= 0; i--) {
+                        const txt = String(msgs[i]?.content || '');
+                        if (!profile.email) {
+                            const emMatch = txt.match(/\b([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\b/);
+                            if (emMatch) {
+                                const em = emMatch[1].toLowerCase();
+                                if (!['parkhinaguan@gmail.com', 'jesrail@example.com'].includes(em) && !/@(example|test|fake|sample)\./i.test(em)) {
+                                    profile.email = em;
+                                }
+                            }
+                        }
+                        if (!profile.phone) {
+                            const phMatch = txt.match(/(?:\+?63\s*|0)?(9\d{2}[\s\-]?\d{3}[\s\-]?\d{4}|9\d{9})/);
+                            if (phMatch) {
+                                const digits = phMatch[1].replace(/\D/g, '');
+                                if (digits.length === 10 && digits.startsWith('9')) {
+                                    const cand = '0' + digits;
+                                    if (!['09123456789', '09954102458'].includes(cand)) {
+                                        profile.phone = cand;
+                                    }
+                                }
+                            }
+                        }
+                        if (profile.email && profile.phone) break;
+                    }
+                    if (profile.email || profile.phone || profile.name) {
+                        localStorage.setItem(SAVED_GUEST_KEY, JSON.stringify(profile));
+                    }
+                }
+            } catch {}
+        }
+
+        return profile;
     };
 
     const saveSavedGuest = (guestObj) => {

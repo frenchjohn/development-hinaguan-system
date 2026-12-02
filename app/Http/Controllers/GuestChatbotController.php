@@ -444,6 +444,36 @@ class GuestChatbotController extends Controller
         $activeModel = null;
         $fallbackReason = null;
 
+        // Strictly suggest saved returning-guest data (name, phone, email) deterministically before calling LLM
+        $currentGuestField = $bookingDraft['guest_field'] ?? '';
+        $hasSavedForField = in_array($currentGuestField, ['name', 'phone', 'email'], true)
+            && !empty(trim((string) ($bookingDraft['savedGuest'][$currentGuestField] ?? '')));
+        $isNonBookingFaq = (bool) preg_match('/\b(?:weather|rain|forecast|hours?|open|close|location|address|map|direction|brenda|pet|dog|cat|food|corkage|cancel|refund|policy|rules?)\b/i', $userMessage);
+
+        if (
+            ($bookingDraft['step'] ?? '') === 'guest_info'
+            && $hasSavedForField
+            && !$isNonBookingFaq
+            && !empty($bookingDraft['amenities'])
+            && !empty($bookingDraft['startDate'])
+            && !empty($bookingDraft['startSlot'])
+            && empty($bookingDraft['tentativeDate'])
+            && empty($bookingDraft['tentativeAmenity'])
+            && empty($bookingDraft['amenityConflict'])
+            && empty($bookingDraft['_rejected_fake_phone'])
+            && empty($bookingDraft['_rejected_fake_email'])
+        ) {
+            return response()->json([
+                'reply' => $this->generateDirectFallbackResponse($userMessage, $bookingDraft),
+                'active_model' => 'saved-profile-prompt',
+                'fallback_reason' => null,
+                'booking_action' => null,
+                'booking_draft' => $bookingDraft,
+                'openai_status' => OpenAiKeyService::getStatus(),
+                'openrouter_status' => OpenRouterKeyService::getStatus(),
+            ]);
+        }
+
         $isManuallySelectedOpenAi = $request->filled('model') && ($requestedModel === 'gpt-6-luna');
         $shouldTryOpenAi = ($requestedModel === 'gpt-6-luna' || str_contains($requestedModel, 'gpt-6') || str_contains($requestedModel, 'openai') || $requestedModel === 'auto');
 
@@ -4716,7 +4746,8 @@ class GuestChatbotController extends Controller
                 . "- Picked Amenities (" . count($draftAmenities) . " items): " . implode(', ', $amNames) . "\n"
                 . "- Schedule: " . ($schedWindow ? "Check-In: {$schedWindow['check_in_label']} → Check-Out: {$schedWindow['check_out_label']}" : "Date pending / unconfirmed") . "\n"
                 . ($schedWindow ? "- MANDATORY: Always clearly state their exact Check-In ({$schedWindow['check_in_label']}) and Check-Out ({$schedWindow['check_out_label']}) date & time!\n" : "")
-                . "- Primary Booker: {$booker} (Phone: {$phone})\n"
+                . "- Primary Booker: {$booker} (Phone: {$phone} | Email: " . (!empty($bookingDraft['guest']['email']) ? $bookingDraft['guest']['email'] : 'Pending') . ")\n"
+                . "- Saved Returning Guest Profile (from localStorage): Name: " . (!empty($bookingDraft['savedGuest']['name']) ? $bookingDraft['savedGuest']['name'] : 'None') . " | Phone: " . (!empty($bookingDraft['savedGuest']['phone']) ? $bookingDraft['savedGuest']['phone'] : 'None') . " | Email: " . (!empty($bookingDraft['savedGuest']['email']) ? $bookingDraft['savedGuest']['email'] : 'None') . "\n"
                 . "- Number of Guests: " . ($hasPax ? "{$pax} pax" : "Pending (Awaiting guest headcount)") . "\n"
                 . "- Total: ₱" . number_format($total, 2) . " | 50% Downpayment Required: ₱" . number_format($dp, 2) . " | Balance Due: ₱" . number_format($bal, 2) . "\n"
                 . "- MANDATORY PAYMENT CALCULATION RULE: Total (₱" . number_format($total, 2) . ") and 50% Downpayment (₱" . number_format($dp, 2) . ") are based EXCLUSIVELY on reserved amenity rental fees. Extra head fees (e.g. ₱100/head for excess guests), additional entrance fees, or pool fees are NEVER added to the online reservation downpayment or total! They are strictly handled and paid upon arrival at the park entrance during check-in!\n"
