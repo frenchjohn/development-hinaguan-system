@@ -2130,8 +2130,15 @@ class GuestChatbotController extends Controller
             $draft = [];
         }
 
-        // 1. Proactively extract proposed amenities or amenity replacements
-        $replyActions = $this->extractAmenityActionsFromMessage($reply);
+        $isCollectingGuestInfoOrPayment = !empty($draft['amenities'])
+            && !empty($draft['startDate'])
+            && !empty($draft['startSlot'])
+            && (in_array($draft['step'] ?? '', ['guest_info', 'payment'], true) || !empty($draft['guest']['name']));
+
+        // 1. Proactively extract proposed amenities or amenity replacements (skip while collecting guest info/payment)
+        $replyActions = $isCollectingGuestInfoOrPayment
+            ? ['removed' => [], 'wanted' => [], 'is_keep_only' => false, 'is_switch' => false]
+            : $this->extractAmenityActionsFromMessage($reply);
         if (!empty($replyActions['removed']) && !empty($draft['amenities'])) {
             $removedIds = array_map(fn($m) => (string) $m->id, $replyActions['removed']);
             $draft['amenities'] = array_values(array_filter(
@@ -2306,39 +2313,45 @@ class GuestChatbotController extends Controller
             }
         }
 
+        $isCollectingGuestInfoOrPayment = !empty($draft['amenities'])
+            && !empty($draft['startDate'])
+            && (in_array($draft['step'] ?? '', ['guest_info', 'payment'], true) || !empty($draft['guest']['name']));
+
         foreach ($assistantMessages as $asstText) {
             // A. Amenities: sync proposed, switched, or removed amenities from assistant confirmation
-            $replyActions = $this->extractAmenityActionsFromMessage($asstText);
-            if (!empty($replyActions['removed']) && !empty($draft['amenities'])) {
-                $removedIds = array_map(fn($m) => (string) $m->id, $replyActions['removed']);
-                $draft['amenities'] = array_values(array_filter(
-                    $draft['amenities'],
-                    fn($am) => !in_array((string)($am['id'] ?? ''), $removedIds)
-                ));
-            }
+            if (!$isCollectingGuestInfoOrPayment) {
+                $replyActions = $this->extractAmenityActionsFromMessage($asstText);
+                if (!empty($replyActions['removed']) && !empty($draft['amenities'])) {
+                    $removedIds = array_map(fn($m) => (string) $m->id, $replyActions['removed']);
+                    $draft['amenities'] = array_values(array_filter(
+                        $draft['amenities'],
+                        fn($am) => !in_array((string)($am['id'] ?? ''), $removedIds)
+                    ));
+                }
 
-            if ($replyActions['is_keep_only'] || $replyActions['is_switch'] || (!empty($replyActions['removed']) && !empty($replyActions['wanted']))) {
-                if (!empty($replyActions['wanted'])) {
-                    $isNight = ($draft['startSlot'] ?? ($draft['tentativeSlot'] ?? 'Daytime')) === 'Nighttime';
-                    $amenityItems = [];
-                    foreach ($replyActions['wanted'] as $am) {
-                        $price = $isNight ? (float) ($am->nighttime_price ?? 0) : (float) ($am->daytime_price ?? 0);
-                        $amenityItems[] = [
-                            'id' => (string) $am->id,
-                            'name' => $am->amenities_name,
-                            'price' => $price,
-                            'daytime_price' => (float) ($am->daytime_price ?? 0),
-                            'nighttime_price' => (float) ($am->nighttime_price ?? 0),
-                            'minimum_capacity' => (int) ($am->minimum_capacity ?? 1),
-                            'maximum_capacity' => (int) ($am->maximum_capacity ?? 10),
-                        ];
-                    }
-                    if (!empty($amenityItems)) {
-                        $draft['active'] = true;
-                        $draft['amenities'] = $amenityItems;
-                        $draft['amenity'] = $amenityItems[0];
-                        $draft['tentativeAmenity'] = null;
-                        $draft['tentativeAmenities'] = null;
+                if ($replyActions['is_keep_only'] || $replyActions['is_switch'] || (!empty($replyActions['removed']) && !empty($replyActions['wanted']))) {
+                    if (!empty($replyActions['wanted'])) {
+                        $isNight = ($draft['startSlot'] ?? ($draft['tentativeSlot'] ?? 'Daytime')) === 'Nighttime';
+                        $amenityItems = [];
+                        foreach ($replyActions['wanted'] as $am) {
+                            $price = $isNight ? (float) ($am->nighttime_price ?? 0) : (float) ($am->daytime_price ?? 0);
+                            $amenityItems[] = [
+                                'id' => (string) $am->id,
+                                'name' => $am->amenities_name,
+                                'price' => $price,
+                                'daytime_price' => (float) ($am->daytime_price ?? 0),
+                                'nighttime_price' => (float) ($am->nighttime_price ?? 0),
+                                'minimum_capacity' => (int) ($am->minimum_capacity ?? 1),
+                                'maximum_capacity' => (int) ($am->maximum_capacity ?? 10),
+                            ];
+                        }
+                        if (!empty($amenityItems)) {
+                            $draft['active'] = true;
+                            $draft['amenities'] = $amenityItems;
+                            $draft['amenity'] = $amenityItems[0];
+                            $draft['tentativeAmenity'] = null;
+                            $draft['tentativeAmenities'] = null;
+                        }
                     }
                 }
             }
@@ -3781,7 +3794,19 @@ class GuestChatbotController extends Controller
         }
 
         // 3. Amenity handling (Make sure before recording, support multiple amenities, removals, additions, switches!)
-        $userAmenityActions = $this->extractAmenityActionsFromMessage($userMessage, $draft, $history);
+        $isProvidingContactOrGuestDetail = in_array($draft['step'] ?? '', ['guest_info', 'payment'], true)
+            && !empty($draft['amenities'])
+            && !preg_match('/\b(?:cottage|payag|a-?house|ahouse|function\s*hall|hall|room|unit|change|switch|swap|replace|remove|drop|add\s+more|another\s+amenity)\b/i', $msgLower);
+
+        $userAmenityActions = $isProvidingContactOrGuestDetail
+            ? ['is_swap' => false, 'swap_from' => null, 'swap_to' => null, 'removed' => [], 'wanted' => [], 'is_add' => false, 'is_switch' => false, 'is_keep_only' => false, 'is_category_only' => false]
+            : $this->extractAmenityActionsFromMessage($userMessage, $draft, $history);
+
+        if ($isProvidingContactOrGuestDetail) {
+            $draft['tentativeAmenity'] = null;
+            $draft['tentativeAmenities'] = null;
+            $draft['tentativeCategory'] = null;
+        }
 
         // 3.0 If user explicitly requested a 1-to-1 swap (e.g. "change payag 6 into payag 4", "replace payag 6 with payag 4")
         if ($userAmenityActions['is_swap'] && $userAmenityActions['swap_from'] && $userAmenityActions['swap_to']) {
