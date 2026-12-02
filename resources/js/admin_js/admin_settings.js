@@ -47,10 +47,12 @@ window.AppPage['admin_settings'] = function () {
         });
     });
 
-    // Restore previously active section if any
+    // Restore previously active section if any (URL ?section= takes precedence)
     try {
-        const savedSection = sessionStorage.getItem('adminSettingsActiveSection');
+        const urlSection = new URLSearchParams(window.location.search).get('section');
+        const savedSection = urlSection || sessionStorage.getItem('adminSettingsActiveSection');
         if (savedSection) {
+            if (urlSection) sessionStorage.setItem('adminSettingsActiveSection', urlSection);
             const targetContent = document.getElementById(savedSection);
             if (targetContent && settingsMenu) {
                 settingsMenu.classList.add('admin-settings__menu--hidden');
@@ -72,7 +74,7 @@ window.AppPage['admin_settings'] = function () {
     const activityImagePlaceholder = document.getElementById('activityImagePlaceholder');
 
     // Move all dialogs/modals to body so dashboard stacking contexts and sticky header cannot cover them.
-    document.querySelectorAll('.admin-settings__modal, #addActivityModal, #editActivityModal, #parkSettingsPreviewModal').forEach(modalEl => {
+    document.querySelectorAll('.admin-settings__modal, #addActivityModal, #editActivityModal, #parkSettingsPreviewModal, #addGalleryModal, #editGalleryModal, #deleteGalleryModal').forEach(modalEl => {
         if (modalEl && modalEl.parentElement !== document.body) {
             document.body.appendChild(modalEl);
         }
@@ -261,6 +263,146 @@ window.AppPage['admin_settings'] = function () {
     parkActivitiesSearchInput?.addEventListener('input', applyParkActivitiesFilterAndSort);
     parkActivitiesImageFilter?.addEventListener('change', applyParkActivitiesFilterAndSort);
     parkActivitiesSortSelect?.addEventListener('change', applyParkActivitiesFilterAndSort);
+
+    // Gallery Settings management controls
+    const gallerySearchInput = document.getElementById('gallerySearchInput');
+    const gallerySettingsGrid = document.getElementById('gallerySettingsGrid');
+    const galleryCountLabel = document.getElementById('galleryCountLabel');
+    const galleryEmptyFilter = document.getElementById('galleryEmptyFilter');
+
+    if (gallerySearchInput && gallerySettingsGrid) {
+        gallerySearchInput.addEventListener('input', () => {
+            const q = gallerySearchInput.value.trim().toLowerCase();
+            const cards = Array.from(gallerySettingsGrid.querySelectorAll('.gallery-setting-card'));
+            let visible = 0;
+            cards.forEach(card => {
+                const fname = (card.dataset.galleryFilename || '').toLowerCase();
+                const show = !q || fname.includes(q);
+                card.classList.toggle('hidden', !show);
+                if (show) visible++;
+            });
+            if (galleryCountLabel) {
+                galleryCountLabel.textContent = `${visible} ${visible === 1 ? 'photo' : 'photos'}`;
+            }
+            if (galleryEmptyFilter) {
+                galleryEmptyFilter.classList.toggle('hidden', visible > 0 || cards.length === 0);
+            }
+        });
+    }
+
+    const addGalleryModal = document.getElementById('addGalleryModal');
+    const addGalleryImageBtn = document.getElementById('addGalleryImageBtn');
+    const cancelAddGalleryBtn = document.getElementById('cancelAddGalleryBtn');
+    const closeAddGalleryXBtn = document.getElementById('closeAddGalleryXBtn');
+    const addGalleryImagesInput = document.getElementById('addGalleryImagesInput');
+    const addGalleryPreviewGrid = document.getElementById('addGalleryPreviewGrid');
+
+    const closeAddGalleryModal = () => {
+        if (!addGalleryModal) return;
+        addGalleryModal.style.display = 'none';
+        if (addGalleryImagesInput) addGalleryImagesInput.value = '';
+        if (addGalleryPreviewGrid) {
+            addGalleryPreviewGrid.innerHTML = '';
+            addGalleryPreviewGrid.classList.add('hidden');
+        }
+    };
+
+    addGalleryImageBtn?.addEventListener('click', () => {
+        if (addGalleryModal) addGalleryModal.style.display = 'flex';
+    });
+    cancelAddGalleryBtn?.addEventListener('click', closeAddGalleryModal);
+    closeAddGalleryXBtn?.addEventListener('click', closeAddGalleryModal);
+    addGalleryModal?.addEventListener('click', (e) => {
+        if (e.target === addGalleryModal) closeAddGalleryModal();
+    });
+
+    addGalleryImagesInput?.addEventListener('change', (e) => {
+        if (!addGalleryPreviewGrid) return;
+        addGalleryPreviewGrid.innerHTML = '';
+        const files = Array.from(e.target.files || []);
+        if (files.length === 0) {
+            addGalleryPreviewGrid.classList.add('hidden');
+            return;
+        }
+        addGalleryPreviewGrid.classList.remove('hidden');
+        files.forEach(file => {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = document.createElement('img');
+                img.src = ev.target.result;
+                img.alt = file.name;
+                img.className = 'h-20 w-full rounded-lg border border-[var(--border)] object-cover';
+                addGalleryPreviewGrid.appendChild(img);
+            };
+            reader.readAsDataURL(file);
+        });
+    });
+
+    const editGalleryModal = document.getElementById('editGalleryModal');
+    const editGalleryCurrentFilename = document.getElementById('editGalleryCurrentFilename');
+    const editGalleryPreviewImg = document.getElementById('editGalleryPreviewImg');
+    const editGalleryNewName = document.getElementById('editGalleryNewName');
+    const editGalleryReplaceInput = document.getElementById('editGalleryReplaceInput');
+    const cancelEditGalleryBtn = document.getElementById('cancelEditGalleryBtn');
+    const closeEditGalleryXBtn = document.getElementById('closeEditGalleryXBtn');
+
+    const closeEditGalleryModal = () => {
+        if (!editGalleryModal) return;
+        editGalleryModal.style.display = 'none';
+        if (editGalleryReplaceInput) editGalleryReplaceInput.value = '';
+    };
+
+    document.querySelectorAll('[data-edit-gallery-image]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const filename = btn.getAttribute('data-edit-gallery-image') || '';
+            const url = btn.getAttribute('data-edit-gallery-url') || '';
+            if (editGalleryCurrentFilename) editGalleryCurrentFilename.value = filename;
+            if (editGalleryNewName) editGalleryNewName.value = filename.replace(/\.[^.]+$/, '');
+            if (editGalleryPreviewImg) editGalleryPreviewImg.src = url;
+            if (editGalleryReplaceInput) editGalleryReplaceInput.value = '';
+            if (editGalleryModal) editGalleryModal.style.display = 'flex';
+        });
+    });
+
+    editGalleryReplaceInput?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file || !editGalleryPreviewImg) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => { editGalleryPreviewImg.src = ev.target.result; };
+        reader.readAsDataURL(file);
+    });
+
+    cancelEditGalleryBtn?.addEventListener('click', closeEditGalleryModal);
+    closeEditGalleryXBtn?.addEventListener('click', closeEditGalleryModal);
+    editGalleryModal?.addEventListener('click', (e) => {
+        if (e.target === editGalleryModal) closeEditGalleryModal();
+    });
+
+    const deleteGalleryModal = document.getElementById('deleteGalleryModal');
+    const deleteGalleryFilenameInput = document.getElementById('deleteGalleryFilenameInput');
+    const deleteGalleryFilenameLabel = document.getElementById('deleteGalleryFilenameLabel');
+    const deleteGalleryPreviewImg = document.getElementById('deleteGalleryPreviewImg');
+    const cancelDeleteGalleryBtn = document.getElementById('cancelDeleteGalleryBtn');
+
+    const closeDeleteGalleryModal = () => {
+        if (deleteGalleryModal) deleteGalleryModal.style.display = 'none';
+    };
+
+    document.querySelectorAll('[data-delete-gallery-image]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const filename = btn.getAttribute('data-delete-gallery-image') || '';
+            const url = btn.getAttribute('data-delete-gallery-url') || '';
+            if (deleteGalleryFilenameInput) deleteGalleryFilenameInput.value = filename;
+            if (deleteGalleryFilenameLabel) deleteGalleryFilenameLabel.textContent = filename;
+            if (deleteGalleryPreviewImg) deleteGalleryPreviewImg.src = url;
+            if (deleteGalleryModal) deleteGalleryModal.style.display = 'flex';
+        });
+    });
+
+    cancelDeleteGalleryBtn?.addEventListener('click', closeDeleteGalleryModal);
+    deleteGalleryModal?.addEventListener('click', (e) => {
+        if (e.target === deleteGalleryModal) closeDeleteGalleryModal();
+    });
 
     // Park Settings Edit functionality
     const editParkSettingsBtn = document.getElementById('editParkSettingsBtn');

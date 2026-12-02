@@ -54,17 +54,18 @@ class HomeController extends Controller
             $files = scandir($galleryDir);
             natsort($files);
             foreach ($files as $file) {
-                if (in_array(strtolower(pathinfo($file, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'webp', 'gif'])) {
+                if (in_array(strtolower(pathinfo($file, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'webp', 'gif', 'jfif', 'avif'])) {
+                    $mtime = @filemtime($galleryDir . DIRECTORY_SEPARATOR . $file) ?: time();
                     $galleryImages[] = [
                         'filename' => $file,
-                        'url' => asset('storage/gallery_images/' . $file),
+                        'url' => asset('storage/gallery_images/' . $file) . '?v=' . $mtime,
                         'title' => '',
                     ];
                 }
             }
         }
 
-        // Featured Gallery Images (image_8 to image_14 - strictly 7 images)
+        // Featured Gallery Images (prefer image_8 to image_14, fill up to 7 from remaining gallery images)
         $featuredGalleryImages = array_values(array_filter($galleryImages, function ($img) {
             if (preg_match('/image_(\d+)/', $img['filename'], $matches)) {
                 $num = (int)$matches[1];
@@ -73,8 +74,17 @@ class HomeController extends Controller
             return false;
         }));
 
-        if (empty($featuredGalleryImages) && !empty($galleryImages)) {
-            $featuredGalleryImages = array_slice($galleryImages, 0, 7);
+        if (count($featuredGalleryImages) < 7 && !empty($galleryImages)) {
+            $featuredNames = array_column($featuredGalleryImages, 'filename');
+            foreach ($galleryImages as $img) {
+                if (!in_array($img['filename'], $featuredNames, true)) {
+                    $featuredGalleryImages[] = $img;
+                    $featuredNames[] = $img['filename'];
+                    if (count($featuredGalleryImages) >= 7) {
+                        break;
+                    }
+                }
+            }
         } else {
             $featuredGalleryImages = array_slice($featuredGalleryImages, 0, 7);
         }

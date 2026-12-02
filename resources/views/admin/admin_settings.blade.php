@@ -140,6 +140,15 @@
                             <h3 class="admin-settings__menu-card__title m-0 text-[1.25rem] font-semibold text-[var(--hp-text)]">Park Activities</h3>
                             <p class="admin-settings__menu-card__text m-0 text-[0.875rem] leading-[1.5] text-[var(--hp-text-muted)]">Add, edit, and update activities shown on the homepage</p>
                         </div>
+                        <div class="admin-settings__menu-card group relative flex cursor-pointer flex-col items-center gap-4 overflow-hidden rounded-2xl border border-[rgba(13,44,29,0.1)] bg-white p-8 text-center transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] before:absolute before:left-0 before:right-0 before:top-0 before:h-1 before:bg-[var(--hp-green)] before:content-[''] before:scale-x-0 before:transition-transform before:duration-300 hover:-translate-y-2 hover:border-[var(--hp-green)] hover:shadow-[0_20px_40px_rgba(13,44,29,0.15)] hover:before:scale-x-100 dark:border-white/10 dark:bg-white/5 dark:before:bg-[var(--hp-gold)] dark:hover:border-[var(--hp-gold)] dark:hover:shadow-[0_20px_40px_rgba(0,0,0,0.3)]" data-target="gallery-settings">
+                            <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-[rgba(26,58,31,0.1)] text-[var(--hp-green)] transition-all duration-300 group-hover:scale-110 group-hover:bg-[var(--hp-green)] group-hover:text-white dark:bg-[rgba(200,164,93,0.15)] dark:text-[var(--hp-gold)] dark:group-hover:bg-[var(--hp-gold)]">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" class="h-8 w-8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                </svg>
+                            </div>
+                            <h3 class="admin-settings__menu-card__title m-0 text-[1.25rem] font-semibold text-[var(--hp-text)]">Gallery Settings</h3>
+                            <p class="admin-settings__menu-card__text m-0 text-[0.875rem] leading-[1.5] text-[var(--hp-text-muted)]">Add, edit, or delete photos shown in the homepage gallery</p>
+                        </div>
                         <div class="admin-settings__menu-card group relative flex cursor-pointer flex-col items-center gap-4 overflow-hidden rounded-2xl border border-[rgba(13,44,29,0.1)] bg-white p-8 text-center transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] before:absolute before:left-0 before:right-0 before:top-0 before:h-1 before:bg-[var(--hp-green)] before:content-[''] before:scale-x-0 before:transition-transform before:duration-300 hover:-translate-y-2 hover:border-[var(--hp-green)] hover:shadow-[0_20px_40px_rgba(13,44,29,0.15)] hover:before:scale-x-100 dark:border-white/10 dark:bg-white/5 dark:before:bg-[var(--hp-gold)] dark:hover:border-[var(--hp-gold)] dark:hover:shadow-[0_20px_40px_rgba(0,0,0,0.3)]" data-target="security">
                             <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-[rgba(26,58,31,0.1)] text-[var(--hp-green)] transition-all duration-300 group-hover:scale-110 group-hover:bg-[var(--hp-green)] group-hover:text-white dark:bg-[rgba(200,164,93,0.15)] dark:text-[var(--hp-gold)] dark:group-hover:bg-[var(--hp-gold)]">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" class="h-8 w-8">
@@ -157,6 +166,10 @@
 
                     @if(session('error'))
                         <div class="alert alert--error">{{ session('error') }}</div>
+                    @endif
+
+                    @if($errors->any())
+                        <div class="alert alert--error">{{ $errors->first() }}</div>
                     @endif
 
                     <!-- Park Settings Content -->
@@ -433,6 +446,66 @@
                                 @endforelse
                             </div>
                             <p id="parkActivitiesEmptyFilter" class="hidden py-10 text-center text-xs text-[var(--ink-muted)]">No activities match your search or filter.</p>
+                        </section>
+                    </div>
+
+                    <!-- Gallery Settings Content -->
+                    <div class="admin-settings__content admin-settings__content--hidden" id="gallery-settings">
+                        <button type="button" class="admin-settings__back-btn mb-4 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--ink)] shadow-xs transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)]" id="backToMenuFromGallery">
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                            Back to Settings
+                        </button>
+                        <section class="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 shadow-[var(--shadow-sm)]">
+                            <div class="mb-4 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4">
+                                <div>
+                                    <h2 class="m-0 font-display text-lg font-bold text-[var(--ink)]">Gallery Settings</h2>
+                                    <p class="m-0 mt-0.5 text-xs text-[var(--ink-muted)]">Manage photos from <code class="rounded bg-[var(--surface-2)] px-1.5 py-0.5 text-[11px]">public/storage/gallery_images</code> synced directly to the homepage gallery.</p>
+                                </div>
+                                <button type="button" class="btn btn--primary inline-flex items-center gap-1.5" id="addGalleryImageBtn">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                                    Add Gallery Photo
+                                </button>
+                            </div>
+
+                            {{-- Search & Count Bar --}}
+                            <div class="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                                <div class="relative flex-1 sm:max-w-xs">
+                                    <svg class="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+                                    </svg>
+                                    <input type="text" id="gallerySearchInput" placeholder="Search filename..." class="h-9 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] pl-8 pr-3 text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--green)] focus:bg-[var(--surface)] focus:outline-none">
+                                </div>
+                                <span id="galleryCountLabel" class="text-xs text-[var(--ink-muted)] whitespace-nowrap">{{ count($galleryImages ?? []) }} {{ count($galleryImages ?? []) === 1 ? 'photo' : 'photos' }}</span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" id="gallerySettingsGrid">
+                                @forelse(($galleryImages ?? []) as $gImg)
+                                    <article class="gallery-setting-card flex flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/40 transition-colors hover:border-[var(--border-strong)]"
+                                             data-gallery-filename="{{ $gImg['filename'] }}"
+                                             data-gallery-url="{{ $gImg['url'] }}">
+                                        <div class="aspect-[4/3] w-full overflow-hidden bg-[var(--surface)] border-b border-[var(--border)]">
+                                            <img src="{{ $gImg['url'] }}" alt="{{ $gImg['filename'] }}" loading="lazy" class="h-full w-full object-cover">
+                                        </div>
+                                        <div class="flex flex-1 flex-col justify-between gap-2.5 p-3">
+                                            <div class="min-w-0">
+                                                <p class="m-0 truncate text-xs font-bold text-[var(--ink)]" title="{{ $gImg['filename'] }}">{{ $gImg['filename'] }}</p>
+                                                <p class="m-0 mt-0.5 text-[11px] text-[var(--ink-muted)]">{{ $gImg['size_kb'] }} KB</p>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                <button type="button" class="flex-1 cursor-pointer rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--ink)] transition-colors hover:border-[var(--green)] hover:text-[var(--green)]" data-edit-gallery-image="{{ $gImg['filename'] }}" data-edit-gallery-url="{{ $gImg['url'] }}">
+                                                    Edit
+                                                </button>
+                                                <button type="button" class="cursor-pointer rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 dark:text-rose-300 transition-colors hover:bg-rose-600 hover:text-white" data-delete-gallery-image="{{ $gImg['filename'] }}" data-delete-gallery-url="{{ $gImg['url'] }}">
+                                                    Delete
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </article>
+                                @empty
+                                    <p class="col-span-full py-10 text-center text-xs text-[var(--ink-muted)]">No photos found in <code class="rounded bg-[var(--surface-2)] px-1.5 py-0.5">public/storage/gallery_images</code>. Add photos above.</p>
+                                @endforelse
+                            </div>
+                            <p id="galleryEmptyFilter" class="hidden py-10 text-center text-xs text-[var(--ink-muted)]">No gallery photos match your search.</p>
                         </section>
                     </div>
 
@@ -1026,6 +1099,94 @@
                 <button type="button" id="cancelEmailOtpBtn" class="!m-0 inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-2)]">Cancel</button>
                 <button type="button" id="verifyEmailOtpBtn" class="!m-0 inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#1b5e3a] px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#14472c]">Verify &amp; Update Email</button>
             </div>
+        </div>
+    </div>
+
+    <!-- Add Gallery Photo Modal -->
+    <div id="addGalleryModal" class="admin-settings__modal !items-center !justify-center !p-4" style="display: none;">
+        <div class="relative z-10 w-full max-w-[500px] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-xl text-left">
+            <div class="flex items-center justify-between gap-3 border-b border-[var(--border)] px-6 py-4">
+                <div>
+                    <h3 class="m-0 font-display text-lg font-bold text-[var(--ink)]">Add Gallery Photo</h3>
+                    <p class="m-0 mt-0.5 text-xs text-[var(--ink-muted)]">Upload one or more photos to <code class="text-[11px]">public/storage/gallery_images</code>.</p>
+                </div>
+                <button type="button" id="closeAddGalleryXBtn" class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-xl leading-none text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]" aria-label="Close modal">&times;</button>
+            </div>
+            <form method="POST" action="{{ route('admin.settings.gallery.store') }}" enctype="multipart/form-data">
+                @csrf
+                <div class="space-y-4 px-6 py-5">
+                    <div>
+                        <label for="addGalleryImagesInput" class="mb-1.5 block text-xs font-semibold text-[var(--ink)]">Select Photo(s)</label>
+                        <input type="file" id="addGalleryImagesInput" name="images[]" accept="image/*" multiple required class="block w-full cursor-pointer rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--ink)] file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-[#1b5e3a] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-white">
+                        <p class="m-0 mt-1 text-[11px] text-[var(--ink-muted)]">Supported: JPG, PNG, WebP, GIF (max 8MB each).</p>
+                    </div>
+                    <div id="addGalleryPreviewGrid" class="hidden grid grid-cols-3 gap-2 max-h-44 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-2"></div>
+                </div>
+                <div class="flex items-center justify-end gap-2.5 border-t border-[var(--border)] bg-[var(--surface-2)] px-6 py-3.5">
+                    <button type="button" id="cancelAddGalleryBtn" class="!m-0 inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-2)]">Cancel</button>
+                    <button type="submit" class="!m-0 inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#1b5e3a] px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#14472c]">Upload Photo(s)</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Gallery Photo Modal -->
+    <div id="editGalleryModal" class="admin-settings__modal !items-center !justify-center !p-4" style="display: none;">
+        <div class="relative z-10 w-full max-w-[500px] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-xl text-left">
+            <div class="flex items-center justify-between gap-3 border-b border-[var(--border)] px-6 py-4">
+                <div>
+                    <h3 class="m-0 font-display text-lg font-bold text-[var(--ink)]">Edit Gallery Photo</h3>
+                    <p class="m-0 mt-0.5 text-xs text-[var(--ink-muted)]">Rename or replace the image file in <code class="text-[11px]">gallery_images</code>.</p>
+                </div>
+                <button type="button" id="closeEditGalleryXBtn" class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-xl leading-none text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]" aria-label="Close modal">&times;</button>
+            </div>
+            <form method="POST" action="{{ route('admin.settings.gallery.update') }}" enctype="multipart/form-data">
+                @csrf
+                @method('PUT')
+                <input type="hidden" id="editGalleryCurrentFilename" name="current_filename" value="">
+                <div class="space-y-4 px-6 py-5">
+                    <div class="h-44 w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-2)]">
+                        <img id="editGalleryPreviewImg" src="" alt="Preview" class="h-full w-full object-cover">
+                    </div>
+                    <div>
+                        <label for="editGalleryNewName" class="mb-1.5 block text-xs font-semibold text-[var(--ink)]">File Name (without extension)</label>
+                        <input type="text" id="editGalleryNewName" name="new_name" class="h-9 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] px-3 text-xs text-[var(--ink)] focus:border-[var(--green)] focus:bg-[var(--surface)] focus:outline-none">
+                    </div>
+                    <div>
+                        <label for="editGalleryReplaceInput" class="mb-1.5 block text-xs font-semibold text-[var(--ink)]">Replace Image File (Optional)</label>
+                        <input type="file" id="editGalleryReplaceInput" name="image" accept="image/*" class="block w-full cursor-pointer rounded-lg border border-[var(--border-strong)] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--ink)] file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-[#1b5e3a] file:px-3 file:py-1 file:text-xs file:font-semibold file:text-white">
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-2.5 border-t border-[var(--border)] bg-[var(--surface-2)] px-6 py-3.5">
+                    <button type="button" id="cancelEditGalleryBtn" class="!m-0 inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-2)]">Cancel</button>
+                    <button type="submit" class="!m-0 inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-[#1b5e3a] px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#14472c]">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Gallery Photo Modal -->
+    <div id="deleteGalleryModal" class="admin-settings__modal !items-center !justify-center !p-4" style="display: none;">
+        <div class="relative z-10 w-full max-w-[420px] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-xl text-left">
+            <div class="border-b border-[var(--border)] px-6 py-4">
+                <h3 class="m-0 font-display text-lg font-bold text-[var(--ink)]">Delete Gallery Photo</h3>
+                <p class="m-0 mt-0.5 text-xs text-[var(--ink-muted)]">This will permanently remove the photo from the folder and homepage gallery.</p>
+            </div>
+            <form method="POST" action="{{ route('admin.settings.gallery.destroy') }}">
+                @csrf
+                @method('DELETE')
+                <input type="hidden" id="deleteGalleryFilenameInput" name="filename" value="">
+                <div class="space-y-3 px-6 py-5">
+                    <div class="h-36 w-full overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface-2)]">
+                        <img id="deleteGalleryPreviewImg" src="" alt="Delete Preview" class="h-full w-full object-cover">
+                    </div>
+                    <p class="m-0 text-xs text-[var(--ink)]">Are you sure you want to delete <strong id="deleteGalleryFilenameLabel"></strong>?</p>
+                </div>
+                <div class="flex items-center justify-end gap-2.5 border-t border-[var(--border)] bg-[var(--surface-2)] px-6 py-3.5">
+                    <button type="button" id="cancelDeleteGalleryBtn" class="!m-0 inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-xs font-semibold text-[var(--ink)] transition-colors hover:bg-[var(--surface-2)]">Cancel</button>
+                    <button type="submit" class="!m-0 inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-rose-600 px-4 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-rose-700">Delete Photo</button>
+                </div>
+            </form>
         </div>
     </div>
 

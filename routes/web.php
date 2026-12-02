@@ -4790,11 +4790,31 @@ Route::prefix('admin')->name('admin.')->group(function () {
         $parkRules = \App\Models\ParkRule::orderBy('id', 'asc')->get();
         $parkEvents = \App\Models\ParkEvent::orderBy('date', 'asc')->get();
         $parkActivities = \App\Models\ParkActivity::orderBy('id', 'asc')->get();
+        $galleryDir = public_path('storage/gallery_images');
+        $galleryImages = [];
+        if (is_dir($galleryDir)) {
+            $files = scandir($galleryDir);
+            natsort($files);
+            foreach ($files as $file) {
+                if (in_array(strtolower(pathinfo($file, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'webp', 'gif', 'jfif', 'avif'])) {
+                    $fullPath = $galleryDir . DIRECTORY_SEPARATOR . $file;
+                    $sizeBytes = @filesize($fullPath) ?: 0;
+                    $mtime = @filemtime($fullPath) ?: time();
+                    $galleryImages[] = [
+                        'filename' => $file,
+                        'url' => asset('storage/gallery_images/' . $file) . '?v=' . $mtime,
+                        'size_kb' => round($sizeBytes / 1024, 1),
+                        'modified' => date('M d, Y g:i A', $mtime),
+                    ];
+                }
+            }
+        }
         return view('admin.admin_settings', [
             'parkSettings' => $parkSettings,
             'parkRules' => $parkRules,
             'parkEvents' => $parkEvents,
             'parkActivities' => $parkActivities,
+            'galleryImages' => $galleryImages,
         ]);
     })->name('settings');
 
@@ -5031,6 +5051,114 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         return redirect()->route('admin.settings', ['section' => 'park-activities'])->with('success', "Activity '{$parkActivity->activity}' updated successfully.");
     })->name('settings.activities.update');
+
+    // Gallery Settings Management Routes (public/storage/gallery_images)
+    Route::post('/settings/gallery', function (Request $request) {
+        $user = $request->session()->get('auth_user');
+        if (! $user || $user['role'] !== 'admin') {
+            return redirect()->route('login');
+        }
+        $request->validate([
+            'images' => ['required', 'array', 'min:1'],
+            'images.*' => ['required', 'file', 'image', 'mimes:jpeg,png,jpg,webp,gif,avif', 'max:15360'],
+        ]);
+        $galleryDir = public_path('storage/gallery_images');
+        if (! is_dir($galleryDir)) {
+            mkdir($galleryDir, 0755, true);
+        }
+        $usedNums = [];
+        foreach (scandir($galleryDir) as $f) {
+            if (preg_match('/^image_(\d+)\./i', $f, $m)) {
+                $usedNums[(int) $m[1]] = true;
+            }
+        }
+        $uploadedCount = 0;
+        foreach ($request->file('images', []) as $file) {
+            $ext = strtolower($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'jpg');
+            if ($ext === 'jpeg') $ext = 'jpg';
+            $nextNum = 1;
+            while (isset($usedNums[$nextNum]) || !empty(glob($galleryDir . DIRECTORY_SEPARATOR . "image_{$nextNum}.*"))) {
+                $nextNum++;
+            }
+            $usedNums[$nextNum] = true;
+            $targetName = "image_{$nextNum}.{$ext}";
+            $file->move($galleryDir, $targetName);
+            $uploadedCount++;
+        }
+        return redirect()->route('admin.settings', ['section' => 'gallery-settings'])
+            ->with('success', $uploadedCount === 1 ? 'Gallery photo added successfully.' : "{$uploadedCount} gallery photos added successfully.");
+    })->name('settings.gallery.store');
+
+    Route::put('/settings/gallery', function (Request $request) {
+        $user = $request->session()->get('auth_user');
+        if (! $user || $user['role'] !== 'admin') {
+            return redirect()->route('login');
+        }
+        $validated = $request->validate([
+            'current_filename' => ['required', 'string', 'max:255'],
+            'new_name' => ['nullable', 'string', 'max:120'],
+            'image' => ['nullable', 'file', 'image', 'mimes:jpeg,png,jpg,webp,gif', 'max:8192'],
+        ]);
+        $galleryDir = public_path('storage/gallery_images');
+        $currentName = basename($validated['current_filename']);
+        $currentPath = $galleryDir . DIRECTORY_SEPARATOR . $currentName;
+        if (! is_file($currentPath)) {
+            return redirect()->route('admin.settings', ['section' => 'gallery-settings'])
+                ->with('error', 'Gallery image not found.');
+        }
+        $currentExt = strtolower(pathinfo($currentName, PATHINFO_EXTENSION) ?: 'jpg');
+        $currentBase = pathinfo($currentName, PATHINFO_FILENAME);
+        $desiredBase = trim((string) ($validated['new_name'] ?? ''));
+        if ($desiredBase !== '') {
+            $desiredBase = pathinfo($desiredBase, PATHINFO_FILENAME);
+            $desiredBase = preg_replace('/[^A-Za-z0-9._-]+/', '_', $desiredBase);
+            $desiredBase = trim($desiredBase, '. _-');
+        }
+        if ($desiredBase === '') {
+            $desiredBase = $currentBase;
+        }
+        if ($request->hasFile('image')) {
+            $file = $request->file('image');
+            $newExt = strtolower($file->getClientOriginalExtension() ?: $currentExt);
+            if ($newExt === 'jpeg') $newExt = 'jpg';
+            $targetName = "{$desiredBase}.{$newExt}";
+            $targetPath = $galleryDir . DIRECTORY_SEPARATOR . $targetName;
+            if ($targetName !== $currentName && file_exists($targetPath)) {
+                $targetName = $desiredBase . '_' . time() . '.' . $newExt;
+                $targetPath = $galleryDir . DIRECTORY_SEPARATOR . $targetName;
+            }
+            @unlink($currentPath);
+            $file->move($galleryDir, $targetName);
+        } elseif ($desiredBase !== $currentBase) {
+            $targetName = "{$desiredBase}.{$currentExt}";
+            $targetPath = $galleryDir . DIRECTORY_SEPARATOR . $targetName;
+            if (file_exists($targetPath)) {
+                return redirect()->route('admin.settings', ['section' => 'gallery-settings'])
+                    ->with('error', "A gallery image named '{$targetName}' already exists.");
+            }
+            @rename($currentPath, $targetPath);
+        }
+        return redirect()->route('admin.settings', ['section' => 'gallery-settings'])
+            ->with('success', 'Gallery image updated successfully.');
+    })->name('settings.gallery.update');
+
+    Route::delete('/settings/gallery', function (Request $request) {
+        $user = $request->session()->get('auth_user');
+        if (! $user || $user['role'] !== 'admin') {
+            return redirect()->route('login');
+        }
+        $validated = $request->validate([
+            'filename' => ['required', 'string', 'max:255'],
+        ]);
+        $galleryDir = public_path('storage/gallery_images');
+        $targetName = basename($validated['filename']);
+        $targetPath = $galleryDir . DIRECTORY_SEPARATOR . $targetName;
+        if (is_file($targetPath)) {
+            @unlink($targetPath);
+        }
+        return redirect()->route('admin.settings', ['section' => 'gallery-settings'])
+            ->with('success', "Gallery image '{$targetName}' deleted successfully.");
+    })->name('settings.gallery.destroy');
 
     // Park Rules CRUD Routes
     Route::post('/settings/rules', function (Request $request) {
