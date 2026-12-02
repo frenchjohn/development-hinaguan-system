@@ -6464,7 +6464,7 @@ Route::prefix('staff')->name('staff.')->group(function () use ($isAmenitySlotTak
             return redirect()->route('login');
         }
 
-        $amenities = \App\Models\Amenity::where('status', true)
+        $amenities = \App\Models\Amenity::with('images')->where('status', true)
             ->orderBy('amenities_name')
             ->get();
 

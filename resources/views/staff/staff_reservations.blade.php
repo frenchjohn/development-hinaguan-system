@@ -460,7 +460,7 @@
                         <label class="grid gap-1.5 text-xs font-semibold text-[var(--ink)]">
                             <span>Status</span>
                             <select id="reservationStatusFilter" class="h-9 w-full appearance-none rounded-xl border border-[var(--border)] bg-white dark:bg-neutral-900 px-3 text-xs text-[var(--ink)] outline-none focus:border-emerald-500 cursor-pointer transition-colors">
-                                <option value="all">All statuses</option>
+                                <option value="all">All status</option>
                                 <option value="today">Today's Reservations</option>
                                 <option value="past">Past / Overdue Arrival</option>
                                 <option value="pending">Pending</option>
@@ -955,7 +955,7 @@
                     <label for="reschedStatusFilter" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Status:</label>
                     <select id="reschedStatusFilter" class="h-8 cursor-pointer rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 focus:border-[#155e3c] focus:outline-none dark:border-white/15 dark:bg-[#1a1d1b] dark:text-slate-100">
                         <option value="submitted" selected>Awaiting Action (0)</option>
-                        <option value="all">All Statuses (0)</option>
+                        <option value="all">All Status (0)</option>
                         <option value="pending">Link Sent / Pending (0)</option>
                         <option value="approved">Approved (0)</option>
                         <option value="declined">Declined (0)</option>

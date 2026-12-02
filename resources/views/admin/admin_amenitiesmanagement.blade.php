@@ -202,7 +202,7 @@
                         <div>
                             <label for="amenityStatus" class="block mb-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--ink-muted)]">Status</label>
                             <select id="amenityStatus" class="w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--ink)] outline-none transition-colors focus:border-[var(--green)] focus:bg-[var(--surface)]">
-                                <option value="all">All statuses</option>
+                                <option value="all">All status</option>
                                 <option value="enabled">Enabled only</option>
                                 <option value="disabled">Disabled only</option>
                             </select>

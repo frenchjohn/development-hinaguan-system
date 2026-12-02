@@ -4177,10 +4177,11 @@ window.AppPage['staff_reservations'] = function () {
             const eSlotDisplay = (endSlot || startSlot || 'Daytime') === 'Nighttime' ? 'Overnight' : (endSlot || startSlot || 'Daytime');
             const sDateOnly = String(sDate).split('T')[0].split(' ')[0];
             const eDateOnly = eDate ? String(eDate).split('T')[0].split(' ')[0] : '';
-            const daysCount = parseInt(totalDays, 10) || 1;
 
-            if (eDateOnly && eDateOnly !== sDateOnly && daysCount > 1) {
+            if (eDateOnly && eDateOnly !== sDateOnly) {
                 const eFormatted = formatDate(eDate);
+                const diffDays = Math.round((new Date(`${eDateOnly}T00:00:00`) - new Date(`${sDateOnly}T00:00:00`)) / 86400000) + 1;
+                const daysCount = Math.max(parseInt(totalDays, 10) || 1, isNaN(diffDays) ? 1 : diffDays);
                 if (eFormatted && eFormatted !== sFormatted) {
                     return `${sFormatted} (${sSlotDisplay}) – ${eFormatted} (${eSlotDisplay}) (${daysCount} Days Stay)`;
                 }

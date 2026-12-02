@@ -267,7 +267,7 @@
                                 <span>Availability Status</span>
                             </label>
                             <select id="availabilityFilter" class="w-full appearance-none rounded-lg border border-[var(--border)] bg-gray-50 dark:bg-neutral-800 px-2.5 py-1.5 text-xs font-semibold text-[var(--ink)] outline-none focus:border-emerald-500 cursor-pointer transition-colors">
-                                <option value="all">All Statuses</option>
+                                <option value="all">All Status</option>
                                 <option value="available">Available</option>
                                 <option value="occupied">Occupied</option>
                                 <option value="reserved">Reserved</option>
@@ -441,6 +441,7 @@
                                          data-max-cap="{{ $amenity->maximum_capacity ?? 'N/A' }}"
                                          data-description="{{ e($amenity->description ?? 'No description available for this amenity.') }}"
                                          data-image-src="{{ $amenity->image ? asset('storage/' . $amenity->image) : '' }}"
+                                         data-sub-images-json="{{ json_encode($amenity->images->map(fn($img) => asset('storage/' . $img->image_path))->values()) }}"
                                          data-occupied-json="{{ json_encode($amenityOccupancy['occupied']) }}"
                                          data-reserved-json="{{ json_encode($amenityOccupancy['reserved']) }}"
                                          data-available-slots="{{ implode(',', $availableSlots) }}"
@@ -547,57 +548,85 @@
         </div>
     </div>
 
-    <!-- Amenity Detail Modal -->
-    <div class="modal fixed inset-0 z-[1000] flex items-center justify-center p-4 opacity-0 transition-all duration-250 invisible is-open:visible is-open:opacity-100" id="amenityDetailModal" aria-hidden="true">
-        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" id="closeAmenityDetailModal"></div>
-        <div class="amenity-detail-panel relative z-[1] flex max-h-[90vh] w-full max-w-[600px] flex-col overflow-hidden rounded-2xl bg-glass shadow-glass dark:bg-glass">
-            <div class="flex items-center justify-between border-b border-[#e5e7eb] px-6 py-5 dark:border-glass-border">
-                <h3 class="m-0 font-display text-xl text-hp-green-dark dark:text-[#f3f4f6]" id="modalAmenityTitle">Amenity Details</h3>
-                <button type="button" class="modal__close cursor-pointer border-0 bg-transparent text-2xl leading-none text-hp-text-muted" id="closeAmenityDetailModalBtn">&times;</button>
-            </div>
-            <div class="amenity-detail-body flex flex-col gap-5 overflow-y-auto p-6">
-                <div class="amenity-detail-img-wrap h-[200px] w-full overflow-hidden rounded-xl bg-glass-hover dark:bg-[#0d2812]">
-                    <img id="modalAmenityImg" src="" alt="Amenity Image" class="h-full w-full object-cover" style="display:none;">
-                    <div id="modalAmenityImgPlaceholder" class="amenity-detail-placeholder flex h-full w-full items-center justify-center text-hp-text-muted" style="display:none;">
-                        <span>No Image Available</span>
+    <!-- Amenity Detail Modal (Human-made Solid Design, Thumbnail & Sub-images) -->
+    <div class="modal fixed inset-0 z-[1000] flex items-center justify-center p-4 opacity-0 transition-all duration-200 invisible is-open:visible is-open:opacity-100" id="amenityDetailModal" aria-hidden="true">
+        <div class="absolute inset-0 bg-black/60" id="closeAmenityDetailModal"></div>
+        <div class="relative z-[1] flex max-h-[90vh] w-full max-w-[640px] flex-col overflow-hidden rounded-2xl bg-white dark:bg-[#181b19] border border-[#dbe3de] dark:border-[#282c29] shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="modalAmenityTitle">
+            {{-- Header --}}
+            <div class="flex items-center justify-between gap-3 border-b border-[#e8eee9] dark:border-[#282c29] bg-white dark:bg-[#181b19] px-5 py-4 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+                        </svg>
+                    </span>
+                    <div class="min-w-0 flex items-center gap-2 flex-wrap">
+                        <h3 class="m-0 font-display text-lg font-bold text-[#0d2c1d] dark:text-[#f5f5f0] truncate" id="modalAmenityTitle">Amenity Details</h3>
+                        <span id="modalAmenityStatusBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border"></span>
                     </div>
                 </div>
-                <div class="amenity-detail-info flex flex-col gap-5">
-                    <p class="amenity-detail-desc m-0 text-[0.95rem] leading-relaxed text-hp-text-muted" id="modalAmenityDesc"></p>
-                    <div class="amenity-detail-grid grid grid-cols-2 gap-4 rounded-xl bg-glass-hover p-4 dark:bg-[#0d2812]">
-                        <div class="detail-item flex flex-col gap-1">
-                            <span class="detail-label text-xs font-semibold uppercase tracking-[0.05em] text-hp-text-muted">Daytime Price</span>
-                            <span class="detail-val text-base font-bold text-hp-green-dark dark:text-[#9ca3af]" id="modalDaytimePrice"></span>
-                        </div>
-                        <div class="detail-item flex flex-col gap-1">
-                            <span class="detail-label text-xs font-semibold uppercase tracking-[0.05em] text-hp-text-muted">Overnight Price</span>
-                            <span class="detail-val text-base font-bold text-hp-green-dark dark:text-[#9ca3af]" id="modalNighttimePrice"></span>
-                        </div>
-                        <div class="detail-item flex flex-col gap-1">
-                            <span class="detail-label text-xs font-semibold uppercase tracking-[0.05em] text-hp-text-muted">Day Aircon</span>
-                            <span class="detail-val text-base font-bold text-hp-green-dark dark:text-[#9ca3af]" id="modalDayAircon"></span>
-                        </div>
-                        <div class="detail-item flex flex-col gap-1">
-                            <span class="detail-label text-xs font-semibold uppercase tracking-[0.05em] text-hp-text-muted">Overnight Aircon</span>
-                            <span class="detail-val text-base font-bold text-hp-green-dark dark:text-[#9ca3af]" id="modalNightAircon"></span>
-                        </div>
-                        <div class="detail-item flex flex-col gap-1">
-                            <span class="detail-label text-xs font-semibold uppercase tracking-[0.05em] text-hp-text-muted">Additional / Head</span>
-                            <span class="detail-val text-base font-bold text-hp-green-dark dark:text-[#9ca3af]" id="modalAddHead"></span>
-                        </div>
-                        <div class="detail-item flex flex-col gap-1">
-                            <span class="detail-label text-xs font-semibold uppercase tracking-[0.05em] text-hp-text-muted">Capacity</span>
-                            <span class="detail-val text-base font-bold text-hp-green-dark dark:text-[#9ca3af]" id="modalCapacity"></span>
+                <button type="button" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#e8eee9] dark:border-[#282c29] bg-[#f8faf9] dark:bg-[#141715] text-lg leading-none text-[#5a6b5c] hover:bg-[#edf2ee] hover:text-[#0d2c1d] dark:text-[#a8b8a8] dark:hover:bg-[#202722] dark:hover:text-white transition-colors cursor-pointer" id="closeAmenityDetailModalBtn" aria-label="Close modal">&times;</button>
+            </div>
+
+            {{-- Body --}}
+            <div class="flex flex-col gap-4 overflow-y-auto p-5 bg-white dark:bg-[#181b19]">
+                {{-- Main Thumbnail Display --}}
+                <div class="shrink-0 space-y-2.5">
+                    <div class="relative h-[220px] sm:h-[250px] w-full overflow-hidden rounded-xl border border-[#dbe3de] dark:border-[#282c29] bg-[#f4f7f5] dark:bg-[#121513]">
+                        <img id="modalAmenityImg" src="" alt="Amenity Image" class="h-full w-full object-cover" style="display:none;">
+                        <div id="modalAmenityImgPlaceholder" class="flex h-full w-full flex-col items-center justify-center gap-2 text-[#718774] dark:text-[#889b8a]" style="display:none;">
+                            <svg class="h-10 w-10 opacity-60" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" />
+                            </svg>
+                            <span class="text-xs font-semibold">No Image Available</span>
                         </div>
                     </div>
-                    <div class="amenity-detail-status-section">
-                        <h4 class="m-0 mb-3 text-sm font-bold text-hp-text dark:text-[#f3f4f6]">Current Status & Active Reservations</h4>
-                        <div id="modalStatusList" class="status-list flex flex-col gap-2"></div>
+
+                    {{-- Sub-Images Gallery Strip --}}
+                    <div id="modalAmenitySubImages" class="hidden flex items-center gap-2 overflow-x-auto pb-1"></div>
+                </div>
+
+                {{-- Description --}}
+                <p class="m-0 text-xs sm:text-[13px] leading-relaxed text-[#4b5c4e] dark:text-[#b4c2b5]" id="modalAmenityDesc"></p>
+
+                {{-- Rates & Capacity Grid --}}
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 rounded-xl border border-[#e5ece7] dark:border-[#282c29] bg-[#f8faf9] dark:bg-[#141715] p-4">
+                    <div class="flex flex-col gap-0.5">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#6a7d6d] dark:text-[#889b8a]">Daytime Price</span>
+                        <span class="text-sm font-extrabold text-[#0d2c1d] dark:text-[#f5f5f0] tabular-nums" id="modalDaytimePrice"></span>
+                    </div>
+                    <div class="flex flex-col gap-0.5">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#6a7d6d] dark:text-[#889b8a]">Overnight Price</span>
+                        <span class="text-sm font-extrabold text-[#0d2c1d] dark:text-[#f5f5f0] tabular-nums" id="modalNighttimePrice"></span>
+                    </div>
+                    <div class="flex flex-col gap-0.5">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#6a7d6d] dark:text-[#889b8a]">Capacity</span>
+                        <span class="text-sm font-extrabold text-[#0d2c1d] dark:text-[#f5f5f0]" id="modalCapacity"></span>
+                    </div>
+                    <div class="flex flex-col gap-0.5">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#6a7d6d] dark:text-[#889b8a]">Day Aircon</span>
+                        <span class="text-sm font-bold text-[#0d2c1d] dark:text-[#f5f5f0] tabular-nums" id="modalDayAircon"></span>
+                    </div>
+                    <div class="flex flex-col gap-0.5">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#6a7d6d] dark:text-[#889b8a]">Overnight Aircon</span>
+                        <span class="text-sm font-bold text-[#0d2c1d] dark:text-[#f5f5f0] tabular-nums" id="modalNightAircon"></span>
+                    </div>
+                    <div class="flex flex-col gap-0.5">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#6a7d6d] dark:text-[#889b8a]">Additional / Head</span>
+                        <span class="text-sm font-bold text-[#0d2c1d] dark:text-[#f5f5f0] tabular-nums" id="modalAddHead"></span>
                     </div>
                 </div>
+
+                {{-- Status & Active Reservations --}}
+                <div class="rounded-xl border border-[#e5ece7] dark:border-[#282c29] bg-[#f8faf9] dark:bg-[#141715] p-4">
+                    <h4 class="m-0 mb-2.5 text-xs font-bold uppercase tracking-wider text-[#0d2c1d] dark:text-[#f5f5f0]">Current Status &amp; Active Reservations</h4>
+                    <div id="modalStatusList" class="status-list flex flex-col gap-2 text-xs"></div>
+                </div>
             </div>
-            <div class="flex justify-end border-t border-[#e5e7eb] px-6 py-4 dark:border-glass-border">
-                <button type="button" class="btn btn--secondary cursor-pointer rounded-lg border border-glass-border bg-glass px-4 py-2.5 text-sm font-semibold text-hp-text transition-all duration-200 hover:-translate-y-px hover:border-glass-border-strong hover:bg-glass-hover" id="closeAmenityDetailModalFooter">Close</button>
+
+            {{-- Footer --}}
+            <div class="flex justify-end border-t border-[#e8eee9] dark:border-[#282c29] bg-[#f8faf9] dark:bg-[#141715] px-5 py-3 shrink-0">
+                <button type="button" class="cursor-pointer rounded-xl border border-[#dbe3de] dark:border-[#282c29] bg-white dark:bg-[#181b19] px-4 py-2 text-xs font-bold text-[#0d2c1d] dark:text-[#f5f5f0] transition-colors hover:bg-[#edf2ee] dark:hover:bg-[#202722]" id="closeAmenityDetailModalFooter">Close</button>
             </div>
         </div>
     </div>

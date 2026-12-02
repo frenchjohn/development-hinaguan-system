@@ -758,7 +758,7 @@
                             <div><strong style="color: #3f3f46;">Date Range / Period:</strong> <span id="printDateRangeLabel" style="color: #18181b;">This Month</span></div>
                             <div><strong style="color: #3f3f46;">Operating Session:</strong> <span id="printSessionLabel" style="color: #18181b;">24 Hours (All Sessions)</span></div>
                             <div><strong style="color: #3f3f46;">Amenity Filter:</strong> <span id="printAmenityLabel" style="color: #18181b;">All Amenities</span></div>
-                            <div><strong style="color: #3f3f46;">Status Filter:</strong> <span id="printStatusLabel" style="color: #18181b;">All Statuses</span></div>
+                            <div><strong style="color: #3f3f46;">Status Filter:</strong> <span id="printStatusLabel" style="color: #18181b;">All Status</span></div>
                         </div>
 
                         <!-- I. OPERATIONAL & REVENUE SUMMARY -->
@@ -881,7 +881,7 @@
                                 <label class="flex flex-col gap-2">
                                     <span class="text-xs font-semibold text-hp-text-muted">Reservation Status</span>
                                     <select id="statusFilter" class="w-full rounded-xl border border-glass-border bg-transparent px-3 py-2 text-sm text-hp-text outline-none focus:border-hp-green-mid">
-                                        <option value="all">All statuses</option>
+                                        <option value="all">All status</option>
                                         @foreach($statusOptions as $statusOption)
                                             <option value="{{ $statusOption }}">{{ $statusOption }}</option>
                                         @endforeach

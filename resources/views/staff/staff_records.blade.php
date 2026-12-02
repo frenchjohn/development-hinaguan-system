@@ -241,7 +241,7 @@
                                         <span>Status</span>
                                     </label>
                                     <select id="reservationStatusFilter" class="w-full appearance-none rounded-lg border border-[var(--border)] bg-gray-50 dark:bg-neutral-800 px-3 py-1.5 text-xs font-medium text-[var(--ink)] outline-none focus:border-emerald-500 cursor-pointer transition-colors">
-                                        <option value="all">All Statuses</option>
+                                        <option value="all">All Status</option>
                                         <option value="checked out">Checked Out</option>
                                         <option value="no show">No Show</option>
                                         <option value="cancelled">Cancelled</option>

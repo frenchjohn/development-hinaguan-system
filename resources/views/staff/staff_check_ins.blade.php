@@ -902,7 +902,7 @@
 								<label class="grid gap-1.5 text-xs font-semibold text-[var(--ink)] min-w-0">
 									<span>Checkout status</span>
 									<select id="resvStatusFilter" class="h-9 w-full appearance-none rounded-xl border border-[var(--border)] bg-white dark:bg-neutral-900 px-3 text-xs text-[var(--ink)] outline-none focus:border-emerald-500 cursor-pointer transition-colors">
-										<option value="all">All Statuses</option>
+										<option value="all">All Status</option>
 										<option value="due">Due / Overdue</option>
 										<option value="near">&le; 2h Left</option>
 										<option value="normal">Active / Regular</option>

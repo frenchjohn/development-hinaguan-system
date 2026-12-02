@@ -497,8 +497,10 @@ window.AppPage['staff_occupancy_monitor'] = function () {
         if (!detailModal) return;
 
         const modalTitle = document.getElementById('modalAmenityTitle');
+        const modalStatusBadge = document.getElementById('modalAmenityStatusBadge');
         const modalImg = document.getElementById('modalAmenityImg');
         const modalImgPlaceholder = document.getElementById('modalAmenityImgPlaceholder');
+        const modalSubImages = document.getElementById('modalAmenitySubImages');
         const modalDesc = document.getElementById('modalAmenityDesc');
         const modalDaytimePrice = document.getElementById('modalDaytimePrice');
         const modalNighttimePrice = document.getElementById('modalNighttimePrice');
@@ -510,6 +512,11 @@ window.AppPage['staff_occupancy_monitor'] = function () {
 
         const displayName = card.dataset.displayName || 'Amenity Details';
         const imageSrc = card.dataset.imageSrc || '';
+        let subImages = [];
+        try {
+            subImages = JSON.parse(card.dataset.subImagesJson || '[]');
+        } catch (e) {}
+
         const description = card.dataset.description || 'No description available.';
         const daytimePrice = card.dataset.daytimePrice || 'N/A';
         const nighttimePrice = card.dataset.nighttimePrice || 'N/A';
@@ -527,6 +534,18 @@ window.AppPage['staff_occupancy_monitor'] = function () {
         } catch (e) {}
 
         if (modalTitle) modalTitle.textContent = displayName;
+        if (modalStatusBadge) {
+            if (occupied.length > 0) {
+                modalStatusBadge.textContent = 'Occupied';
+                modalStatusBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800';
+            } else if (reserved.length > 0) {
+                modalStatusBadge.textContent = 'Reserved';
+                modalStatusBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800';
+            } else {
+                modalStatusBadge.textContent = 'Available';
+                modalStatusBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800';
+            }
+        }
         if (modalDesc) modalDesc.textContent = description;
         if (modalDaytimePrice) modalDaytimePrice.textContent = daytimePrice;
         if (modalNighttimePrice) modalNighttimePrice.textContent = nighttimePrice;
@@ -535,15 +554,42 @@ window.AppPage['staff_occupancy_monitor'] = function () {
         if (modalAddHead) modalAddHead.textContent = additionalPerHead;
         if (modalCapacity) modalCapacity.textContent = `${minCap} - ${maxCap} guests`;
 
-        if (imageSrc) {
+        const allImages = Array.from(new Set([imageSrc, ...(Array.isArray(subImages) ? subImages : [])].filter(Boolean)));
+        if (allImages.length > 0) {
             if (modalImg) {
-                modalImg.src = imageSrc;
+                modalImg.src = allImages[0];
                 modalImg.style.display = 'block';
             }
             if (modalImgPlaceholder) modalImgPlaceholder.style.display = 'none';
         } else {
             if (modalImg) modalImg.style.display = 'none';
             if (modalImgPlaceholder) modalImgPlaceholder.style.display = 'flex';
+        }
+
+        if (modalSubImages) {
+            modalSubImages.innerHTML = '';
+            if (allImages.length > 1) {
+                modalSubImages.classList.remove('hidden');
+                allImages.forEach((src, idx) => {
+                    const thumbBtn = document.createElement('button');
+                    thumbBtn.type = 'button';
+                    thumbBtn.className = `relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition-all cursor-pointer bg-[#f4f7f5] dark:bg-[#121513] ${idx === 0 ? 'border-emerald-600 ring-2 ring-emerald-500/30' : 'border-[#dbe3de] dark:border-[#282c29] opacity-75 hover:opacity-100'}`;
+                    thumbBtn.setAttribute('aria-label', `View photo ${idx + 1}`);
+                    thumbBtn.innerHTML = `<img src="${escapeOccHtml(src)}" alt="${escapeOccHtml(displayName)} photo ${idx + 1}" class="h-full w-full object-cover">`;
+                    thumbBtn.addEventListener('click', () => {
+                        if (modalImg) modalImg.src = src;
+                        modalSubImages.querySelectorAll('button').forEach((b) => {
+                            b.classList.remove('border-emerald-600', 'ring-2', 'ring-emerald-500/30');
+                            b.classList.add('border-[#dbe3de]', 'dark:border-[#282c29]', 'opacity-75');
+                        });
+                        thumbBtn.classList.add('border-emerald-600', 'ring-2', 'ring-emerald-500/30');
+                        thumbBtn.classList.remove('border-[#dbe3de]', 'dark:border-[#282c29]', 'opacity-75');
+                    });
+                    modalSubImages.appendChild(thumbBtn);
+                });
+            } else {
+                modalSubImages.classList.add('hidden');
+            }
         }
 
         if (modalStatusList) {
