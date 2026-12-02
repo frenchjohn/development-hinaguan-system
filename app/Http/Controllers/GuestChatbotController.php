@@ -280,7 +280,7 @@ class GuestChatbotController extends Controller
             . "     - When a guest mentions, asks about, or proposes an upcoming date (e.g., 'what about nov 20', 'is tomorrow good?', 'december 3'):\n"
             . "       DO NOT assume the date is finalized or locked in immediately!\n"
             . "       Warmly acknowledge that it is a great date, and MAKE SURE:\n"
-            . "       '[Date] sounds like a wonderful date to visit Hinaguan Nature Park! 🌿 Are you sure you would like to pick [Date] for your visit? Also, would you prefer a **Day Tour**, **Night Tour**, or **24-Hour Stay**? ☀️🌙 I\'ll help you find the perfect amenity for your visit! 😊'\n"
+            . "       '[Date] sounds like a wonderful date to visit Hinaguan Nature Park! 🌿 Are you sure you would like to pick [Date] for your visit? Also, would you prefer **Daytime**, **Overnight**, or **24 Hours (Whole Day)**? ☀️🌙 I\'ll help you find the perfect amenity for your visit! 😊'\n"
             . "       DO NOT include '[VIEW_AMENITIES_BUTTON]'!\n"
             . "       STRICTLY NEVER assume, default to, or record 'Daytime' / 'Day Tour' if the guest only gives a date without specifying a session. Always wait for the guest to choose Daytime, Nighttime / Overnight, or 24 Hours before recording a session or asking which amenity they want!\n"
             . "     - CONTINUOUS MULTI-DAY STAYS (CRITICAL — WHEN START DATE != END DATE, e.g. Dec 2 to Dec 10):\n"
@@ -1144,6 +1144,20 @@ class GuestChatbotController extends Controller
                 }
             }
 
+            $tSlot = $bookingDraft['tentativeSlot'] ?? ($bookingDraft['startSlot'] ?? null);
+            $tEndSlot = $bookingDraft['tentativeEndSlot'] ?? null;
+            $tStayType = $bookingDraft['tentativeStayType'] ?? null;
+            $isWholeDayQuery = $tStayType === 'wholeday'
+                || ($tSlot === 'Daytime' && $tEndSlot === 'Nighttime')
+                || (bool) preg_match('/\b(?:whole\s*day|wholeday|24\s*(?:hrs?|hours?)|24\s*oras|day\s*(?:and|&)\s*night)\b/i', $msgLower);
+            $isNightQuery = !$isWholeDayQuery && ($tSlot === 'Nighttime' || (bool) preg_match('/\b(?:night|nighttime|overnight|gabii|gabi)\b/i', $msgLower));
+            $isDayQuery = !$isWholeDayQuery && !$isNightQuery && ($tSlot === 'Daytime' || (bool) preg_match('/\b(?:day|daytime|adlaw|araw|morning)\b/i', $msgLower));
+
+            $hasKnownSession = $isWholeDayQuery || $isNightQuery || $isDayQuery;
+            $sessionLabelEn = $isWholeDayQuery ? '24 Hours (Whole Day)' : ($isNightQuery ? 'Overnight' : 'Daytime');
+            $sessionLabelBis = $isWholeDayQuery ? '24 Hours (Whole Day)' : ($isNightQuery ? 'Overnight' : 'Daytime');
+            $sessionLabelTag = $isWholeDayQuery ? '24 Hours (Whole Day)' : ($isNightQuery ? 'Overnight' : 'Daytime');
+
             $hasKnownAmenity = !empty($bookingDraft['amenities']) || !empty($bookingDraft['amenity']) || !empty($bookingDraft['tentativeAmenity']) || !empty($bookingDraft['tentativeAmenities']) || !empty($bookingDraft['tentativeCategory']);
             if ($hasKnownAmenity) {
                 $amStr = !empty($bookingDraft['amenities'])
@@ -1151,34 +1165,40 @@ class GuestChatbotController extends Controller
                     : (!empty($bookingDraft['tentativeAmenities'])
                         ? implode(' and ', (array) $bookingDraft['tentativeAmenities'])
                         : ($bookingDraft['tentativeAmenity'] ?? ($bookingDraft['tentativeCategory'] ?? 'your selected amenity')));
+                if ($hasKnownSession) {
+                    if ($isBisaya) {
+                        return "Nindot kaayo nga petsa ang **{$tFmt} ({$sessionLabelBis})** para sa imong **{$amStr}** sa Hinaguan Nature Park! 🌿 Sigurado ba ka nga gusto nimo i-confirm ang **{$tFmt} ({$sessionLabelBis})** para sa imong pagbisita?";
+                    } elseif ($isTagalog) {
+                        return "Napakagandang petsa po ng **{$tFmt} ({$sessionLabelTag})** para sa inyong **{$amStr}** sa Hinaguan Nature Park! 🌿 Sigurado po ba kayong nais ninyong i-confirm ang **{$tFmt} ({$sessionLabelTag})** para sa inyong pagbisita?";
+                    } else {
+                        return "**{$tFmt} ({$sessionLabelEn})** sounds like a wonderful schedule for your **{$amStr}** at Hinaguan Nature Park! 🌿 Are you sure you would like to confirm **{$tFmt} ({$sessionLabelEn})** for your visit?";
+                    }
+                }
                 if ($isBisaya) {
-                    return "Nindot kaayo nga petsa ang **{$tFmt}** para sa imong **{$amStr}** sa Hinaguan Nature Park! 🌿 Sigurado ba ka nga gusto nimo pilion ang {$tFmt} para sa imong pagbisita? Ug gusto ba nimo ug **Day Tour**, **Night Tour**, o **24-Hour Stay**? ☀️🌙";
+                    return "Nindot kaayo nga petsa ang **{$tFmt}** para sa imong **{$amStr}** sa Hinaguan Nature Park! 🌿 Sigurado ba ka nga gusto nimo pilion ang {$tFmt} para sa imong pagbisita? Ug gusto ba nimo ug **Daytime**, **Overnight**, o **24 Hours (Whole Day)**? ☀️🌙";
                 } elseif ($isTagalog) {
-                    return "Napakagandang petsa po ng **{$tFmt}** para sa inyong **{$amStr}** sa Hinaguan Nature Park! 🌿 Sigurado po ba kayong nais ninyong piliin ang {$tFmt} para sa inyong pagbisita? At nais niyo po ba ng **Day Tour**, **Night Tour**, o **24-Hour Stay**? ☀️🌙";
+                    return "Napakagandang petsa po ng **{$tFmt}** para sa inyong **{$amStr}** sa Hinaguan Nature Park! 🌿 Sigurado po ba kayong nais ninyong piliin ang {$tFmt} para sa inyong pagbisita? At nais niyo po ba ng **Daytime**, **Overnight**, o **24 Hours (Whole Day)**? ☀️🌙";
                 } else {
-                    return "{$tFmt} sounds like a wonderful date for your **{$amStr}** at Hinaguan Nature Park! 🌿 Are you sure you would like to pick {$tFmt} for your visit? Also, would you prefer a **Day Tour**, **Night Tour**, or **24-Hour Stay**? ☀️🌙";
+                    return "{$tFmt} sounds like a wonderful date for your **{$amStr}** at Hinaguan Nature Park! 🌿 Are you sure you would like to pick {$tFmt} for your visit? Also, would you prefer **Daytime**, **Overnight**, or **24 Hours (Whole Day)**? ☀️🌙";
                 }
             }
 
-            $isNightQuery = ($bookingDraft['startSlot'] ?? ($bookingDraft['tentativeSlot'] ?? '')) === 'Nighttime'
-                || (bool) preg_match('/\b(?:night|nighttime|overnight|gabii|gabi)\b/i', $msgLower);
-
-            if ($isNightQuery) {
+            if ($hasKnownSession) {
                 if ($isBisaya) {
-                    return "Sige po 😊 Ang overnight ninyo karong gabii, {$tFmt}, sa Night Tour ba? Kumpirma lang, ug tabangan tamo pagpili og available nga amenity.";
+                    return "Nindot kaayo! 😊 Ang imong napili nga schedule kay **{$tFmt} ({$sessionLabelBis})**. Kumpirmado na ba kini nga petsa ug session aron matabangan tika pagpili og available nga amenity? 🌿";
                 } elseif ($isTagalog) {
-                    return "Sige po 😊 Ang overnight ninyo ngayong gabi, {$tFmt}, sa Night Tour po ba? Pakikumpirma lamang po, at tutulungan ko kayong pumili ng available na amenity.";
+                    return "Napakaganda po! 😊 Ang inyong napiling schedule ay **{$tFmt} ({$sessionLabelTag})**. Kumpirmado na po ba ang petsa at session na ito upang matulungan ko kayong pumili ng available na amenity? 🌿";
                 } else {
-                    return "Sure thing! 😊 Your overnight stay tonight, {$tFmt}, is for a Night Tour, right? Just confirm, and I'll help you pick an available amenity.";
+                    return "Sure thing! 😊 Your selected schedule is **{$tFmt} ({$sessionLabelEn})**. Would you like to confirm this date and session so I can help you pick an available amenity? 🌿";
                 }
             }
 
             if ($isBisaya) {
-                return "Nindot kaayo nga petsa ang **{$tFmt}** para mobisita sa Hinaguan Nature Park! 🌿 Sigurado ba ka nga gusto nimo pilion ang {$tFmt} para sa imong pagbisita? Ug gusto ba nimo ug **Day Tour**, **Night Tour**, o **24-Hour Stay**? ☀️🌙\n\nTabangan tika sa pagpangita sa pinakanindot nga amenity para sa imong pagbisita! 😊";
+                return "Nindot kaayo nga petsa ang **{$tFmt}** para mobisita sa Hinaguan Nature Park! 🌿 Sigurado ba ka nga gusto nimo pilion ang {$tFmt} para sa imong pagbisita? Ug gusto ba nimo ug **Daytime**, **Overnight**, o **24 Hours (Whole Day)**? ☀️🌙\n\nTabangan tika sa pagpangita sa pinakanindot nga amenity para sa imong pagbisita! 😊";
             } elseif ($isTagalog) {
-                return "Napakagandang petsa po ng **{$tFmt}** para bumisita sa Hinaguan Nature Park! 🌿 Sigurado po ba kayong nais ninyong piliin ang {$tFmt} para sa inyong pagbisita? At nais niyo po ba ng **Day Tour**, **Night Tour**, o **24-Hour Stay**? ☀️🌙\n\nTutulungan ko po kayong mahanap ang tamang amenity para sa inyong pagbisita! 😊";
+                return "Napakagandang petsa po ng **{$tFmt}** para bumisita sa Hinaguan Nature Park! 🌿 Sigurado po ba kayong nais ninyong piliin ang {$tFmt} para sa inyong pagbisita? At nais niyo po ba ng **Daytime**, **Overnight**, o **24 Hours (Whole Day)**? ☀️🌙\n\nTutulungan ko po kayong mahanap ang tamang amenity para sa inyong pagbisita! 😊";
             } else {
-                return "{$tFmt} sounds like a wonderful date to visit Hinaguan Nature Park! 🌿 Are you sure you would like to pick {$tFmt} for your visit? Also, would you prefer a **Day Tour**, **Night Tour**, or **24-Hour Stay**? ☀️🌙\n\nI'll help you find the perfect amenity for your visit! 😊";
+                return "{$tFmt} sounds like a wonderful date to visit Hinaguan Nature Park! 🌿 Are you sure you would like to pick {$tFmt} for your visit? Also, would you prefer **Daytime**, **Overnight**, or **24 Hours (Whole Day)**? ☀️🌙\n\nI'll help you find the perfect amenity for your visit! 😊";
             }
         }
 
@@ -1187,7 +1207,7 @@ class GuestChatbotController extends Controller
             $sdFmt = Carbon::parse($bookingDraft['startDate'])->format('F j, Y');
             $sl = $bookingDraft['startSlot'] ?? ($bookingDraft['slot'] ?? 'Daytime');
             $isNight = $sl === 'Nighttime';
-            $tourName = $isNight ? 'Night Tour' : 'Day Tour';
+            $tourName = $isNight ? 'Overnight' : 'Daytime';
             $tourIcon = $isNight ? '🌙' : '☀️';
 
             $targetAmenityStr = !empty($bookingDraft['tentativeAmenities'])
@@ -1221,7 +1241,7 @@ class GuestChatbotController extends Controller
             $sdFmt = Carbon::parse($bookingDraft['startDate'])->format('F j, Y');
             $sl = $bookingDraft['startSlot'] ?? ($bookingDraft['slot'] ?? 'Daytime');
             $isNight = $sl === 'Nighttime';
-            $tourName = $isNight ? 'Night Tour' : 'Day Tour';
+            $tourName = $isNight ? 'Overnight' : 'Daytime';
             $tourIcon = $isNight ? '🌙' : '☀️';
             $colTitle = $isNight ? 'Night Rate' : 'Day Rate';
 
@@ -1472,7 +1492,7 @@ class GuestChatbotController extends Controller
             $sdFmt = !empty($bookingDraft['startDate']) ? Carbon::parse($bookingDraft['startDate'])->format('F j, Y') : null;
             $sl = $bookingDraft['startSlot'] ?? ($bookingDraft['slot'] ?? 'Daytime');
             $isNight = $sl === 'Nighttime';
-            $tourName = $isNight ? 'Night Tour' : 'Day Tour';
+            $tourName = $isNight ? 'Overnight' : 'Daytime';
             $tot = array_sum(array_map(fn($a) => (float) ($a['price'] ?? 0), $bookingDraft['amenities']));
             $totFmt = "₱" . number_format($tot, 2);
             $schedPartEn = $sdFmt ? " on **{$sdFmt} – {$tourName}**" : "";
@@ -1507,7 +1527,7 @@ class GuestChatbotController extends Controller
             $sdFmt = !empty($bookingDraft['startDate']) ? Carbon::parse($bookingDraft['startDate'])->format('F j, Y') : null;
             $sl = $bookingDraft['startSlot'] ?? ($bookingDraft['slot'] ?? 'Daytime');
             $isNight = $sl === 'Nighttime';
-            $tourName = $isNight ? 'Night Tour' : 'Day Tour';
+            $tourName = $isNight ? 'Overnight' : 'Daytime';
             $tourEmoji = $isNight ? '🌙🏡' : '☀️🏡';
             $schedPartEn = $sdFmt ? " for **{$sdFmt} – {$tourName}**. {$tourEmoji}" : ".";
             $schedPartBis = $sdFmt ? " para sa **{$sdFmt} – {$tourName}**. {$tourEmoji}" : ".";
@@ -1573,7 +1593,7 @@ class GuestChatbotController extends Controller
             $sdFmt = Carbon::parse($bookingDraft['startDate'])->format('F j, Y');
             $sl = $bookingDraft['startSlot'] ?? ($bookingDraft['slot'] ?? 'Daytime');
             $isNight = $sl === 'Nighttime';
-            $tourName = $isNight ? 'Night Tour' : 'Day Tour';
+            $tourName = $isNight ? 'Overnight' : 'Daytime';
             $tot = array_sum(array_map(fn($a) => (float) ($a['price'] ?? 0), $bookingDraft['amenities']));
             $totFmt = "₱" . number_format($tot, 2);
             $dp = round($tot * 0.5, 2);
@@ -2362,9 +2382,9 @@ class GuestChatbotController extends Controller
             }
         }
 
-        // 3. Proactively extract proposed guest headcount if none locked in yet
+        // 3. Proactively extract proposed guest headcount ONLY from explicit booking summary lines (never amenity descriptions like "pool access for 2 guests")
         if (empty($draft['guest']['guests_count'])) {
-            if (preg_match('/(?:for\s+(?:your\s+)?|for\s+)(\d{1,3})\s*(?:guests?|pax|people)/i', $reply, $gMatch)) {
+            if (preg_match('/(?:Number of Guests|Gidaghanon sa Bisita|Bilang ng Bisita)\s*:\s*\*{0,2}(\d{1,3})\s*(?:pax|guests?)\*{0,2}/i', $reply, $gMatch)) {
                 $count = (int) $gMatch[1];
                 if ($count >= 1 && $count <= 200) {
                     $draft['tentativeGuests'] = $count;

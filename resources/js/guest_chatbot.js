@@ -238,6 +238,9 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
         `);
 
+        if (/\[(?:proceed_payment(?:_button)?|proceed_to_payment|pay_downpayment|downpayment_button)\]/i.test(formatted)) {
+            removeProceedPaymentButtons();
+        }
         formatted = formatted.replace(/\[(?:proceed_payment(?:_button)?|proceed_to_payment|pay_downpayment|downpayment_button)\]/gi, `
             <div class="chatbot-inline-action-wrap mt-2.5 mb-1">
                 <button type="button" class="cb-btn-proceed-downpayment inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer">
@@ -353,8 +356,50 @@ document.addEventListener('DOMContentLoaded', () => {
         updateBookingBarUI();
     };
 
+    let isChatLockedForPayment = false;
+    const DEFAULT_CHAT_PLACEHOLDER = chatbotInput?.getAttribute('placeholder') || 'Type your message...';
+
+    const setChatInputLocked = (locked, placeholderText = null) => {
+        isChatLockedForPayment = Boolean(locked);
+        if (chatbotInput) {
+            chatbotInput.disabled = isChatLockedForPayment;
+            chatbotInput.placeholder = isChatLockedForPayment
+                ? (placeholderText || 'Complete or cancel payment to continue chatting...')
+                : DEFAULT_CHAT_PLACEHOLDER;
+        }
+        if (chatbotSend) {
+            chatbotSend.disabled = isChatLockedForPayment;
+        }
+        if (chatbotQuickChips) {
+            chatbotQuickChips.classList.toggle('pointer-events-none', isChatLockedForPayment);
+            chatbotQuickChips.classList.toggle('opacity-50', isChatLockedForPayment);
+        }
+    };
+
+    const removePaymentCards = () => {
+        document.querySelectorAll('.chatbot-payment-card-wrap, .chatbot-qr-container').forEach((el) => {
+            const msg = el.closest('.chatbot-message');
+            if (msg) msg.remove();
+            else el.remove();
+        });
+    };
+
+    const removeProceedPaymentButtons = () => {
+        document.querySelectorAll('.cb-btn-proceed-downpayment').forEach((btn) => {
+            const wrap = btn.closest('.chatbot-inline-action-wrap');
+            if (wrap && wrap.children.length <= 1) {
+                wrap.remove();
+            } else {
+                btn.remove();
+            }
+        });
+    };
+
     const clearBookingDraft = () => {
         stopPaymentPolling();
+        removeProceedPaymentButtons();
+        removePaymentCards();
+        setChatInputLocked(false);
         isPaymentConfirmed = false;
         bookingSuccessCardRendered = false;
         isCheckingPayment = false;
@@ -626,6 +671,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const createProceedPaymentButton = (depositAmount = 0) => {
+        removeProceedPaymentButtons();
         const wrap = document.createElement('div');
         wrap.className = 'chatbot-inline-action-wrap mt-2.5 mb-1 flex flex-col gap-1.5';
         const btn = document.createElement('button');
@@ -657,7 +703,16 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // Typing indicator
+    const setProceedPaymentButtonsDisabled = (disabled) => {
+        document.querySelectorAll('.cb-btn-proceed-downpayment').forEach((btn) => {
+            btn.disabled = Boolean(disabled);
+            btn.classList.toggle('opacity-50', Boolean(disabled));
+            btn.classList.toggle('pointer-events-none', Boolean(disabled));
+        });
+    };
+
     const showTyping = () => {
+        setProceedPaymentButtonsDisabled(true);
         const existing = document.getElementById('chatbotTyping');
         if (existing) return;
         const typingDiv = document.createElement('div');
@@ -682,6 +737,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     const hideTyping = () => {
+        setProceedPaymentButtonsDisabled(false);
         const typingDiv = document.getElementById('chatbotTyping');
         if (typingDiv) typingDiv.remove();
         if (chatbotWidget.classList.contains('is-conversation')) {
@@ -691,6 +747,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Central dispatcher: Sends user message and bookingDraft to Bren AI
     const sendMessagePayloadToBot = async (userMessage) => {
+        if (isChatLockedForPayment) return;
         // Ensure expired past dates in bookingDraft are preserved as recordedPastDate and removed from active schedule
         const now = new Date();
         const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -2880,6 +2937,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Step 5: Initiate Xendit Payment via create-intent (Supports Multi-Amenity Array)
     const initiateXenditPayment = async (actionButton) => {
+        setChatInputLocked(true, 'Connecting to payment…');
         bookingDraft.step = 'payment';
         saveBookingDraft();
 
@@ -2938,11 +2996,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 saveBookingDraft();
 
                 const paymentCard = createPaymentMethodCard(result);
+                removeProceedPaymentButtons();
+                setChatInputLocked(true, 'Choose a payment method or click Cancel to chat…');
                 addCustomCardMessage(
                     `Your reservation session has been created! 🎉\n\nPlease select your preferred payment channel to pay the required **50% Downpayment (₱${Number(result.deposit_amount).toFixed(2)})**:`,
                     paymentCard
                 );
             } else {
+                setChatInputLocked(false);
                 if (actionButton) {
                     actionButton.disabled = false;
                     actionButton.textContent = 'Retry 50% Downpayment';
@@ -2952,6 +3013,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } catch (err) {
             console.error('Error in create-intent:', err);
+            setChatInputLocked(false);
             if (actionButton) {
                 actionButton.disabled = false;
                 actionButton.textContent = 'Retry 50% Downpayment';
@@ -2963,7 +3025,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Create Payment Methods Card (GCash, Maya, QR Ph)
     const createPaymentMethodCard = (intentData) => {
         const card = document.createElement('div');
-        card.className = 'chatbot-booking-card';
+        card.className = 'chatbot-booking-card chatbot-payment-card-wrap';
 
         const deposit = Number(intentData.deposit_amount || 0).toFixed(2);
 
@@ -2992,11 +3054,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <p id="cbPaymentWaitingText" style="font-size:0.75rem;color:#047857;font-weight:600;">Processing payment…</p>
             </div>
+            <button type="button" id="cbCancelPaymentMethodBtn" style="margin-top:0.6rem;width:100%;padding:0.45rem 0.75rem;border-radius:0.5rem;border:1px solid #cbd5e1;background:#ffffff;color:#475569;font-size:0.75rem;font-weight:700;cursor:pointer;">
+                Cancel
+            </button>
         `;
 
         const buttons = card.querySelectorAll('[data-pay-method]');
         const waitingBox = card.querySelector('#cbPaymentWaitingBox');
         const waitingText = card.querySelector('#cbPaymentWaitingText');
+        const cancelPayBtn = card.querySelector('#cbCancelPaymentMethodBtn');
+
+        cancelPayBtn?.addEventListener('click', () => {
+            stopPaymentPolling();
+            removePaymentCards();
+            bookingDraft.step = 'review';
+            bookingDraft.payment = null;
+            saveBookingDraft();
+            setChatInputLocked(false);
+            addMessage('Payment cancelled. You can continue chatting or make changes to your booking anytime! 😊', true);
+            chatbotInput?.focus();
+        });
 
         buttons.forEach(btn => {
             btn.addEventListener('click', () => {
@@ -3194,6 +3271,7 @@ document.addEventListener('DOMContentLoaded', () => {
             pollCount++;
             if (pollCount > maxPolls) {
                 stopPaymentPolling();
+                setChatInputLocked(false);
                 addMessage("Payment session timed out. If you already completed payment, please check your email or contact park desk.", true);
                 return;
             }
@@ -3232,6 +3310,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 } else if (['failed', 'cancelled', 'expired'].includes(data.status)) {
                     stopPaymentPolling();
+                    setChatInputLocked(false);
                     addMessage(`⚠️ Payment was ${data.status}. No charge was completed. You can try again anytime.`, true);
                     return;
                 }
@@ -3246,6 +3325,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Step 6: Payment Success & Confirmed Reservation Card (Guaranteed Single Execution)
     const handleSuccessfulBooking = (reservationId) => {
         stopPaymentPolling();
+        removeProceedPaymentButtons();
+        setChatInputLocked(false);
         if (bookingSuccessCardRendered) return;
         bookingSuccessCardRendered = true;
         isPaymentConfirmed = true;
