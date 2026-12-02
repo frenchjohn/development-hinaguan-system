@@ -284,6 +284,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tentativeAmenity: null,
         amenities: [],        // array of selected amenities
         amenity: null,        // backward compatibility
+        savedGuest: loadSavedGuest(),
         guest: {
             name: '',
             phone: '',
@@ -300,6 +301,37 @@ document.addEventListener('DOMContentLoaded', () => {
             reservation_id: null,
         }
     });
+
+    const SAVED_GUEST_KEY = 'hnp_guest_saved_profile';
+
+    const loadSavedGuest = () => {
+        try {
+            const raw = localStorage.getItem(SAVED_GUEST_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                return {
+                    name: parsed?.name || '',
+                    phone: parsed?.phone || '',
+                    email: parsed?.email || '',
+                };
+            }
+        } catch {}
+        return { name: '', phone: '', email: '' };
+    };
+
+    const saveSavedGuest = (guestObj) => {
+        try {
+            const current = loadSavedGuest();
+            const merged = {
+                name: (guestObj?.name || current.name || '').trim(),
+                phone: (guestObj?.phone || current.phone || '').trim(),
+                email: (guestObj?.email || current.email || '').trim(),
+            };
+            if (merged.name || merged.phone || merged.email) {
+                localStorage.setItem(SAVED_GUEST_KEY, JSON.stringify(merged));
+            }
+        } catch {}
+    };
 
     const loadBookingDraft = () => {
         try {
@@ -787,6 +819,8 @@ document.addEventListener('DOMContentLoaded', () => {
         showTyping();
         if (chatbotSend) chatbotSend.disabled = true;
 
+        bookingDraft.savedGuest = loadSavedGuest();
+
         try {
             const response = await fetch('/guest-chatbot', {
                 method: 'POST',
@@ -811,7 +845,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Sync bookingDraft returned from backend as authoritative source of truth
             if (data.booking_draft) {
+                if (data.booking_draft.guest) {
+                    saveSavedGuest(data.booking_draft.guest);
+                }
                 bookingDraft = data.booking_draft;
+                bookingDraft.savedGuest = loadSavedGuest();
                 saveBookingDraft();
             }
 
@@ -3326,10 +3364,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const handleSuccessfulBooking = (reservationId) => {
         stopPaymentPolling();
         removeProceedPaymentButtons();
-        setChatInputLocked(false);
+        removePaymentCards();
         if (bookingSuccessCardRendered) return;
         bookingSuccessCardRendered = true;
         isPaymentConfirmed = true;
+
+        // Persist only name, phone, and email for future bookings before clearing draft
+        saveSavedGuest({
+            name: bookingDraft?.guest?.name || '',
+            phone: bookingDraft?.guest?.phone || '',
+            email: bookingDraft?.guest?.email || '',
+        });
+
+        // Keep chat locked until the user clicks "Done & Close Booking"
+        setChatInputLocked(true, 'Click "Done & Close Booking" above to continue chatting…');
 
         // Snapshot details before resetting draft state
         const depositPaid = Number(bookingDraft?.payment?.deposit_amount || 0).toFixed(2);
@@ -3385,9 +3433,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 <a href="/reservation/${reservationId}/download-pass" target="_blank" class="chatbot-action-btn chatbot-action-btn--primary" style="text-decoration:none;">
                     <i class="bi bi-qr-code me-1"></i> Download Digital QR Pass
                 </a>
-                <a href="/reservation/${reservationId}/download-receipt" target="_blank" class="chatbot-action-btn chatbot-action-btn--secondary" style="text-decoration:none;">
-                    <i class="bi bi-file-earmark-pdf me-1"></i> Download Receipt PDF
-                </a>
                 ` : ''}
                 <button type="button" class="chatbot-action-btn chatbot-action-btn--secondary" id="cbDoneBookingBtn">
                     <i class="bi bi-check2-circle me-1"></i> Done &amp; Close Booking
@@ -3395,9 +3440,13 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
         `;
 
-        successCard.querySelector('#cbDoneBookingBtn')?.addEventListener('click', () => {
+        const doneBtn = successCard.querySelector('#cbDoneBookingBtn');
+        doneBtn?.addEventListener('click', () => {
             clearBookingDraft();
-            addMessage("You're all set! Present your digital pass upon arrival. Have a wonderful visit to Hinaguan Nature Park!", true);
+            doneBtn.disabled = true;
+            doneBtn.innerHTML = '<i class="bi bi-check2-circle me-1"></i> Booking Closed';
+            addMessage("You're all set! Present your digital pass upon arrival. Have a wonderful visit to Hinaguan Nature Park! 😊", true);
+            chatbotInput?.focus();
         });
 
         addCustomCardMessage(
