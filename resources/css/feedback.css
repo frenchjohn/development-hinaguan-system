@@ -727,7 +727,7 @@ body.fb-page {
 .fb-fab {
     position: fixed;
     right: 1.5rem;
-    bottom: 5.5rem;
+    bottom: 5.75rem;
     z-index: 150;
     display: grid;
     place-items: center;
@@ -752,9 +752,10 @@ body.fb-page {
     box-shadow: 0 16px 34px rgba(11, 36, 24, 0.48);
 }
 
-@media (min-width: 900px) {
+@media (min-width: 640px) {
     .fb-fab {
-        bottom: 1.5rem;
+        right: 2rem;
+        bottom: 6.25rem;
     }
 }
 

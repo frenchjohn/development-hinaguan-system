@@ -1214,12 +1214,13 @@ class GuestChatbotController extends Controller
             // then skip Section 4 so the conversation smoothly proceeds to Section 5.4 (asking for Full Name).
             if ($isExplicitAdd || $isExplicitSwitch || $isAddOrSwitchInquiry) {
                 $sDate = $bookingDraft['startDate'] ?? now()->toDateString();
+                $eDate = $bookingDraft['endDate'] ?? $sDate;
                 $sSlot = $bookingDraft['startSlot'] ?? ($bookingDraft['slot'] ?? 'Daytime');
-                $isNight = $sSlot === 'Nighttime';
+                $eSlot = $bookingDraft['endSlot'] ?? $sSlot;
 
                 $newAddedPrice = 0;
                 foreach ($inquiredAmenitiesForModification as $m) {
-                    $newAddedPrice += $isNight ? (float) ($m->nighttime_price ?? 0) : (float) ($m->daytime_price ?? 0);
+                    $newAddedPrice += $this->computeAmenityRangePrice($m, $sDate, $eDate, $sSlot, $eSlot);
                 }
 
                 $combinedTotal = array_sum(array_map(fn($a) => (float) ($a['price'] ?? 0), $bookingDraft['amenities']));
@@ -4365,7 +4366,7 @@ class GuestChatbotController extends Controller
                 if ($isAddConfirm || $isSwitchConfirm || $isGeneralConfirm) {
                     if ($slotFound) {
                         $draft['startSlot'] = $slotFound;
-                        $draft['endSlot'] = $slotFound;
+                        $draft['endSlot'] = $endSlotFound ?: $slotFound;
                         $draft['slot'] = $slotFound;
                     }
                     $tentativeList = !empty($draft['tentativeAmenities']) && is_array($draft['tentativeAmenities'])
@@ -4373,7 +4374,10 @@ class GuestChatbotController extends Controller
                         : array_map('trim', explode(',', $draft['tentativeAmenity'] ?: ($draft['tentativeCategory'] ?? '')));
 
                     $resolvedItems = [];
-                    $isNight = ($draft['startSlot'] ?? 'Daytime') === 'Nighttime';
+                    $sDate = $draft['startDate'] ?? ($draft['tentativeDate'] ?? now()->toDateString());
+                    $eDate = $draft['endDate'] ?? ($draft['tentativeEndDate'] ?? $sDate);
+                    $sSlot = $draft['startSlot'] ?? ($draft['tentativeSlot'] ?? 'Daytime');
+                    $eSlot = $draft['endSlot'] ?? ($draft['tentativeEndSlot'] ?? $sSlot);
                     foreach ($tentativeList as $tName) {
                         if (empty($tName)) continue;
                         $amenityModel = Amenity::where('status', true)
@@ -4383,7 +4387,7 @@ class GuestChatbotController extends Controller
                             $amenityModel = $this->findSingleAmenityFromSnippet($tName);
                         }
                         if ($amenityModel) {
-                            $price = $isNight ? (float) ($amenityModel->nighttime_price ?? 0) : (float) ($amenityModel->daytime_price ?? 0);
+                            $price = $this->computeAmenityRangePrice($amenityModel, $sDate, $eDate, $sSlot, $eSlot);
                             $resolvedItems[] = [
                                 'id' => (string) $amenityModel->id,
                                 'name' => $amenityModel->amenities_name,

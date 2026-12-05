@@ -513,7 +513,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const list = bookingDraft.amenities && bookingDraft.amenities.length > 0
             ? bookingDraft.amenities
             : (bookingDraft.amenity ? [bookingDraft.amenity] : []);
-        return list.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
+        const isWholeDay = bookingDraft.startSlot === 'Daytime'
+            && bookingDraft.endSlot === 'Nighttime'
+            && (!bookingDraft.endDate || bookingDraft.endDate === bookingDraft.startDate);
+        return list.reduce((sum, item) => {
+            let itemPrice = Number(item.price) || 0;
+            const dayP = Number(item.daytime_price) || 0;
+            const nightP = Number(item.nighttime_price) || 0;
+            if (isWholeDay && dayP > 0 && nightP > 0 && itemPrice <= dayP) {
+                itemPrice = dayP + nightP;
+            }
+            return sum + itemPrice;
+        }, 0);
     };
 
     const updateBookingBarUI = () => {

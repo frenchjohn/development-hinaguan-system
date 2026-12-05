@@ -390,7 +390,32 @@ window.AppPage['admin_feedback'] = function () {
         detailModal?.setAttribute('aria-hidden', 'false');
     };
 
+    let isUpdatingFeedback = false;
+
+    const setModalActionLock = (locked) => {
+        isUpdatingFeedback = Boolean(locked);
+        if (detailToggleBtn) {
+            detailToggleBtn.disabled = isUpdatingFeedback;
+            detailToggleBtn.classList.toggle('opacity-70', isUpdatingFeedback);
+            detailToggleBtn.classList.toggle('cursor-not-allowed', isUpdatingFeedback);
+        }
+        if (detailDeleteBtn) {
+            detailDeleteBtn.disabled = isUpdatingFeedback;
+            detailDeleteBtn.classList.toggle('opacity-50', isUpdatingFeedback);
+            detailDeleteBtn.classList.toggle('cursor-not-allowed', isUpdatingFeedback);
+        }
+        if (cancelDeleteBtn) {
+            cancelDeleteBtn.disabled = isUpdatingFeedback;
+        }
+        document.querySelectorAll('[data-feedback-detail-cancel]').forEach((el) => {
+            if ('disabled' in el) el.disabled = isUpdatingFeedback;
+            el.classList.toggle('pointer-events-none', isUpdatingFeedback);
+            el.classList.toggle('opacity-50', isUpdatingFeedback);
+        });
+    };
+
     const closeDetailModal = () => {
+        if (isUpdatingFeedback) return;
         activeId = null;
         hideDeleteConfirm();
         detailModal?.classList.remove('is-open');
@@ -414,7 +439,7 @@ window.AppPage['admin_feedback'] = function () {
         if (event.key === 'Escape') {
             if (adminLightbox?.classList.contains('is-open')) {
                 closeAdminLightbox();
-            } else if (detailModal?.classList.contains('is-open')) {
+            } else if (detailModal?.classList.contains('is-open') && !isUpdatingFeedback) {
                 closeDetailModal();
             }
         }
@@ -433,13 +458,16 @@ window.AppPage['admin_feedback'] = function () {
     /* ── Toggle visibility inside modal ── */
 
     detailToggleBtn?.addEventListener('click', async () => {
-        if (!activeId) return;
+        if (!activeId || isUpdatingFeedback) return;
         const row = getRow(activeId);
         if (!row) return;
 
         const nextShown = row.dataset.visibility !== 'shown';
 
-        detailToggleBtn.disabled = true;
+        setModalActionLock(true);
+        if (detailToggleLabel) {
+            detailToggleLabel.innerHTML = `<span class="inline-block animate-spin mr-1.5"><i class="bi bi-arrow-repeat"></i></span>${nextShown ? 'Showing...' : 'Hiding...'}`;
+        }
 
         try {
             const response = await fetch(`/admin/feedback/${activeId}/visibility`, {
@@ -465,29 +493,35 @@ window.AppPage['admin_feedback'] = function () {
                 badge.classList.toggle('text-[var(--warn)]', !nextShown);
             }
 
-            syncToggleButton(nextShown ? 'shown' : 'hidden');
+            syncToggleButton(row.dataset.visibility);
             updateStats();
             applyView();
         } catch (error) {
+            syncToggleButton(row.dataset.visibility);
             alert(error.message || 'Unable to update visibility.');
         } finally {
-            detailToggleBtn.disabled = false;
+            setModalActionLock(false);
         }
     });
 
     /* ── Delete inside modal (with inline confirm) ── */
 
     detailDeleteBtn?.addEventListener('click', () => {
+        if (isUpdatingFeedback) return;
         deleteConfirmBox?.classList.remove('hidden');
     });
 
-    cancelDeleteBtn?.addEventListener('click', hideDeleteConfirm);
+    cancelDeleteBtn?.addEventListener('click', () => {
+        if (isUpdatingFeedback) return;
+        hideDeleteConfirm();
+    });
 
     confirmDeleteBtn?.addEventListener('click', async () => {
-        if (!activeId) return;
+        if (!activeId || isUpdatingFeedback) return;
         const row = getRow(activeId);
         if (!row) return;
 
+        setModalActionLock(true);
         confirmDeleteBtn.disabled = true;
         confirmDeleteBtn.textContent = 'Deleting...';
 
@@ -508,10 +542,12 @@ window.AppPage['admin_feedback'] = function () {
 
             updateStats();
             applyView();
+            setModalActionLock(false);
             closeDetailModal();
         } catch (error) {
             alert(error.message || 'Unable to delete feedback.');
         } finally {
+            setModalActionLock(false);
             confirmDeleteBtn.disabled = false;
             confirmDeleteBtn.textContent = 'Yes, delete';
         }
