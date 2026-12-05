@@ -71,6 +71,28 @@ document.addEventListener('DOMContentLoaded', () => {
     const cbAmenityModalFooter = document.getElementById('cbAmenityModalFooter');
     const chatbotAmenityModalSubtitle = document.getElementById('chatbotAmenityModalSubtitle');
 
+    const cbSuccessModal = document.getElementById('chatbotSuccessModal');
+    const cbSuccessConfirmBtn = document.getElementById('cbSuccessConfirmBtn');
+
+    const openSuccessModal = () => {
+        if (!cbSuccessModal) return;
+        cbSuccessModal.hidden = false;
+        cbSuccessModal.classList.remove('hidden');
+        cbSuccessModal.style.display = 'flex';
+    };
+
+    const closeSuccessModal = () => {
+        if (!cbSuccessModal) return;
+        cbSuccessModal.hidden = true;
+        cbSuccessModal.classList.add('hidden');
+        cbSuccessModal.style.display = 'none';
+    };
+
+    cbSuccessConfirmBtn?.addEventListener('click', closeSuccessModal);
+    cbSuccessModal?.addEventListener('click', (e) => {
+        if (e.target === cbSuccessModal) closeSuccessModal();
+    });
+
     // Terms & Conditions and Agreement Modal elements
     const chatbotTermsModal = document.getElementById('chatbotTermsModal');
     const cbTermsModalClose = document.getElementById('cbTermsModalClose');
@@ -3620,6 +3642,9 @@ document.addEventListener('DOMContentLoaded', () => {
             "**PAYMENT SUCCESSFUL!** Your 50% downpayment has been confirmed and your booking is officially secured in our system.",
             successCard
         );
+
+        // Show the Reservation Confirmed & Deposit Paid confirmation modal
+        openSuccessModal();
 
         // Clear draft from localStorage now that reservation is confirmed
         bookingDraft = getInitialDraft();

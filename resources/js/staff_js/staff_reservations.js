@@ -7588,6 +7588,80 @@ window.AppPage['staff_reservations'] = function () {
     let allReschedCountsCache = null;
     let reschedPrefetchPromise = null;
 
+    let currentReschedSmsContext = { bookerName: 'Guest', formattedResId: '000', contactNum: '09383763722' };
+    let isSendingReschedSms = false;
+
+    const buildReschedSmsTemplate = (templateKey, ctx = currentReschedSmsContext) => {
+        const { bookerName, formattedResId, contactNum } = ctx;
+        const reasonMap = {
+            rain_flood: 'We regret to inform you that the park will not be available on your scheduled date due to heavy rain and flooding conditions.',
+            amenity_unavailable: 'We regret to inform you that your reserved amenity is temporarily unavailable on your scheduled date.',
+            park_closed: 'We regret to inform you that Hinaguan Nature Park will be closed on your scheduled date.',
+            maintenance: 'We regret to inform you that your scheduled visit is affected by urgent park maintenance and safety works.',
+            default: 'We regret to inform you that the park will not be available on your scheduled date due to unfavorable weather conditions.',
+        };
+        const reasonText = reasonMap[templateKey] || reasonMap.default;
+
+        return `Hi ${bookerName},\n\n` +
+            `This is from Hinaguan Nature Park regarding your reservation #${formattedResId}.\n\n` +
+            `${reasonText}\n\n` +
+            `You may choose a new preferred date or request a 50% refund using the link below.\n` +
+            `Please note: the link will be available within 24 hours.\n\n` +
+            `For further assistance, you may also call us at 📞 ${contactNum}.\n\n` +
+            `Thank you for your kind understanding and continued support.\n\n` +
+            `{link}`;
+    };
+
+    const setReschedPhoneEditMode = (editing) => {
+        const phoneInput = document.getElementById('sendReschedPhone');
+        const toggleBtn = document.getElementById('toggleEditReschedPhoneBtn');
+        if (!phoneInput || !toggleBtn) return;
+
+        toggleBtn.dataset.editing = editing ? 'true' : 'false';
+        phoneInput.disabled = !editing;
+
+        if (editing) {
+            toggleBtn.innerHTML = '<i class="bi bi-check-lg"></i><span>Save</span>';
+            toggleBtn.className = 'shrink-0 inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl border border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer transition-all';
+            phoneInput.focus();
+            phoneInput.select();
+        } else {
+            toggleBtn.innerHTML = '<i class="bi bi-pencil-square"></i><span>Edit</span>';
+            toggleBtn.className = 'shrink-0 inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-white/10 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/15 cursor-pointer transition-all';
+        }
+    };
+
+    const setReschedSendingState = (sending) => {
+        isSendingReschedSms = Boolean(sending);
+        const submitBtn = document.getElementById('submitSendReschedBtn');
+        const toggleBtn = document.getElementById('toggleEditReschedPhoneBtn');
+        const messageEl = document.getElementById('sendReschedMessage');
+
+        if (submitBtn) {
+            submitBtn.disabled = isSendingReschedSms;
+            submitBtn.classList.toggle('opacity-70', isSendingReschedSms);
+            submitBtn.classList.toggle('cursor-not-allowed', isSendingReschedSms);
+        }
+        if (toggleBtn) {
+            toggleBtn.disabled = isSendingReschedSms;
+            toggleBtn.classList.toggle('opacity-50', isSendingReschedSms);
+            toggleBtn.classList.toggle('pointer-events-none', isSendingReschedSms);
+        }
+        if (messageEl) {
+            messageEl.readOnly = isSendingReschedSms;
+        }
+        document.querySelectorAll('.resched-sms-template-btn').forEach(btn => {
+            btn.disabled = isSendingReschedSms;
+            btn.classList.toggle('opacity-50', isSendingReschedSms);
+            btn.classList.toggle('pointer-events-none', isSendingReschedSms);
+        });
+        document.querySelectorAll('[data-close-request-resched-modal="true"]').forEach(el => {
+            if ('disabled' in el) el.disabled = isSendingReschedSms;
+            el.classList.toggle('opacity-50', isSendingReschedSms);
+            el.classList.toggle('pointer-events-none', isSendingReschedSms);
+        });
+    };
+
     // Open Send Reschedule SMS Modal
     const openRequestReschedModal = (reservation) => {
         if (!reservation) return;
@@ -7614,10 +7688,11 @@ window.AppPage['staff_reservations'] = function () {
         if (dateEl) dateEl.textContent = reservation.reservation_date ? String(reservation.reservation_date).split('T')[0] : '—';
         if (sessionEl) sessionEl.textContent = `${reservation.start_slot || 'Daytime'} - ${reservation.end_slot || 'Daytime'}`;
 
-        // Ensure phone starts with 09 (Philippine mobile standard)
+        // Ensure phone starts with 09 (Philippine mobile standard) and starts disabled
         if (phoneInput) {
             phoneInput.value = formatPhilippinePhone(reservation.phone) || '';
         }
+        setReschedPhoneEditMode(false);
 
         const activeResched = reservation.active_reschedule_request;
         if (activeResched && activeResched.is_submitted) {
@@ -7635,15 +7710,12 @@ window.AppPage['staff_reservations'] = function () {
         const hasActiveLink = !!(activeResched && activeResched.url && !activeResched.is_submitted);
         const contactNum = window.PARK_CONTACT_NUMBER || '09383763722';
         const formattedResId = formatReservationId(resId);
+        currentReschedSmsContext = { bookerName, formattedResId, contactNum };
 
-        const defaultSmsMessage = `Hi ${bookerName},\n\n` +
-            `This is from Hinaguan Nature Park regarding your reservation #${formattedResId}.\n\n` +
-            `We regret to inform you that the park will not be available on your scheduled date due to unfavorable weather conditions.\n\n` +
-            `You may choose a new preferred date or request a 50% refund using the link below.\n` +
-            `Please note: the link will be available within 24 hours.\n\n` +
-            `For further assistance, you may also call us at 📞 ${contactNum}.\n\n` +
-            `Thank you for your kind understanding and continued support.\n\n` +
-            `{link}`;
+        const defaultSmsMessage = buildReschedSmsTemplate('default', currentReschedSmsContext);
+        document.querySelectorAll('.resched-sms-template-btn').forEach(btn => {
+            btn.classList.remove('border-emerald-600', 'bg-emerald-50', 'text-emerald-800', 'dark:bg-emerald-950/50', 'dark:text-emerald-300');
+        });
 
         if (hasActiveLink) {
             if (activeNotice) activeNotice.classList.remove('hidden');
@@ -7678,16 +7750,19 @@ window.AppPage['staff_reservations'] = function () {
         if (requestReschedModal) {
             requestReschedModal.classList.add('is-open');
             requestReschedModal.classList.remove('hidden');
+            requestReschedModal.style.display = 'flex';
             requestReschedModal.setAttribute('aria-hidden', 'false');
             document.body.classList.add('overflow-hidden');
         }
     };
     window.openRequestReschedModal = openRequestReschedModal;
 
-    const closeRequestReschedModal = () => {
+    const closeRequestReschedModal = (force = false) => {
+        if (isSendingReschedSms && !force) return;
         if (requestReschedModal) {
             requestReschedModal.classList.remove('is-open');
             requestReschedModal.classList.add('hidden');
+            requestReschedModal.style.display = 'none';
             requestReschedModal.setAttribute('aria-hidden', 'true');
             const anyOpen = document.querySelectorAll('.guest-modal.is-open').length > 0;
             if (!anyOpen) {
@@ -7698,7 +7773,58 @@ window.AppPage['staff_reservations'] = function () {
     };
 
     document.querySelectorAll('[data-close-request-resched-modal="true"]').forEach(btn => {
-        btn.addEventListener('click', closeRequestReschedModal);
+        btn.addEventListener('click', () => closeRequestReschedModal(false));
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isSendingReschedSms && requestReschedModal?.classList.contains('is-open')) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    }, true);
+
+    // Edit / Save recipient mobile number toggle
+    const toggleEditReschedPhoneBtn = document.getElementById('toggleEditReschedPhoneBtn');
+    toggleEditReschedPhoneBtn?.addEventListener('click', () => {
+        if (isSendingReschedSms) return;
+        const isEditing = toggleEditReschedPhoneBtn.dataset.editing === 'true';
+        const phoneEl = document.getElementById('sendReschedPhone');
+        const errAlert = document.getElementById('sendReschedErrorAlert');
+
+        if (!isEditing) {
+            setReschedPhoneEditMode(true);
+            return;
+        }
+
+        const val = (phoneEl?.value || '').trim();
+        const cleanDigits = val.replace(/\D/g, '');
+        if (!cleanDigits.startsWith('09') || cleanDigits.length !== 11) {
+            if (errAlert) {
+                errAlert.textContent = 'Please enter a valid 11-digit Philippine mobile number starting with 09 (e.g. 09123456789).';
+                errAlert.classList.remove('hidden');
+            }
+            phoneEl?.focus();
+            return;
+        }
+        if (phoneEl) phoneEl.value = cleanDigits;
+        if (errAlert) errAlert.classList.add('hidden');
+        setReschedPhoneEditMode(false);
+    });
+
+    // Quick Reason Template chips
+    document.querySelectorAll('.resched-sms-template-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (isSendingReschedSms) return;
+            const tplKey = btn.getAttribute('data-template') || 'default';
+            const messageInput = document.getElementById('sendReschedMessage');
+            if (messageInput) {
+                messageInput.value = buildReschedSmsTemplate(tplKey, currentReschedSmsContext);
+            }
+            document.querySelectorAll('.resched-sms-template-btn').forEach(b => {
+                b.classList.remove('border-emerald-600', 'bg-emerald-50', 'text-emerald-800', 'dark:bg-emerald-950/50', 'dark:text-emerald-300');
+            });
+            btn.classList.add('border-emerald-600', 'bg-emerald-50', 'text-emerald-800', 'dark:bg-emerald-950/50', 'dark:text-emerald-300');
+        });
     });
 
     // Auto-normalize phone input to 09 format when typing/pasting
@@ -7713,9 +7839,10 @@ window.AppPage['staff_reservations'] = function () {
         e.target.value = val;
     });
 
-    // Send Reschedule SMS submission
+    // Send Reschedule SMS submission (with confirmation modal & uninterruptable lock)
     const submitSendReschedBtn = document.getElementById('submitSendReschedBtn');
-    submitSendReschedBtn?.addEventListener('click', async () => {
+    submitSendReschedBtn?.addEventListener('click', () => {
+        if (isSendingReschedSms) return;
         const resId = document.getElementById('sendReschedReservationId')?.value;
         const phone = document.getElementById('sendReschedPhone')?.value.trim();
         const message = document.getElementById('sendReschedMessage')?.value.trim();
@@ -7738,60 +7865,77 @@ window.AppPage['staff_reservations'] = function () {
             return;
         }
 
-        if (errAlert) errAlert.classList.add('hidden');
-
-        submitSendReschedBtn.disabled = true;
-        const originalHtml = submitSendReschedBtn.innerHTML;
-        submitSendReschedBtn.innerHTML = '<i class="bi bi-arrow-repeat animate-spin mr-1"></i> Sending SMS...';
-
-        try {
-            const response = await fetch(`/staff/reservations/${resId}/send-reschedule-request`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken,
-                },
-                body: JSON.stringify({ phone, message }),
-            });
-
-            const data = await response.json();
-
-            if (response.ok && data.success) {
-                if (data.active_reschedule_request) {
-                    if (window.staffReservationData && window.staffReservationData[resId]) {
-                        window.staffReservationData[resId].active_reschedule_request = data.active_reschedule_request;
-                    }
-                    if (reservationData && reservationData[resId]) {
-                        reservationData[resId].active_reschedule_request = data.active_reschedule_request;
-                    }
-                    if (currentReservationData && currentReservationData.id == resId) {
-                        currentReservationData.active_reschedule_request = data.active_reschedule_request;
-                    }
-                }
-                closeRequestReschedModal();
-                showSuccessModal(data.message || (data.is_resend ? `Active link still valid. Resent via SMS to ${phone}!` : `Temporary rescheduling link generated and SMS sent to ${phone}!`));
-                fetchReschedBadgeCount();
-                const resModal = document.getElementById('reservationModal');
-                if (resModal && resModal.classList.contains('is-open')) {
-                    openModal(resId);
-                }
-            } else {
-                if (errAlert) {
-                    errAlert.textContent = data.message || 'Failed to send reschedule request. Please try again.';
-                    errAlert.classList.remove('hidden');
-                }
-            }
-        } catch (err) {
-            console.error('Error sending reschedule request:', err);
+        if (!message) {
             if (errAlert) {
-                errAlert.textContent = 'A network error occurred while connecting to the SMS service.';
+                errAlert.textContent = 'Please enter the SMS message content.';
                 errAlert.classList.remove('hidden');
             }
-        } finally {
-            submitSendReschedBtn.disabled = false;
-            submitSendReschedBtn.innerHTML = originalHtml;
+            return;
         }
+
+        if (errAlert) errAlert.classList.add('hidden');
+        setReschedPhoneEditMode(false);
+
+        showConfirmModal(
+            'Send Reschedule SMS',
+            `Send reschedule & 50% refund SMS to ${cleanDigits} for Reservation #${formatReservationId(resId)}? Once started, sending cannot be cancelled until finished.`,
+            async () => {
+                setReschedSendingState(true);
+                const originalHtml = submitSendReschedBtn.innerHTML;
+                submitSendReschedBtn.innerHTML = '<i class="bi bi-arrow-repeat animate-spin mr-1"></i> Sending SMS...';
+
+                try {
+                    const response = await fetch(`/staff/reservations/${resId}/send-reschedule-request`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken,
+                        },
+                        body: JSON.stringify({ phone: cleanDigits, message }),
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok && data.success) {
+                        if (data.active_reschedule_request) {
+                            if (window.staffReservationData && window.staffReservationData[resId]) {
+                                window.staffReservationData[resId].active_reschedule_request = data.active_reschedule_request;
+                            }
+                            if (reservationData && reservationData[resId]) {
+                                reservationData[resId].active_reschedule_request = data.active_reschedule_request;
+                            }
+                            if (currentReservationData && currentReservationData.id == resId) {
+                                currentReservationData.active_reschedule_request = data.active_reschedule_request;
+                            }
+                        }
+                        setReschedSendingState(false);
+                        closeConfirmModal(true);
+                        closeRequestReschedModal(true);
+                        closeModal();
+                        showSuccessModal(data.message || (data.is_resend ? `Active link still valid. Resent via SMS to ${cleanDigits}!` : `Temporary rescheduling link generated and SMS sent to ${cleanDigits}!`));
+                        fetchReschedBadgeCount();
+                    } else {
+                        if (errAlert) {
+                            errAlert.textContent = data.message || 'Failed to send reschedule request. Please try again.';
+                            errAlert.classList.remove('hidden');
+                            errAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                        }
+                    }
+                } catch (err) {
+                    console.error('Error sending reschedule request:', err);
+                    if (errAlert) {
+                        errAlert.textContent = 'A network error occurred while connecting to the SMS service.';
+                        errAlert.classList.remove('hidden');
+                        errAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                } finally {
+                    setReschedSendingState(false);
+                    submitSendReschedBtn.innerHTML = originalHtml;
+                }
+            },
+            { confirmText: 'Yes, Send SMS', loadingText: 'Sending SMS...' }
+        );
     });
 
     // Copy active link button inside requestReschedModal notice

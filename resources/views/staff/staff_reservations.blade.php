@@ -1093,15 +1093,43 @@
                         </label>
                         <span class="text-[0.68rem] text-slate-400 font-medium">Philippine Mobile (starts with 09)</span>
                     </div>
-                    <div class="relative flex items-center">
-                        <span class="absolute left-3 flex items-center gap-1 text-xs font-bold text-slate-500 dark:text-slate-400 select-none">
-                            <i class="bi bi-phone"></i>
-                        </span>
-                        <input type="text" id="sendReschedPhone" maxlength="13" class="w-full pl-8 pr-3.5 py-2 text-xs font-mono font-medium rounded-xl border border-slate-200 bg-white dark:bg-white/5 dark:border-white/15 dark:text-white focus:border-emerald-600 focus:outline-none" placeholder="09XXXXXXXXX">
+                    <div class="flex items-center gap-2">
+                        <div class="relative flex items-center flex-1">
+                            <span class="absolute left-3 flex items-center gap-1 text-xs font-bold text-slate-500 dark:text-slate-400 select-none">
+                                <i class="bi bi-phone"></i>
+                            </span>
+                            <input type="text" id="sendReschedPhone" maxlength="13" disabled class="w-full pl-8 pr-3.5 py-2 text-xs font-mono font-medium rounded-xl border border-slate-200 bg-white dark:bg-white/5 dark:border-white/15 dark:text-white focus:border-emerald-600 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed dark:disabled:bg-white/[0.03] dark:disabled:text-slate-400" placeholder="09XXXXXXXXX">
+                        </div>
+                        <button type="button" id="toggleEditReschedPhoneBtn" data-editing="false" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-white/10 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/15 cursor-pointer transition-all">
+                            <i class="bi bi-pencil-square"></i>
+                            <span>Edit</span>
+                        </button>
                     </div>
                     <p class="text-[0.68rem] text-slate-400 mt-1">
                         Must be an 11-digit Philippine mobile number starting with <strong class="text-emerald-700 dark:text-emerald-400">09</strong> (e.g. 09123456789).
                     </p>
+                </div>
+
+                <!-- Quick Reason Templates -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Quick Reason Templates:</span>
+                        <span class="text-[0.68rem] text-slate-400">Click to fill message</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5" id="reschedSmsTemplateGroup">
+                        <button type="button" class="resched-sms-template-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-200 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer transition-all" data-template="rain_flood">
+                            <i class="bi bi-cloud-rain-heavy mr-1 text-sky-600"></i>Rain &amp; Flood
+                        </button>
+                        <button type="button" class="resched-sms-template-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-200 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer transition-all" data-template="amenity_unavailable">
+                            <i class="bi bi-house-slash mr-1 text-amber-600"></i>Amenity Not Available
+                        </button>
+                        <button type="button" class="resched-sms-template-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-200 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer transition-all" data-template="park_closed">
+                            <i class="bi bi-door-closed mr-1 text-rose-600"></i>Park Closed
+                        </button>
+                        <button type="button" class="resched-sms-template-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 dark:border-white/15 bg-slate-50 dark:bg-white/5 text-slate-700 dark:text-slate-200 hover:border-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer transition-all" data-template="maintenance">
+                            <i class="bi bi-tools mr-1 text-indigo-600"></i>Maintenance / Safety
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Message Textarea -->

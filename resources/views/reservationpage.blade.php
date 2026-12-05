@@ -1735,10 +1735,16 @@
                     <section class="rp-terms-section">
                         <h3>3. Park Rules &amp; Reminders</h3>
                         <ul>
-                            <li><strong>Proper Pool Attire:</strong> Swimwear (rash guards, swim trunks, bathing suits) is required when using the pools. Cotton shirts and denim pants are strictly prohibited in the water.</li>
-                            <li><strong>Food &amp; Drinks:</strong> Guests may bring outside food and non-alcoholic drinks with zero corkage fee. Free outdoor grilling stations are available (please bring your own charcoal and utensils).</li>
-                            <li><strong>Quiet Hours:</strong> Quiet hours are observed from 10:00 PM to 6:00 AM for the comfort of all overnight guests and nature.</li>
-                            <li><strong>Clean As You Go (CLAYGO):</strong> Please help us keep the park clean and pristine by segregating and disposing of trash into labeled waste bins.</li>
+                            @if(isset($parkRules) && $parkRules->count() > 0)
+                                @foreach($parkRules as $rule)
+                                    <li><strong>{{ $rule->rule_name }}:</strong> <span style="white-space: pre-line;">{{ $rule->rule_descriptions }}</span></li>
+                                @endforeach
+                            @else
+                                <li><strong>Proper Pool Attire:</strong> Swimwear (rash guards, swim trunks, bathing suits) is required when using the pools. Cotton shirts and denim pants are strictly prohibited in the water.</li>
+                                <li><strong>Food &amp; Drinks:</strong> Guests may bring outside food and non-alcoholic drinks with zero corkage fee. Free outdoor grilling stations are available (please bring your own charcoal and utensils).</li>
+                                <li><strong>Quiet Hours:</strong> Quiet hours are observed from 10:00 PM to 6:00 AM for the comfort of all overnight guests and nature.</li>
+                                <li><strong>Clean As You Go (CLAYGO):</strong> Please help us keep the park clean and pristine by segregating and disposing of trash into labeled waste bins.</li>
+                            @endif
                         </ul>
                     </section>
 

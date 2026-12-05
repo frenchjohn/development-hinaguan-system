@@ -305,3 +305,64 @@
     </div>
 </div>
 
+<!-- Step 6 Modal: Reservation Confirmed & Deposit Paid Modal -->
+<div class="fixed inset-0 z-[100001] flex items-center justify-center bg-slate-950/70 backdrop-blur-md p-3 sm:p-5 hidden" id="chatbotSuccessModal" hidden>
+    <div class="relative w-full max-w-3xl max-h-[92vh] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-emerald-100 dark:border-slate-800" role="dialog" aria-modal="true" aria-labelledby="cbSuccessModalTitle">
+        <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+            <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white m-0" id="cbSuccessModalTitle">Reservation Confirmed &amp; Deposit Paid!</h3>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 m-0 mt-1">Your reservation has been confirmed and locked. Please review your booking confirmation and check-in details below.</p>
+        </div>
+
+        <div class="p-5 sm:p-6 overflow-y-auto flex-1 min-h-0 space-y-5 text-slate-700 dark:text-slate-300 text-sm leading-relaxed" id="cbSuccessModalBody">
+            <section class="cb-terms-section">
+                <h4 class="text-sm font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-700 pb-1.5 mb-2.5">1. Booking Confirmation &amp; Entry QR Pass</h4>
+                <ul class="list-disc pl-5 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                    <li><strong class="text-slate-900 dark:text-white">Entry QR Code Emailed:</strong> We have emailed your official entry QR code, scheduled arrival date and time, availed amenities, and complete billing summary to your registered email address.</li>
+                    <li><strong class="text-slate-900 dark:text-white">Check Your Inbox:</strong> Everything you need for your visit has been sent. Please check your inbox (as well as your spam or junk folder) for your confirmation email.</li>
+                    <li><strong class="text-slate-900 dark:text-white">Required for Entry:</strong> Please bring your Entry QR Code (saved on your phone or printed). It is required upon arrival at the entrance counter for identity verification and express check-in.</li>
+                </ul>
+            </section>
+
+            <section class="cb-terms-section">
+                <h4 class="text-sm font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-700 pb-1.5 mb-2.5">2. Arrival &amp; Check-In Guidelines</h4>
+                <ul class="list-disc pl-5 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                    <li><strong class="text-slate-900 dark:text-white">Park Hours:</strong> Daytime visits run from {{ $daytimeStartFormatted ?? '8:00 AM' }} to {{ $daytimeEndFormatted ?? '5:00 PM' }}. Overnight stays begin at {{ $nighttimeStartFormatted ?? '6:00 PM' }} and conclude at {{ $nighttimeEndFormatted ?? '8:00 AM' }} the following morning.</li>
+                    <li><strong class="text-slate-900 dark:text-white">Remaining Balance:</strong> Your 50% deposit has been credited. Any remaining 50% balance can be settled at the park counter upon arrival.</li>
+                    <li><strong class="text-slate-900 dark:text-white">Valid ID:</strong> Please present at least one valid government or school ID matching the booker's name upon check-in.</li>
+                </ul>
+            </section>
+
+            <section class="cb-terms-section">
+                <h4 class="text-sm font-bold text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-700 pb-1.5 mb-2.5">3. Park Rules &amp; Reminders</h4>
+                <ul class="list-disc pl-5 space-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                    @if($chatbotParkRules->count() > 0)
+                        @foreach($chatbotParkRules as $rule)
+                            <li><strong class="text-slate-900 dark:text-white">{{ $rule->rule_name }}:</strong> <span class="whitespace-pre-line">{{ $rule->rule_descriptions }}</span></li>
+                        @endforeach
+                    @else
+                        <li><strong class="text-slate-900 dark:text-white">Proper Pool Attire:</strong> Swimwear (rash guards, swim trunks, bathing suits) is required when using the pools. Cotton shirts and denim pants are strictly prohibited in the water.</li>
+                        <li><strong class="text-slate-900 dark:text-white">Food &amp; Drinks:</strong> Guests may bring outside food and non-alcoholic drinks with zero corkage fee. Free outdoor grilling stations are available (please bring your own charcoal and utensils).</li>
+                        <li><strong class="text-slate-900 dark:text-white">Quiet Hours:</strong> Quiet hours are observed from 10:00 PM to 6:00 AM for the comfort of all overnight guests and nature.</li>
+                        <li><strong class="text-slate-900 dark:text-white">Clean As You Go (CLAYGO):</strong> Please help us keep the park clean and pristine by segregating and disposing of trash into labeled waste bins.</li>
+                    @endif
+                </ul>
+            </section>
+        </div>
+
+        <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/95 dark:bg-slate-800/90 shrink-0 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div class="flex flex-col gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                <span class="inline-flex items-center gap-1.5">
+                    <i class="bi bi-check-circle-fill"></i> Confirmation email dispatched
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <i class="bi bi-chat-dots-fill"></i> SMS confirmation dispatched
+                </span>
+            </div>
+
+            <button type="button" id="cbSuccessConfirmBtn" class="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#0c261a] hover:bg-[#143d2a] text-white shadow-sm transition cursor-pointer self-end sm:self-auto">
+                Got It!
+            </button>
+        </div>
+    </div>
+</div>
+
