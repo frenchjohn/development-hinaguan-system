@@ -3978,8 +3978,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 continue;
             }
 
-            // Skip duplicate phone numbers when deduplication is enabled
-            if ($deduplicate && in_array($phone, $seenPhones)) {
+            // Skip duplicate phone numbers when deduplication is enabled (compare normalized 639XXXXXXXXX format)
+            $normalizedPhone = \App\Services\PhilSmsService::formatRecipient((string) $phone);
+            $dedupeKey = $normalizedPhone !== '' ? $normalizedPhone : trim((string) $phone);
+            if ($deduplicate && in_array($dedupeKey, $seenPhones, true)) {
                 $deliveryDetails[] = [
                     'reservation_id' => $reservation->id,
                     'guest_name' => $guestName,
@@ -3990,8 +3992,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 continue;
             }
 
-            $recipientPhones[] = $phone;
-            if ($deduplicate) $seenPhones[] = $phone;
+            $recipientPhones[] = $dedupeKey;
+            if ($deduplicate) $seenPhones[] = $dedupeKey;
 
             try {
                 $result = $philSms->sendSms($phone, $messageText);
@@ -4323,12 +4325,24 @@ Route::prefix('admin')->name('admin.')->group(function () {
                         : $effectiveCheckIn)
                     : ($r->end_date ? \Illuminate\Support\Carbon::parse($r->end_date)->format('Y-m-d') : $effectiveCheckIn);
 
+                $slotText = strtolower(trim((string) ($r->start_slot ?? '') . ' ' . (string) ($r->end_slot ?? '')));
+                $isOvernight = $totalDays > 1
+                    || str_contains($slotText, 'night')
+                    || str_contains($slotText, 'overnight')
+                    || str_contains($slotText, 'whole')
+                    || str_contains($slotText, '24');
+                if (!$isOvernight && $slotText === '' && $r->check_in) {
+                    $checkInHour = (int) \Illuminate\Support\Carbon::parse($r->check_in)->timezone(config('app.timezone', 'Asia/Manila'))->format('G');
+                    $isOvernight = ($checkInHour < 6 || $checkInHour >= 18);
+                }
+
                 return [
                     'id' => (int) $r->id,
                     'customer_name' => (string) $r->booker_name,
                     'status' => (string) $r->status,
                     'payment_status' => (string) ($r->payment_status ?? 'Paid'),
                     'reservation_type' => (string) $r->reservation_type,
+                    'is_overnight' => $isOvernight,
                     'check_in' => $effectiveCheckIn,
                     'end_date' => $effectiveEndDate,
                     'total_days' => $totalDays,
@@ -4337,12 +4351,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
                     'male_count' => (int) $r->reservationGuests->filter(fn ($g) => strtolower($g->customer?->gender ?? '') === 'male' && !($g->customer?->is_foreigner ?? false))->count(),
                     'female_count' => (int) $r->reservationGuests->filter(fn ($g) => strtolower($g->customer?->gender ?? '') === 'female' && !($g->customer?->is_foreigner ?? false))->count(),
                     'foreigner_count' => (int) $r->reservationGuests->filter(fn ($g) => (bool) ($g->customer?->is_foreigner ?? false))->count(),
+                    'has_assigned_amenities' => $r->reservationGuests->contains(fn ($g) => !empty($g->amenity_id)),
                     'amenities' => $r->reservationAmenities->map(fn ($ra) => [
                         'amenity_id' => (string) $ra->amenity_id,
                         'amenity_name' => (string) ($ra->amenity?->amenities_name ?? 'Unknown'),
                         'start_date' => $effectiveCheckIn ?? ($ra->start_date ? \Illuminate\Support\Carbon::parse($ra->start_date)->format('Y-m-d') : ($r->reservation_date ? \Illuminate\Support\Carbon::parse($r->reservation_date)->format('Y-m-d') : null)),
                         'end_date' => $effectiveEndDate ?? ($ra->end_date ? \Illuminate\Support\Carbon::parse($ra->end_date)->format('Y-m-d') : ($r->end_date ? \Illuminate\Support\Carbon::parse($r->end_date)->format('Y-m-d') : null)),
                         'quantity' => (int) ($ra->quantity ?? 1),
+                        'assigned_guests' => (int) $r->reservationGuests->filter(fn ($g) => !empty($g->amenity_id) && (string) $g->amenity_id === (string) $ra->amenity_id)->count(),
                     ])->values()->all(),
                 ];
             })->values()->all(),

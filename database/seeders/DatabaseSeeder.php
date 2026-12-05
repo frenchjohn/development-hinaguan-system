@@ -300,5 +300,9 @@ class DatabaseSeeder extends Seeder
                 ]
             );
         }
+
+        $this->call([
+            AmenitySubImageSeeder::class,
+        ]);
     }
 }

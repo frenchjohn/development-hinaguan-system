@@ -695,7 +695,7 @@
                                 <svg class="w-4 h-4 flex-shrink-0 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
-                                <span><strong>Even Distribution Active:</strong> For group bookings reserving multiple rooms/amenities, guest counts are allocated across the occupied units so row room sums match the <em>Number of Guest Check In</em>. Hover over any occupied cell to view the exact booking details.</span>
+                                <span><strong>Assigned Guest Count Active:</strong> When guests are assigned to specific rooms/amenities at check-in, each column records only the guests assigned to that unit (falling back to even distribution for unassigned legacy stays) so row sums match the <em>Number of Guest Check In</em>. Hover over any occupied cell to view details.</span>
                             </div>
                         </div>
 

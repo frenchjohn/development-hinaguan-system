@@ -144,30 +144,106 @@ class GuestChatbotController extends Controller
         // Secretly enrich booking draft from the user's conversational message and recent history
         $bookingDraft = $this->enrichBookingDraftFromMessage($userMessage, $bookingDraft, $history);
 
+        // Check if the previous bot message asked which specific amenity unit the guest wants to see
+        $lastAssistantMsg = '';
+        for ($hi = count($history) - 1; $hi >= 0; $hi--) {
+            if (($history[$hi]['role'] ?? '') === 'assistant') {
+                $lastAssistantMsg = (string) ($history[$hi]['content'] ?? '');
+                break;
+            }
+        }
+        $pendingImageCategory = null;
+        if ($lastAssistantMsg !== '' && preg_match('/Which\s+\*\*([^*]+)\*\*\s+would\s+you\s+like\s+to\s+see\?/i', $lastAssistantMsg, $ctxImgMatch)) {
+            $pendingImageCategory = trim($ctxImgMatch[1]);
+        }
+
         // Handle direct requests for an amenity's image/photo (reply directly with DB image + sub-images)
         $isAskingAmenityImage = (bool) (
             preg_match('/\b(?:image|images|photo|photos|pic|pics|picture|pictures|larawan|hulagway|hitsura|looks?\s+like)\b/i', $msgLower)
             || preg_match('/\b(?:show\s+(?:me\s+)?|see\s+|view\s+)(?:the\s+)?(?:a-?houses?|ahouses?|cottages?|payags?|function\s*hall)/i', $msgLower)
         ) && !preg_match('/\b(?:brenda|activity|activities|event|events|park\s+map|all\s+amenit|available\s+amenit)\b/i', $msgLower);
 
-        if ($isAskingAmenityImage && $this->detectNonExistentAmenity($userMessage) === null) {
+        $isAnsweringPendingImageUnit = false;
+        if ($pendingImageCategory !== null && !$isAskingAmenityImage) {
+            $trimmedMsg = trim($userMessage);
+            $hasExplicitUnit = !empty($this->extractAllAmenitiesFromMessage($userMessage));
+            $hasShortNumberReply = mb_strlen($trimmedMsg) <= 45
+                && preg_match('/\b(\d+)\b/', $trimmedMsg)
+                && !preg_match('/\b(?:pax|guests?|people|persons?|adults?|kids?|children|days?|nights?|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|am|pm)\b/i', $trimmedMsg);
+            if ($hasExplicitUnit || $hasShortNumberReply) {
+                $isAnsweringPendingImageUnit = true;
+            }
+        }
+
+        if (($isAskingAmenityImage || $isAnsweringPendingImageUnit) && $this->detectNonExistentAmenity($userMessage) === null) {
             $requestedAmenities = $this->extractAllAmenitiesFromMessage($userMessage);
+
+            // Resolve shorthand number reply when answering "Which **A-House** would you like to see?"
+            if (empty($requestedAmenities) && $pendingImageCategory !== null && preg_match('/\b(\d+)\b/', trim($userMessage), $unitNumMatch)) {
+                $catPrefix = stripos($pendingImageCategory, 'cottage') !== false
+                    ? 'Cottage'
+                    : (stripos($pendingImageCategory, 'payag') !== false ? 'Payag' : 'A-House');
+                $targetName = $catPrefix . ' ' . $unitNumMatch[1];
+                $matchedUnit = Amenity::with('images')
+                    ->where('status', true)
+                    ->whereRaw('LOWER(amenities_name) = ?', [strtolower($targetName)])
+                    ->first();
+                if ($matchedUnit) {
+                    $requestedAmenities = [$matchedUnit];
+                } else {
+                    $validUnits = Amenity::where('status', true)
+                        ->where('amenities_name', 'LIKE', "{$catPrefix}%")
+                        ->orderByRaw('LENGTH(amenities_name), amenities_name')
+                        ->pluck('amenities_name')
+                        ->all();
+                    $validList = implode(', ', $validUnits);
+                    return response()->json([
+                        'reply' => "I couldn't find **{$targetName}**. Available units are: **{$validList}**. Which one would you like to see?",
+                        'booking_action' => $bookingAction,
+                        'booking_draft' => $bookingDraft,
+                        'openai_status' => OpenAiKeyService::getStatus(),
+                        'openrouter_status' => OpenRouterKeyService::getStatus(),
+                    ]);
+                }
+            }
+
             if (empty($requestedAmenities)) {
                 $unspecificCat = $this->detectUnspecificAmenityCategory($userMessage);
                 if ($unspecificCat !== null) {
                     $catPrefix = $unspecificCat['prefix'];
-                    $catQuery = Amenity::with('images')->where('status', true)
+                    $catLabel = $unspecificCat['label'] ?? $catPrefix;
+                    $catMatches = Amenity::with('images')->where('status', true)
                         ->where('amenities_name', 'LIKE', "{$catPrefix}%")
-                        ->orderBy('amenities_name', 'asc');
-                    $catMatches = $catQuery->get();
+                        ->orderByRaw('LENGTH(amenities_name), amenities_name')
+                        ->get();
                     if (!empty($unspecificCat['aircon_only'])) {
                         $catMatches = $catMatches->filter(fn($u) => (bool) ($u->benefits?->is_aircon ?? false));
                     } elseif (!empty($unspecificCat['regular_only'])) {
                         $catMatches = $catMatches->filter(fn($u) => !(bool) ($u->benefits?->is_aircon ?? false));
                     }
-                    $sample = $catMatches->first(fn($u) => !empty($u->image)) ?: $catMatches->first();
-                    if ($sample) {
-                        $requestedAmenities = [$sample];
+
+                    if ($catMatches->count() > 1) {
+                        $unitNames = $catMatches->pluck('amenities_name')->values()->all();
+                        $firstExample = $unitNames[0];
+                        $unitNumbers = [];
+                        foreach ($unitNames as $uName) {
+                            if (preg_match('/(\d+)\s*$/', $uName, $nm)) {
+                                $unitNumbers[] = (int) $nm[1];
+                            }
+                        }
+                        $rangeHint = (!empty($unitNumbers) && count($unitNumbers) === count($unitNames))
+                            ? "{$catPrefix} " . min($unitNumbers) . " to " . max($unitNumbers) . " (" . implode(', ', $unitNames) . ")"
+                            : implode(', ', $unitNames);
+
+                        return response()->json([
+                            'reply' => "Which **{$catLabel}** would you like to see? We have **{$rangeHint}** — each unit may differ in view and position. Please reply with the specific unit (for example: **{$firstExample}**) so I can show its exact photo and sub-images!",
+                            'booking_action' => $bookingAction,
+                            'booking_draft' => $bookingDraft,
+                            'openai_status' => OpenAiKeyService::getStatus(),
+                            'openrouter_status' => OpenRouterKeyService::getStatus(),
+                        ]);
+                    } elseif ($catMatches->count() === 1) {
+                        $requestedAmenities = [$catMatches->first()];
                     }
                 } elseif (!empty($bookingDraft['amenities'])) {
                     $ids = array_values(array_filter(array_map(fn($a) => $a['id'] ?? null, $bookingDraft['amenities'])));

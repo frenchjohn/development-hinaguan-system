@@ -15,6 +15,15 @@ window.AppPage['admin_announcement'] = function () {
         return digits.length < 3 ? digits.padStart(3, '0') : digits;
     };
 
+    const normalizePhoneKey = (phone) => {
+        const digits = String(phone || '').replace(/\D/g, '');
+        if (!digits) return '';
+        if (digits.startsWith('639') && digits.length === 12) return digits;
+        if (digits.startsWith('09') && digits.length === 11) return '63' + digits.slice(1);
+        if (digits.startsWith('9') && digits.length === 10) return '63' + digits;
+        return digits;
+    };
+
     // =========================================================================
     // CUSTOM ALERT MODAL (replaces native browser alert)
     // =========================================================================
@@ -107,36 +116,37 @@ window.AppPage['admin_announcement'] = function () {
         if (smsConfirmModal) {
             smsConfirmModal.classList.remove('hidden');
             smsConfirmModal.classList.add('flex', 'is-open');
+            smsConfirmModal.style.display = 'flex';
             smsConfirmModal.setAttribute('aria-hidden', 'false');
         }
     }
 
+    function hideSmsConfirmModal() {
+        if (!smsConfirmModal) return;
+        smsConfirmModal.classList.add('hidden');
+        smsConfirmModal.classList.remove('flex', 'is-open');
+        smsConfirmModal.style.display = 'none';
+        smsConfirmModal.setAttribute('aria-hidden', 'true');
+        window.dispatchEvent(new CustomEvent('modal:closed'));
+    }
+
     smsConfirmOkBtn?.addEventListener('click', () => {
-        if (smsConfirmModal) {
-            smsConfirmModal.classList.add('hidden');
-            smsConfirmModal.classList.remove('flex', 'is-open');
-            smsConfirmModal.setAttribute('aria-hidden', 'true');
-            window.dispatchEvent(new CustomEvent('modal:closed'));
+        hideSmsConfirmModal();
+        if (typeof _smsConfirmCallback === 'function') {
+            const cb = _smsConfirmCallback;
+            _smsConfirmCallback = null;
+            cb();
         }
-        if (typeof _smsConfirmCallback === 'function') { _smsConfirmCallback(); _smsConfirmCallback = null; }
     });
 
     smsConfirmCancelBtn?.addEventListener('click', () => {
-        if (smsConfirmModal) {
-            smsConfirmModal.classList.add('hidden');
-            smsConfirmModal.classList.remove('flex', 'is-open');
-            smsConfirmModal.setAttribute('aria-hidden', 'true');
-            window.dispatchEvent(new CustomEvent('modal:closed'));
-        }
+        hideSmsConfirmModal();
         _smsConfirmCallback = null;
     });
 
     smsConfirmModal?.addEventListener('click', (e) => {
         if (e.target === smsConfirmModal) {
-            smsConfirmModal.classList.add('hidden');
-            smsConfirmModal.classList.remove('flex', 'is-open');
-            smsConfirmModal.setAttribute('aria-hidden', 'true');
-            window.dispatchEvent(new CustomEvent('modal:closed'));
+            hideSmsConfirmModal();
             _smsConfirmCallback = null;
         }
     });
@@ -156,6 +166,45 @@ window.AppPage['admin_announcement'] = function () {
     const wizardNextBtn = document.getElementById('wizardNextBtn');
 
     let currentStep = 1;
+    let isBroadcasting = false;
+
+    function preventUnloadWhileBroadcasting(e) {
+        if (!isBroadcasting) return;
+        e.preventDefault();
+        e.returnValue = '';
+    }
+
+    function setBroadcastingState(active) {
+        isBroadcasting = Boolean(active);
+        if (isBroadcasting) {
+            window.addEventListener('beforeunload', preventUnloadWhileBroadcasting);
+        } else {
+            window.removeEventListener('beforeunload', preventUnloadWhileBroadcasting);
+        }
+
+        if (wizardNextBtn) {
+            wizardNextBtn.disabled = isBroadcasting;
+            wizardNextBtn.classList.toggle('opacity-70', isBroadcasting);
+            wizardNextBtn.classList.toggle('cursor-not-allowed', isBroadcasting);
+            wizardNextBtn.innerHTML = isBroadcasting
+                ? '<span class="inline-block animate-spin mr-2"><i class="bi bi-arrow-repeat"></i></span> <span>Broadcasting SMS...</span>'
+                : '<i class="bi bi-send-fill"></i> <span>Broadcast SMS Now</span>';
+        }
+
+        if (wizardBackBtn) {
+            wizardBackBtn.disabled = isBroadcasting;
+            wizardBackBtn.classList.toggle('opacity-50', isBroadcasting);
+            wizardBackBtn.classList.toggle('pointer-events-none', isBroadcasting);
+            wizardBackBtn.classList.toggle('cursor-not-allowed', isBroadcasting);
+        }
+
+        closeWizardBtns.forEach(btn => {
+            btn.disabled = isBroadcasting;
+            btn.classList.toggle('opacity-50', isBroadcasting);
+            btn.classList.toggle('pointer-events-none', isBroadcasting);
+            btn.classList.toggle('cursor-not-allowed', isBroadcasting);
+        });
+    }
 
     function openWizard(step = 1) {
         if (!broadcastWizardModal) return;
@@ -166,8 +215,9 @@ window.AppPage['admin_announcement'] = function () {
         goToStep(step);
     }
 
-    function closeWizard() {
+    function closeWizard(force = false) {
         if (!broadcastWizardModal) return;
+        if (isBroadcasting && !force) return;
         broadcastWizardModal.classList.add('hidden');
         broadcastWizardModal.classList.remove('flex', 'is-open');
         broadcastWizardModal.setAttribute('aria-hidden', 'true');
@@ -184,14 +234,22 @@ window.AppPage['admin_announcement'] = function () {
     });
 
     closeWizardBtns.forEach(btn => {
-        btn.addEventListener('click', closeWizard);
+        btn.addEventListener('click', () => closeWizard(false));
     });
 
     broadcastWizardModal?.addEventListener('click', (e) => {
-        if (e.target === broadcastWizardModal) closeWizard();
+        if (e.target === broadcastWizardModal) closeWizard(false);
     });
 
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isBroadcasting && broadcastWizardModal && !broadcastWizardModal.classList.contains('hidden')) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+    }, true);
+
     function goToStep(step) {
+        if (isBroadcasting) return;
         if (step < 1 || step > 3) return;
 
         // Validate before advancing forward
@@ -898,7 +956,8 @@ window.AppPage['admin_announcement'] = function () {
         const deduplicate = deduplicateCheckbox?.checked ?? true;
         const allValidPhones = [];
         selectedReservations.forEach(item => {
-            if (item.phone && item.phone.trim().length > 5) allValidPhones.push(item.phone.trim());
+            const norm = normalizePhoneKey(item.phone);
+            if (norm.length >= 10) allValidPhones.push(norm);
         });
         const uniquePhones = [...new Set(allValidPhones)];
         const effectiveCount = deduplicate ? uniquePhones.length : allValidPhones.length;
@@ -912,13 +971,14 @@ window.AppPage['admin_announcement'] = function () {
         if (reviewOptedOutCount) reviewOptedOutCount.textContent = `${optedOutCount} Excluded`;
         if (reviewValidPhoneCount) {
             reviewValidPhoneCount.textContent = deduplicate && duplicatesSkipped > 0
-                ? `${effectiveCount} Numbers (${duplicatesSkipped} duplicate${duplicatesSkipped > 1 ? 's' : ''} skipped)`
-                : `${effectiveCount} Numbers`;
+                ? `${effectiveCount} Number${effectiveCount === 1 ? '' : 's'} (${duplicatesSkipped} duplicate${duplicatesSkipped > 1 ? 's' : ''} skipped)`
+                : `${effectiveCount} Number${effectiveCount === 1 ? '' : 's'}`;
         }
         if (reviewMessageText) reviewMessageText.textContent = smsMessageTextarea?.value || '—';
     }
 
     async function dispatchSmsBroadcast() {
+        if (isBroadcasting) return;
         const messageText = (smsMessageTextarea?.value || '').trim();
         const titleText = (smsAnnouncementTitle?.value || '').trim();
 
@@ -936,27 +996,27 @@ window.AppPage['admin_announcement'] = function () {
             return;
         }
 
-        // Compute effective recipient count for the confirm prompt
+        // Compute effective recipient count using normalized phone numbers
         const allValidPhones = Array.from(selectedReservations.values())
-            .map(r => r.phone?.trim()).filter(p => p && p.length > 5);
-        const effectiveRecipients = deduplicate ? new Set(allValidPhones).size : allValidPhones.length;
-        const duplicatesNote = deduplicate && (allValidPhones.length - new Set(allValidPhones).size) > 0
-            ? ` (${allValidPhones.length - new Set(allValidPhones).size} duplicate number${allValidPhones.length - new Set(allValidPhones).size > 1 ? 's' : ''} will be skipped)`
+            .map(r => normalizePhoneKey(r.phone)).filter(p => p.length >= 10);
+        const uniqueCount = new Set(allValidPhones).size;
+        const effectiveRecipients = deduplicate ? uniqueCount : allValidPhones.length;
+        const duplicatesCount = allValidPhones.length - uniqueCount;
+        const duplicatesNote = deduplicate && duplicatesCount > 0
+            ? ` (${duplicatesCount} duplicate number${duplicatesCount > 1 ? 's' : ''} will be skipped)`
             : '';
 
         // Show custom confirm modal — actual sending runs in the callback
         showSmsConfirm(
-            `Dispatch this SMS to ${effectiveRecipients} unique recipient(s) across ${reservationIds.length} reservation(s)?${duplicatesNote}`,
+            `Are you sure you want to send this SMS to ${effectiveRecipients} unique recipient(s) across ${reservationIds.length} reservation(s)?${duplicatesNote} Once started, sending cannot be cancelled until finished.`,
             () => _executeBroadcast(messageText, titleText, reservationIds, deduplicate),
-            { title: 'Broadcast SMS', confirmText: 'Send Now', icon: 'bi-send-fill' }
+            { title: 'Confirm SMS Broadcast', confirmText: 'Yes, Send SMS', icon: 'bi-send-fill' }
         );
     }
 
     async function _executeBroadcast(messageText, titleText, reservationIds, deduplicate) {
-        if (wizardNextBtn) {
-            wizardNextBtn.disabled = true;
-            wizardNextBtn.innerHTML = '<span class="inline-block animate-spin mr-2"><i class="bi bi-arrow-repeat"></i></span> <span>Broadcasting SMS...</span>';
-        }
+        if (isBroadcasting) return;
+        setBroadcastingState(true);
 
         try {
             const response = await fetch('/admin/announcements/send-sms', {
@@ -978,7 +1038,8 @@ window.AppPage['admin_announcement'] = function () {
             const data = await response.json();
 
             if (data.success) {
-                closeWizard();
+                setBroadcastingState(false);
+                closeWizard(true);
                 showNotification(data.message || 'SMS broadcast dispatched successfully!', 'success');
 
                 if (data.announcement) prependHistoryRow(data.announcement);
@@ -1000,10 +1061,7 @@ window.AppPage['admin_announcement'] = function () {
             console.error(err);
             showSmsAlert('A network error occurred while broadcasting SMS.', 'error');
         } finally {
-            if (wizardNextBtn) {
-                wizardNextBtn.disabled = false;
-                wizardNextBtn.innerHTML = '<i class="bi bi-send-fill"></i> <span>Broadcast SMS Now</span>';
-            }
+            setBroadcastingState(false);
         }
     }
 

@@ -28,66 +28,66 @@ window.AppPage['admin_reports'] = function () {
     let ledgerCurrentPage = 1;
     let ledgerSearchQuery = '';
 
-    const openAdminLedgerModalBtn       = document.getElementById('openAdminLedgerModalBtn');
+    const openAdminLedgerModalBtn = document.getElementById('openAdminLedgerModalBtn');
     const openAdminLedgerModalBtnHeader = document.getElementById('openAdminLedgerModalBtnHeader');
-    const closeAdminLedgerModalBtn       = document.getElementById('closeAdminLedgerModalBtn');
+    const closeAdminLedgerModalBtn = document.getElementById('closeAdminLedgerModalBtn');
     const closeAdminLedgerModalBtnFooter = document.getElementById('closeAdminLedgerModalBtnFooter');
-    const adminLedgerModal               = document.getElementById('adminLedgerModal');
-    const adminLedgerSearchInput         = document.getElementById('adminLedgerSearchInput');
+    const adminLedgerModal = document.getElementById('adminLedgerModal');
+    const adminLedgerSearchInput = document.getElementById('adminLedgerSearchInput');
 
     // Staff Collections Breakdown Modal Elements
-    const openStaffCollectionsModalBtn        = document.getElementById('openStaffCollectionsModalBtn');
-    const closeStaffCollectionsModalBtn       = document.getElementById('closeStaffCollectionsModalBtn');
+    const openStaffCollectionsModalBtn = document.getElementById('openStaffCollectionsModalBtn');
+    const closeStaffCollectionsModalBtn = document.getElementById('closeStaffCollectionsModalBtn');
     const closeStaffCollectionsModalBtnFooter = document.getElementById('closeStaffCollectionsModalBtnFooter');
-    const staffCollectionsModal               = document.getElementById('staffCollectionsModal');
-    const kpiStaffCollectionsCard             = document.getElementById('kpiStaffCollectionsCard');
+    const staffCollectionsModal = document.getElementById('staffCollectionsModal');
+    const kpiStaffCollectionsCard = document.getElementById('kpiStaffCollectionsCard');
 
     // Specific Staff Payments Detail Modal Elements
-    const staffPaymentsDetailModal               = document.getElementById('staffPaymentsDetailModal');
-    const closeStaffPaymentsDetailModalBtn       = document.getElementById('closeStaffPaymentsDetailModalBtn');
+    const staffPaymentsDetailModal = document.getElementById('staffPaymentsDetailModal');
+    const closeStaffPaymentsDetailModalBtn = document.getElementById('closeStaffPaymentsDetailModalBtn');
     const closeStaffPaymentsDetailModalBtnFooter = document.getElementById('closeStaffPaymentsDetailModalBtnFooter');
-    const backToStaffCollectionsBtn              = document.getElementById('backToStaffCollectionsBtn');
-    const staffPaymentsDetailModalTitle          = document.getElementById('staffPaymentsDetailModalTitle');
-    const staffPaymentsDetailBadge               = document.getElementById('staffPaymentsDetailBadge');
-    const staffPaymentsDetailAvatar              = document.getElementById('staffPaymentsDetailAvatar');
-    const staffPaymentsDetailTotalAmount         = document.getElementById('staffPaymentsDetailTotalAmount');
-    const staffPaymentsSearchInput               = document.getElementById('staffPaymentsSearchInput');
+    const backToStaffCollectionsBtn = document.getElementById('backToStaffCollectionsBtn');
+    const staffPaymentsDetailModalTitle = document.getElementById('staffPaymentsDetailModalTitle');
+    const staffPaymentsDetailBadge = document.getElementById('staffPaymentsDetailBadge');
+    const staffPaymentsDetailAvatar = document.getElementById('staffPaymentsDetailAvatar');
+    const staffPaymentsDetailTotalAmount = document.getElementById('staffPaymentsDetailTotalAmount');
+    const staffPaymentsSearchInput = document.getElementById('staffPaymentsSearchInput');
 
     // Date & Session Modal Trigger & Elements
-    const openModalBtn          = document.getElementById('openDateFilterModalBtn');
-    const closeModalBtn         = document.getElementById('closeDateFilterModalBtn');
-    const cancelModalBtn        = document.getElementById('modalCancelFilterBtn');
-    const applyModalBtn         = document.getElementById('modalApplyFilterBtn');
-    const resetModalBtn         = document.getElementById('modalResetFilterBtn');
-    const dateFilterModal       = document.getElementById('dateFilterModal');
-    const dateFilterBtnLabel    = document.getElementById('dateFilterBtnLabel');
-    const dateFilterActiveDot   = document.getElementById('dateFilterActiveDot');
+    const openModalBtn = document.getElementById('openDateFilterModalBtn');
+    const closeModalBtn = document.getElementById('closeDateFilterModalBtn');
+    const cancelModalBtn = document.getElementById('modalCancelFilterBtn');
+    const applyModalBtn = document.getElementById('modalApplyFilterBtn');
+    const resetModalBtn = document.getElementById('modalResetFilterBtn');
+    const dateFilterModal = document.getElementById('dateFilterModal');
+    const dateFilterBtnLabel = document.getElementById('dateFilterBtnLabel');
+    const dateFilterActiveDot = document.getElementById('dateFilterActiveDot');
 
     // Inside Modal
-    const modalStartDateInput   = document.getElementById('modalStartDateInput');
-    const modalEndDateInput     = document.getElementById('modalEndDateInput');
-    const modalSessionSelect    = document.getElementById('modalSessionSelect');
-    const presetTodayBtn        = document.getElementById('presetTodayBtn');
-    const presetYesterdayBtn    = document.getElementById('presetYesterdayBtn');
-    const presetThisWeekBtn     = document.getElementById('presetThisWeekBtn');
-    const presetThisMonthBtn    = document.getElementById('presetThisMonthBtn');
-    const presetLastMonthBtn    = document.getElementById('presetLastMonthBtn');
-    const presetAllTimeBtn      = document.getElementById('presetAllTimeBtn');
+    const modalStartDateInput = document.getElementById('modalStartDateInput');
+    const modalEndDateInput = document.getElementById('modalEndDateInput');
+    const modalSessionSelect = document.getElementById('modalSessionSelect');
+    const presetTodayBtn = document.getElementById('presetTodayBtn');
+    const presetYesterdayBtn = document.getElementById('presetYesterdayBtn');
+    const presetThisWeekBtn = document.getElementById('presetThisWeekBtn');
+    const presetThisMonthBtn = document.getElementById('presetThisMonthBtn');
+    const presetLastMonthBtn = document.getElementById('presetLastMonthBtn');
+    const presetAllTimeBtn = document.getElementById('presetAllTimeBtn');
 
     const isoDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
     // Standard Report section default: This Month, 24 hrs session
     const currentNow = new Date();
     const defaultThisMonthStart = new Date(currentNow.getFullYear(), currentNow.getMonth(), 1);
-    const defaultThisMonthEnd   = new Date(currentNow.getFullYear(), currentNow.getMonth() + 1, 0);
+    const defaultThisMonthEnd = new Date(currentNow.getFullYear(), currentNow.getMonth() + 1, 0);
 
     const defaultStartDate = isoDate(defaultThisMonthStart);
-    const defaultEndDate   = isoDate(defaultThisMonthEnd);
+    const defaultEndDate = isoDate(defaultThisMonthEnd);
 
     // Applied Date & Session State (Default: This Month, 24 hrs session)
     let appliedStartDate = defaultStartDate;
-    let appliedEndDate   = defaultEndDate;
-    let appliedSession   = ''; // 24 hrs session (all sessions)
+    let appliedEndDate = defaultEndDate;
+    let appliedSession = ''; // 24 hrs session (all sessions)
 
     // =========================================================
     // DAILY AMENITY & ROOM OCCUPANCY MONITORING MATRIX ENGINE
@@ -148,7 +148,7 @@ window.AppPage['admin_reports'] = function () {
         if (!startDateStr || !endDateStr) return dates;
         const curr = new Date(startDateStr + 'T00:00:00');
         const end = new Date(endDateStr + 'T00:00:00');
-        
+
         let count = 0;
         while (curr <= end && count <= 366) {
             dates.push(isoDate(curr));
@@ -161,7 +161,7 @@ window.AppPage['admin_reports'] = function () {
     const computeMatrixData = (dateList, activeAmenityIds) => {
         const amenityIdList = Array.from(activeAmenityIds);
         const dayNames = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-        
+
         const rows = [];
         const columnTotals = {};
         amenityIdList.forEach(id => columnTotals[id] = 0);
@@ -188,19 +188,19 @@ window.AppPage['admin_reports'] = function () {
                 // Strictly include actual stays that have Checked In, Checked Out, or Completed
                 // Do NOT include Pending, Confirmed, Cancelled, or No Show
                 const statusNormalized = String(r.status || '').trim().toLowerCase();
-                const isExcluded = statusNormalized === 'pending' || 
-                                   statusNormalized === 'confirmed' || 
-                                   statusNormalized === 'cancelled' || 
-                                   statusNormalized === 'cancel' || 
-                                   statusNormalized === 'no show' || 
-                                   statusNormalized === 'no_show';
-                const isEligibleStay = statusNormalized === 'checked in' || 
-                                       statusNormalized === 'checked-in' || 
-                                       statusNormalized === 'checked out' || 
-                                       statusNormalized === 'checked-out' || 
-                                       statusNormalized === 'checkedout' || 
-                                       statusNormalized === 'completed' || 
-                                       (Boolean(r.check_in) && !isExcluded);
+                const isExcluded = statusNormalized === 'pending' ||
+                    statusNormalized === 'confirmed' ||
+                    statusNormalized === 'cancelled' ||
+                    statusNormalized === 'cancel' ||
+                    statusNormalized === 'no show' ||
+                    statusNormalized === 'no_show';
+                const isEligibleStay = statusNormalized === 'checked in' ||
+                    statusNormalized === 'checked-in' ||
+                    statusNormalized === 'checked out' ||
+                    statusNormalized === 'checked-out' ||
+                    statusNormalized === 'checkedout' ||
+                    statusNormalized === 'completed' ||
+                    (Boolean(r.check_in) && !isExcluded);
                 if (isExcluded || !isEligibleStay) return;
 
                 const resCheckIn = r.check_in ? String(r.check_in).slice(0, 10) : null;
@@ -226,32 +226,53 @@ window.AppPage['admin_reports'] = function () {
 
                 if (isOccupiedOnThisDate) {
                     if (r.amenities && r.amenities.length > 0) {
-                        // Distribute reservation guests evenly across booked amenity units
-                        // so that sum of room columns equals total unique guests checked in (eliminating 4+4+4+4 vs 8 confusion)
-                        const totalUnits = r.amenities.reduce((sum, ra) => sum + Math.max(1, Number(ra.quantity) || 1), 0);
-                        const effectiveUnits = Math.max(1, totalUnits);
-                        const basePerUnit = Math.floor(guests / effectiveUnits);
-                        let remainder = guests % effectiveUnits;
-
                         const reservationAmenityGuests = {};
+                        const usesAssignedGuests = Boolean(r.has_assigned_amenities);
+                        const uniqueAmenityIds = [];
+                        const seenForDist = new Set();
+
                         r.amenities.forEach(ra => {
                             const aId = String(ra.amenity_id);
-                            const qty = Math.max(1, Number(ra.quantity) || 1);
-                            let assigned = basePerUnit * qty;
-                            for (let u = 0; u < qty; u++) {
-                                if (remainder > 0) {
-                                    assigned += 1;
-                                    remainder -= 1;
-                                }
-                            }
-                            reservationAmenityGuests[aId] = (reservationAmenityGuests[aId] || 0) + assigned;
+                            if (seenForDist.has(aId)) return;
+                            seenForDist.add(aId);
+                            uniqueAmenityIds.push(aId);
                         });
+
+                        const effectiveUnits = Math.max(1, uniqueAmenityIds.length);
+
+                        if (usesAssignedGuests) {
+                            // Use exact guest count assigned to each amenity in reservation_guests
+                            r.amenities.forEach(ra => {
+                                const aId = String(ra.amenity_id);
+                                if (!(aId in reservationAmenityGuests)) {
+                                    reservationAmenityGuests[aId] = Number(ra.assigned_guests) || 0;
+                                }
+                            });
+                        } else {
+                            // Fallback for legacy records without per-amenity guest assignments: distribute evenly
+                            const totalUnits = r.amenities.reduce((sum, ra) => sum + Math.max(1, Number(ra.quantity) || 1), 0);
+                            const distUnits = Math.max(1, totalUnits);
+                            const basePerUnit = Math.floor(guests / distUnits);
+                            let remainder = guests % distUnits;
+
+                            r.amenities.forEach(ra => {
+                                const aId = String(ra.amenity_id);
+                                const qty = Math.max(1, Number(ra.quantity) || 1);
+                                let assigned = basePerUnit * qty;
+                                for (let u = 0; u < qty; u++) {
+                                    if (remainder > 0) {
+                                        assigned += 1;
+                                        remainder -= 1;
+                                    }
+                                }
+                                reservationAmenityGuests[aId] = (reservationAmenityGuests[aId] || 0) + assigned;
+                            });
+                        }
 
                         let hasMatchingActiveAmenity = false;
                         let activeAssignedGuests = 0;
 
-                        r.amenities.forEach(ra => {
-                            const aId = String(ra.amenity_id);
+                        uniqueAmenityIds.forEach(aId => {
                             if (activeAmenityIds.has(aId)) {
                                 const assigned = reservationAmenityGuests[aId] || 0;
                                 if (assigned > 0) {
@@ -260,7 +281,11 @@ window.AppPage['admin_reports'] = function () {
                                     hasMatchingActiveAmenity = true;
 
                                     // Descriptive tooltip for hover clarity
-                                    if (effectiveUnits > 1) {
+                                    if (usesAssignedGuests) {
+                                        amenityDetailsMap[aId].push(
+                                            `${r.customer_name || 'Guest'}: ${assigned} assigned guest(s) (Reservation total: ${guests})`
+                                        );
+                                    } else if (effectiveUnits > 1) {
                                         amenityDetailsMap[aId].push(
                                             `${r.customer_name || 'Guest'}: ${assigned} guest(s) (Part of ${guests}-guest group booking across ${effectiveUnits} rooms/amenities)`
                                         );
@@ -278,7 +303,8 @@ window.AppPage['admin_reports'] = function () {
                             if (dateStr === resCheckIn) {
                                 dayGuestsCheckIn += activeAssignedGuests;
                             }
-                            if (r.reservation_type === 'overnight' || totalDays >= 1) {
+                            const isOvernightStay = Boolean(r.is_overnight) || r.reservation_type === 'overnight' || totalDays > 1;
+                            if (isOvernightStay) {
                                 dayGuestsOvernight += activeAssignedGuests;
                             }
                         }
@@ -324,7 +350,7 @@ window.AppPage['admin_reports'] = function () {
         if (!matrixTableBody) return;
 
         const visibleAmenities = allAmenities.filter(a => selectedAmenityIds.has(String(a.id)));
-        
+
         if (matrixTotalRoomsLabel) {
             matrixTotalRoomsLabel.textContent = `${visibleAmenities.length} of ${allAmenities.length} Rooms Active`;
         }
@@ -480,19 +506,19 @@ window.AppPage['admin_reports'] = function () {
 
             reservationsList.forEach(r => {
                 const statusNormalized = String(r.status || '').trim().toLowerCase();
-                const isExcluded = statusNormalized === 'pending' || 
-                                   statusNormalized === 'confirmed' || 
-                                   statusNormalized === 'cancelled' || 
-                                   statusNormalized === 'cancel' || 
-                                   statusNormalized === 'no show' || 
-                                   statusNormalized === 'no_show';
-                const isEligibleStay = statusNormalized === 'checked in' || 
-                                       statusNormalized === 'checked-in' || 
-                                       statusNormalized === 'checked out' || 
-                                       statusNormalized === 'checked-out' || 
-                                       statusNormalized === 'checkedout' || 
-                                       statusNormalized === 'completed' || 
-                                       (Boolean(r.check_in) && !isExcluded);
+                const isExcluded = statusNormalized === 'pending' ||
+                    statusNormalized === 'confirmed' ||
+                    statusNormalized === 'cancelled' ||
+                    statusNormalized === 'cancel' ||
+                    statusNormalized === 'no show' ||
+                    statusNormalized === 'no_show';
+                const isEligibleStay = statusNormalized === 'checked in' ||
+                    statusNormalized === 'checked-in' ||
+                    statusNormalized === 'checked out' ||
+                    statusNormalized === 'checked-out' ||
+                    statusNormalized === 'checkedout' ||
+                    statusNormalized === 'completed' ||
+                    (Boolean(r.check_in) && !isExcluded);
                 if (isExcluded || !isEligibleStay) return;
 
                 const resCheckIn = r.check_in ? String(r.check_in).slice(0, 10) : null;
@@ -710,7 +736,7 @@ window.AppPage['admin_reports'] = function () {
 
                 if (matrixDateFromInput) matrixDateFromInput.value = currentMatrixStartDate;
                 if (matrixDateToInput) matrixDateToInput.value = currentMatrixEndDate;
-                
+
                 updatePresetButtonStyles(null);
                 renderMonthQuickTabs();
                 renderCurrentMatrixView();
@@ -1329,13 +1355,13 @@ window.AppPage['admin_reports'] = function () {
                                 <td style="font-weight: bold;">${r.dayNum}</td>
                                 <td style="font-size: 7pt;">${r.dayName}</td>
                                 ${visibleAmenities.map(a => {
-                                    const val = r.amenityGuestsMap[String(a.id)];
-                                    const details = (r.amenityDetailsMap && r.amenityDetailsMap[String(a.id)] && r.amenityDetailsMap[String(a.id)].length > 0)
-                                        ? r.amenityDetailsMap[String(a.id)].join(' • ')
-                                        : '';
-                                    const titleAttr = details ? `title="${details.replace(/"/g, '&quot;')}"` : '';
-                                    return `<td style="${val > 0 ? 'font-weight: bold; background-color: #e8f5e9;' : 'color: #999;'}" ${titleAttr}>${val > 0 ? val : '-'}</td>`;
-                                }).join('')}
+                const val = r.amenityGuestsMap[String(a.id)];
+                const details = (r.amenityDetailsMap && r.amenityDetailsMap[String(a.id)] && r.amenityDetailsMap[String(a.id)].length > 0)
+                    ? r.amenityDetailsMap[String(a.id)].join(' • ')
+                    : '';
+                const titleAttr = details ? `title="${details.replace(/"/g, '&quot;')}"` : '';
+                return `<td style="${val > 0 ? 'font-weight: bold; background-color: #e8f5e9;' : 'color: #999;'}" ${titleAttr}>${val > 0 ? val : '-'}</td>`;
+            }).join('')}
                                 <td style="font-weight: 600;">${r.dayGuestsCheckIn > 0 ? r.dayGuestsCheckIn : '-'}</td>
                                 <td style="font-weight: 600;">${r.dayGuestsOvernight > 0 ? r.dayGuestsOvernight : '-'}</td>
                                 <td style="font-weight: 600;">${r.dayRoomsOccupied > 0 ? r.dayRoomsOccupied : '0'}</td>
@@ -1346,9 +1372,9 @@ window.AppPage['admin_reports'] = function () {
                         <tr style="background-color: #eaf3ed; font-weight: bold; border-top: 2px solid #1c5c3c;">
                             <td colspan="2" style="text-align: center; font-weight: bold;">TOTAL</td>
                             ${visibleAmenities.map(a => {
-                                const tot = columnTotals[String(a.id)];
-                                return `<td style="font-weight: bold;">${tot > 0 ? tot : 0}</td>`;
-                            }).join('')}
+                const tot = columnTotals[String(a.id)];
+                return `<td style="font-weight: bold;">${tot > 0 ? tot : 0}</td>`;
+            }).join('')}
                             <td style="font-weight: bold;">${grandTotalCheckIn}</td>
                             <td style="font-weight: bold;">${grandTotalOvernight}</td>
                             <td style="font-weight: bold;">${grandTotalRoomsOccupied}</td>
@@ -1712,7 +1738,7 @@ window.AppPage['admin_reports'] = function () {
 
         if (printTimestamp) {
             const cur = new Date();
-            const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
             const m = months[cur.getMonth()];
             const d = String(cur.getDate()).padStart(2, '0');
             const y = cur.getFullYear();
@@ -1874,7 +1900,7 @@ window.AppPage['admin_reports'] = function () {
 
                 Object.values(staffMap).sort((a, b) => b.total - a.total).forEach(staff => {
                     const pct = totalStaffAmount > 0 ? Math.round((staff.total / totalStaffAmount) * 100) : 0;
-                    const actionTags = Array.from(staff.recentActions).slice(0, 3).map(act => 
+                    const actionTags = Array.from(staff.recentActions).slice(0, 3).map(act =>
                         `<span class="rounded bg-black/5 dark:bg-white/5 px-2 py-0.5 text-[0.65rem] font-semibold capitalize text-hp-text-muted">${act}</span>`
                     ).join(' ');
 
@@ -2110,7 +2136,7 @@ window.AppPage['admin_reports'] = function () {
                         padding: 12,
                         cornerRadius: 10,
                         callbacks: {
-                            label: function(context) {
+                            label: function (context) {
                                 const val = context.raw || 0;
                                 const staffObj = sortedStaff[context.dataIndex];
                                 const count = staffObj ? staffObj.count : 0;
@@ -2272,15 +2298,15 @@ window.AppPage['admin_reports'] = function () {
 
         // Update pagination buttons
         const firstBtn = document.getElementById('adminLedgerFirstPageBtn');
-        const prevBtn  = document.getElementById('adminLedgerPrevPageBtn');
-        const nextBtn  = document.getElementById('adminLedgerNextPageBtn');
-        const lastBtn  = document.getElementById('adminLedgerLastPageBtn');
+        const prevBtn = document.getElementById('adminLedgerPrevPageBtn');
+        const nextBtn = document.getElementById('adminLedgerNextPageBtn');
+        const lastBtn = document.getElementById('adminLedgerLastPageBtn');
         const pageNumbersContainer = document.getElementById('adminLedgerPageNumbers');
 
         if (firstBtn) firstBtn.disabled = (ledgerCurrentPage <= 1);
-        if (prevBtn)  prevBtn.disabled  = (ledgerCurrentPage <= 1);
-        if (nextBtn)  nextBtn.disabled  = (ledgerCurrentPage >= totalPages || totalMatching === 0);
-        if (lastBtn)  lastBtn.disabled  = (ledgerCurrentPage >= totalPages || totalMatching === 0);
+        if (prevBtn) prevBtn.disabled = (ledgerCurrentPage <= 1);
+        if (nextBtn) nextBtn.disabled = (ledgerCurrentPage >= totalPages || totalMatching === 0);
+        if (lastBtn) lastBtn.disabled = (ledgerCurrentPage >= totalPages || totalMatching === 0);
 
         if (pageNumbersContainer) {
             pageNumbersContainer.innerHTML = '';
@@ -2410,9 +2436,9 @@ window.AppPage['admin_reports'] = function () {
 
     // ─── Quick Presets Helpers for Date Modal ────────────────────────────────
     function toISODateString(d) {
-        const year  = d.getFullYear();
+        const year = d.getFullYear();
         const month = String(d.getMonth() + 1).padStart(2, '0');
-        const day   = String(d.getDate()).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
         return `${year}-${month}-${day}`;
     }
 
@@ -2429,14 +2455,14 @@ window.AppPage['admin_reports'] = function () {
 
     presetTodayBtn?.addEventListener('click', () => {
         if (modalStartDateInput) modalStartDateInput.value = toISODateString(new Date());
-        if (modalEndDateInput)   modalEndDateInput.value   = '';
+        if (modalEndDateInput) modalEndDateInput.value = '';
     });
 
     presetYesterdayBtn?.addEventListener('click', () => {
         const d = new Date();
         d.setDate(d.getDate() - 1);
         if (modalStartDateInput) modalStartDateInput.value = toISODateString(d);
-        if (modalEndDateInput)   modalEndDateInput.value   = '';
+        if (modalEndDateInput) modalEndDateInput.value = '';
     });
 
     presetThisWeekBtn?.addEventListener('click', () => {
@@ -2448,30 +2474,30 @@ window.AppPage['admin_reports'] = function () {
         end.setDate(start.getDate() + 6);
 
         if (modalStartDateInput) modalStartDateInput.value = toISODateString(start);
-        if (modalEndDateInput)   modalEndDateInput.value   = toISODateString(end);
+        if (modalEndDateInput) modalEndDateInput.value = toISODateString(end);
     });
 
     presetThisMonthBtn?.addEventListener('click', () => {
         const now = new Date();
         const start = new Date(now.getFullYear(), now.getMonth(), 1);
-        const end   = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+        const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
         if (modalStartDateInput) modalStartDateInput.value = toISODateString(start);
-        if (modalEndDateInput)   modalEndDateInput.value   = toISODateString(end);
+        if (modalEndDateInput) modalEndDateInput.value = toISODateString(end);
     });
 
     presetLastMonthBtn?.addEventListener('click', () => {
         const now = new Date();
         const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-        const end   = new Date(now.getFullYear(), now.getMonth(), 0);
+        const end = new Date(now.getFullYear(), now.getMonth(), 0);
 
         if (modalStartDateInput) modalStartDateInput.value = toISODateString(start);
-        if (modalEndDateInput)   modalEndDateInput.value   = toISODateString(end);
+        if (modalEndDateInput) modalEndDateInput.value = toISODateString(end);
     });
 
     presetAllTimeBtn?.addEventListener('click', () => {
         if (modalStartDateInput) modalStartDateInput.value = '';
-        if (modalEndDateInput)   modalEndDateInput.value   = '';
+        if (modalEndDateInput) modalEndDateInput.value = '';
     });
 
     // ─── Date Filter Modal Open & Close ──────────────────────────────────────
@@ -2482,10 +2508,10 @@ window.AppPage['admin_reports'] = function () {
             modalStartDateInput.value = appliedStartDate;
         }
         if (modalEndDateInput && (!modalEndDateInput.value || dateFilterModal.classList.contains('hidden'))) {
-            modalEndDateInput.value   = appliedEndDate;
+            modalEndDateInput.value = appliedEndDate;
         }
         if (modalSessionSelect && (!modalSessionSelect.value || dateFilterModal.classList.contains('hidden'))) {
-            modalSessionSelect.value  = appliedSession;
+            modalSessionSelect.value = appliedSession;
         }
 
         dateFilterModal.classList.remove('hidden');
@@ -2521,14 +2547,14 @@ window.AppPage['admin_reports'] = function () {
     // Reset inside modal (resets back to default: This Month, 24 hrs session)
     resetModalBtn?.addEventListener('click', () => {
         if (modalStartDateInput) modalStartDateInput.value = defaultStartDate;
-        if (modalEndDateInput)   modalEndDateInput.value   = defaultEndDate;
-        if (modalSessionSelect)  modalSessionSelect.value  = '';
+        if (modalEndDateInput) modalEndDateInput.value = defaultEndDate;
+        if (modalSessionSelect) modalSessionSelect.value = '';
     });
 
     // Apply inside modal
     applyModalBtn?.addEventListener('click', () => {
         let startVal = (modalStartDateInput?.value ?? '').trim();
-        let endVal   = (modalEndDateInput?.value   ?? '').trim();
+        let endVal = (modalEndDateInput?.value ?? '').trim();
 
         // If user provided both dates and swapped start/end, auto-correct
         if (startVal && endVal && startVal > endVal) {
@@ -2538,8 +2564,8 @@ window.AppPage['admin_reports'] = function () {
         }
 
         appliedStartDate = startVal;
-        appliedEndDate   = endVal;
-        appliedSession   = modalSessionSelect?.value ?? '';
+        appliedEndDate = endVal;
+        appliedSession = modalSessionSelect?.value ?? '';
 
         updateTriggerButtonUI();
         closeModal();
@@ -2553,7 +2579,7 @@ window.AppPage['admin_reports'] = function () {
         const isActive = hasDate || hasSession;
 
         if (!isActive) {
-            if (dateFilterBtnLabel)  dateFilterBtnLabel.textContent = 'All Time • 24 hrs';
+            if (dateFilterBtnLabel) dateFilterBtnLabel.textContent = 'All Time • 24 hrs';
             if (dateFilterActiveDot) dateFilterActiveDot.classList.add('hidden');
             openModalBtn?.classList.remove('border-emerald-500', 'bg-emerald-50/60', 'dark:bg-emerald-950/30', 'text-emerald-700', 'dark:text-emerald-300');
             return;
@@ -2594,8 +2620,8 @@ window.AppPage['admin_reports'] = function () {
 
     // Set initial values in modal inputs
     if (modalStartDateInput) modalStartDateInput.value = appliedStartDate;
-    if (modalEndDateInput)   modalEndDateInput.value   = appliedEndDate;
-    if (modalSessionSelect)  modalSessionSelect.value  = appliedSession;
+    if (modalEndDateInput) modalEndDateInput.value = appliedEndDate;
+    if (modalSessionSelect) modalSessionSelect.value = appliedSession;
     updateTriggerButtonUI();
 
     [amenityFilter, statusFilter].forEach((input) => {
@@ -2609,12 +2635,12 @@ window.AppPage['admin_reports'] = function () {
             if (amenityFilter) amenityFilter.value = 'all';
             if (statusFilter) statusFilter.value = 'all';
             appliedStartDate = defaultStartDate;
-            appliedEndDate   = defaultEndDate;
-            appliedSession   = '';
+            appliedEndDate = defaultEndDate;
+            appliedSession = '';
 
             if (modalStartDateInput) modalStartDateInput.value = defaultStartDate;
-            if (modalEndDateInput)   modalEndDateInput.value   = defaultEndDate;
-            if (modalSessionSelect)  modalSessionSelect.value  = '';
+            if (modalEndDateInput) modalEndDateInput.value = defaultEndDate;
+            if (modalSessionSelect) modalSessionSelect.value = '';
 
             if (adminLedgerSearchInput) adminLedgerSearchInput.value = '';
             ledgerSearchQuery = '';
@@ -3066,10 +3092,10 @@ window.AppPage['admin_reports'] = function () {
                 <th class="px-3 py-2.5">Amenities</th>
                 <th class="px-3 py-2.5">Status</th>
                 ${isRevenue
-                    ? '<th class="px-3 py-2.5">Payment</th><th class="px-4 py-2.5 text-right">Amount</th>'
-                    : isGuests
-                        ? '<th class="px-3 py-2.5">Session</th><th class="px-4 py-2.5 text-right">Guests</th>'
-                        : '<th class="px-3 py-2.5 text-right">Guests</th><th class="px-4 py-2.5 text-right">Amount</th>'}
+                ? '<th class="px-3 py-2.5">Payment</th><th class="px-4 py-2.5 text-right">Amount</th>'
+                : isGuests
+                    ? '<th class="px-3 py-2.5">Session</th><th class="px-4 py-2.5 text-right">Guests</th>'
+                    : '<th class="px-3 py-2.5 text-right">Guests</th><th class="px-4 py-2.5 text-right">Amount</th>'}
             </tr>
         `;
 
@@ -3747,18 +3773,18 @@ window.AppPage['admin_reports'] = function () {
             metricsHtml = `
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-${Math.min(report.key_metrics.length, 4)}">
                     ${report.key_metrics.map(m => {
-                        let changeClass = 'text-hp-text-muted bg-glass';
-                        if (m.change_type === 'positive') changeClass = 'text-emerald-700 bg-emerald-500/10 border-emerald-500/20';
-                        else if (m.change_type === 'negative') changeClass = 'text-rose-700 bg-rose-500/10 border-rose-500/20';
+                let changeClass = 'text-hp-text-muted bg-glass';
+                if (m.change_type === 'positive') changeClass = 'text-emerald-700 bg-emerald-500/10 border-emerald-500/20';
+                else if (m.change_type === 'negative') changeClass = 'text-rose-700 bg-rose-500/10 border-rose-500/20';
 
-                        return `
+                return `
                             <article class="flex flex-col justify-between rounded-2xl border border-glass-border bg-glass p-5 shadow-glass">
                                 <span class="text-xs font-bold uppercase tracking-wider text-hp-text-muted">${m.label || 'Metric'}</span>
                                 <div class="my-2 text-2xl md:text-3xl font-display font-bold text-hp-text">${m.value || '0'}</div>
                                 ${m.subtext ? `<span class="inline-block self-start rounded-lg border border-glass-border px-2.5 py-1 text-[0.7rem] font-semibold ${changeClass}">${m.subtext}</span>` : ''}
                             </article>
                         `;
-                    }).join('')}
+            }).join('')}
                 </div>
             `;
         }
@@ -3778,13 +3804,13 @@ window.AppPage['admin_reports'] = function () {
                     </div>
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                         ${report.insights.map(item => {
-                            let badgeBg = 'bg-glass text-hp-text-muted';
-                            if (item.badge === 'High Impact') badgeBg = 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30';
-                            else if (item.badge === 'Trend') badgeBg = 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30';
-                            else if (item.badge === 'Opportunity') badgeBg = 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30';
-                            else if (item.badge === 'Alert') badgeBg = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30';
+                let badgeBg = 'bg-glass text-hp-text-muted';
+                if (item.badge === 'High Impact') badgeBg = 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30';
+                else if (item.badge === 'Trend') badgeBg = 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30';
+                else if (item.badge === 'Opportunity') badgeBg = 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30';
+                else if (item.badge === 'Alert') badgeBg = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30';
 
-                            return `
+                return `
                                 <div class="flex flex-col justify-between rounded-2xl border border-glass-border bg-glass-hover/40 p-4 transition-all hover:bg-glass-hover">
                                     <div>
                                         <div class="mb-2 flex items-center justify-between gap-2">
@@ -3795,7 +3821,7 @@ window.AppPage['admin_reports'] = function () {
                                     </div>
                                 </div>
                             `;
-                        }).join('')}
+            }).join('')}
                     </div>
                 </section>
             `;

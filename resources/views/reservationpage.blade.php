@@ -1955,116 +1955,19 @@
                 </div>
 
                 <div class="rp-terms-modal__content">
-                    {{-- 1. Booking and Reservation Policy --}}
-                    <section class="rp-terms-section">
-                        <h3>1. Booking and Reservation Policy</h3>
-                        <ul>
-                            <li><strong>Instant Reservation Confirmation:</strong> Your booking is instantly locked upon completion of the reservation procedure and downpayment submission.</li>
-                            <li><strong>Advance Reservations:</strong> Advance online booking is strongly encouraged to guarantee slot availability for cottages, huts, overnight stays, and private amenities.</li>
-                            <li><strong>Accurate Guest Information:</strong> Guests must supply valid, verifiable contact numbers, full names, and active email addresses to receive check-in passes and reservation notices.</li>
-                            <li><strong>Amenity Capacity Limits:</strong> Each park amenity has an enforced maximum capacity. Any extra visitors beyond the listed limit must be declared and settled at the entrance counter upon arrival.</li>
-                        </ul>
-                    </section>
-
-                    {{-- 2. Payment Policy --}}
-                    <section class="rp-terms-section">
-                        <h3>2. Payment Policy</h3>
-                        <ul>
-                            <li><strong>50% Downpayment Required:</strong> A non-refundable 50% initial downpayment is mandatory to lock and guarantee your reservation slot.</li>
-                            <li><strong>Remaining 50% Balance:</strong> The remaining 50% balance must be settled upon arrival at the park entrance counter before access to reserved amenities is permitted.</li>
-                            <li><strong>Payment Channels:</strong> Online downpayments may be settled via GCash or supported bank transfers. Front-desk payments accept cash and verified e-wallets.</li>
-                            <li><strong>Proof of Payment:</strong> Guests paying online must enter the correct reference number and provide a legible payment screenshot for validation.</li>
-                        </ul>
-                    </section>
-
-                    {{-- 3. Cancellation Policy --}}
-                    <section class="rp-terms-section">
-                        <h3>3. Cancellation Policy</h3>
-                        <ul>
-                            <li><strong>Strictly No Refund:</strong> All deposits, downpayments, and reservation fees are strictly final and non-refundable under normal booking conditions.</li>
-                            <li><strong>Rescheduling Requests:</strong> Rescheduling is allowed if requested at least forty-eight (48) hours prior to the reserved visit date, subject to slot availability and park management approval.</li>
-                            <li><strong>No-Show Policy:</strong> Guests who fail to arrive on their scheduled visit date without prior notice automatically forfeit their slot and deposit.</li>
-                            <li><strong>Force Majeure:</strong> In events of severe storms, typhoons, or natural calamities declared by local authorities, bookings may be rescheduled without extra penalty.</li>
-                        </ul>
-                    </section>
-
-                    {{-- 4. Check-in and Check-out Policy --}}
-                    <section class="rp-terms-section">
-                        <h3>4. Check-in and Check-out Policy</h3>
-                        <ul>
-                            <li><strong>Park Visiting Hours:</strong> Daytime visits run from {{ $daytimeStartFormatted ?? '8:00 AM' }} to {{ $daytimeEndFormatted ?? '5:00 PM' }}. Overnight stays begin at {{ $nighttimeStartFormatted ?? '6:00 PM' }} with check-out at {{ $nighttimeEndFormatted ?? '8:00 AM' }} the following morning.</li>
-                            <li><strong>QR Pass &amp; Valid ID:</strong> Guests must present their generated Booking QR Code (digital or printed) along with at least one valid government or student ID at the entrance counter for express check-in.</li>
-                            <li><strong>Holding Period:</strong> Reserved facilities will be held for up to two (2) hours from the scheduled arrival time. Please notify the park in advance for late arrivals.</li>
-                        </ul>
-                    </section>
-
-                    {{-- 5. Guest Responsibilities --}}
-                    <section class="rp-terms-section">
-                        <h3>5. Guest Responsibilities</h3>
-                        <ul>
-                            <li><strong>Clean As You Go (CLAYGO):</strong> Guests are requested to practice CLAYGO. Segregate and dispose of all food leftovers, bottles, and trash into labeled waste bins before departure.</li>
-                            <li><strong>Supervision of Minors:</strong> Minors and children must be supervised by a responsible adult at all times, especially near swimming pools and riverbanks.</li>
-                            <li><strong>Respectful Conduct:</strong> Courtesy and respect towards fellow park visitors, nature, and park personnel are required. Harassment or violent misconduct is cause for immediate ejection.</li>
-                        </ul>
-                    </section>
-
-                    {{-- 6. Property Damage and Accountability --}}
-                    <section class="rp-terms-section">
-                        <h3>6. Property Damage and Accountability</h3>
-                        <ul>
-                            <li><strong>Damage Liability:</strong> Guests are held financially accountable for any damage, loss, or breakage caused to park property, furniture, or rental gear due to negligence or misuse.</li>
-                            <li><strong>Personal Belongings:</strong> Hinaguan Nature Park management is not liable for lost, stolen, or unattended personal items. Please safeguard your belongings.</li>
-                            <li><strong>Item Turnover:</strong> All rented park utensils, cooking equipment, sports materials, or life jackets must be returned in good condition.</li>
-                        </ul>
-                    </section>
-
-                    {{-- 7. Facility and Safety Rules --}}
-                    <section class="rp-terms-section">
-                        <h3>7. Facility and Safety Rules</h3>
-                        <ul>
-                            @if(isset($parkRules) && $parkRules->count() > 0)
-                                @foreach($parkRules as $rule)
-                                    <li><strong>{{ $rule->rule_name }}:</strong> {{ $rule->rule_descriptions }}</li>
-                                @endforeach
-                            @else
-                                <li><strong>Proper Swimming Pool Attire:</strong> Proper swimwear (rash guards, swim trunks, bathing suits) is required when entering swimming pools. Cotton shirts, denim pants, and undergarments are strictly prohibited in the pool.</li>
-                                <li><strong>Outside Food &amp; Corkage:</strong> Guests may bring outside food and non-alcoholic beverages with zero corkage fee. Free outdoor grilling stations are available (please bring your own charcoal and utensils).</li>
-                                <li><strong>Quiet Hours:</strong> Quiet hours are observed from 10:00 PM to 6:00 AM for the peace and comfort of overnight guests and nature. High-volume sound systems must be lowered.</li>
-                                <li><strong>Pet Policy:</strong> Pets are allowed but must remain leashed and supervised at all times. Owners must clean up after their pets immediately.</li>
-                                <li><strong>Designated Smoking Areas:</strong> Smoking and vaping are only permitted in designated outdoor smoking zones away from cottages and pools.</li>
-                            @endif
-                        </ul>
-                    </section>
-
-                    {{-- 8. Weather and Riverfront Booking Policy --}}
-                    <section class="rp-terms-section">
-                        <h3>8. Weather and Riverfront Booking Policy</h3>
-                        <ul>
-                            <li><strong>Riverfront Safety:</strong> River water levels and currents vary according to rainfall. Park management reserves the right to temporarily close river access during rapid water surges for safety.</li>
-                            <li><strong>Rain or Shine Operations:</strong> Outdoor amenities operate rain or shine unless severe flood alerts or official typhoon warnings are issued.</li>
-                            <li><strong>Life Vests:</strong> Use of personal flotation devices or life vests is strongly encouraged for non-swimmers and children near the river.</li>
-                        </ul>
-                    </section>
-
-                    {{-- 9. Privacy and Personal Information --}}
-                    <section class="rp-terms-section">
-                        <h3>9. Privacy and Personal Information</h3>
-                        <ul>
-                            <li><strong>Data Privacy Compliance:</strong> In accordance with Republic Act 10173 (Data Privacy Act of 2012), guest information is gathered exclusively for reservation processing, QR pass generation, and park safety communication.</li>
-                            <li><strong>Confidentiality:</strong> Your personal information will never be shared, sold, or disclosed to unauthorized third parties without explicit consent.</li>
-                            <li><strong>Data Security:</strong> Reasonable administrative and technical security measures are deployed to safeguard your personal details from unauthorized access.</li>
-                        </ul>
-                    </section>
-
-                    {{-- 10. System Usage Rules --}}
-                    <section class="rp-terms-section">
-                        <h3>10. System Usage Rules</h3>
-                        <ul>
-                            <li><strong>Legitimate Bookings Only:</strong> Creating bogus, spam, or speculative reservations without intention of payment will result in immediate IP banning and customer blacklisting.</li>
-                            <li><strong>Fair Use &amp; Security:</strong> Attempting to tamper with reservation forms, bypass security validations, or use automated bots is illegal and strictly prohibited.</li>
-                            <li><strong>Price &amp; Information Accuracy:</strong> While we endeavor to maintain up-to-date data, park management reserves the right to resolve any clerical errors in pricing or availability prior to booking confirmation.</li>
-                        </ul>
-                    </section>
+                    @if(isset($parkRules) && $parkRules->count() > 0)
+                        @foreach($parkRules as $index => $rule)
+                            <section class="rp-terms-section">
+                                <h3>{{ $index + 1 }}. {{ $rule->rule_name }}</h3>
+                                <p style="margin: 0; white-space: pre-line; line-height: 1.65;">{{ $rule->rule_descriptions }}</p>
+                            </section>
+                        @endforeach
+                    @else
+                        <section class="rp-terms-section">
+                            <h3>Park Rules &amp; Terms</h3>
+                            <p style="margin: 0;">Please follow all Hinaguan Nature Park safety, booking, and cleanliness guidelines during your stay.</p>
+                        </section>
+                    @endif
                 </div>
 
                 <div class="rp-terms-modal__footer">

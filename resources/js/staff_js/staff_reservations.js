@@ -2847,21 +2847,17 @@ window.AppPage['staff_reservations'] = function () {
                 ? String(checkInPrimaryGuest.amenity_id).trim()
                 : (mainAmenitySelect?.value || '').trim();
 
-            // ONLY include amenities with additional per head charges in the capacity tracking feature
-            const amenitiesWithExtraFee = resAmenities.filter(ra => {
-                const am = ra.amenity || ra;
-                return (parseFloat(am.additional_per_head) || 0) > 0;
-            });
-
+            // Include all availed amenities individually (with or without extra-head limits) for accurate per-amenity guest reporting
             const amenityStats = [];
 
-            amenitiesWithExtraFee.forEach(ra => {
+            resAmenities.forEach(ra => {
                 const am = ra.amenity || ra;
                 const amId = String(am.id || ra.amenity_id || ra.id || '');
                 const name = am.amenities_name || ra.amenity_name || 'Amenity';
                 const maxCap = (am.maximum_capacity !== null && am.maximum_capacity !== undefined && am.maximum_capacity !== '')
                     ? parseInt(am.maximum_capacity, 10) : null;
                 const perHeadFee = parseFloat(am.additional_per_head) || 0;
+                const hasPerHeadCharge = perHeadFee > 0;
 
                 let assignedCount = 0;
                 if (hasPrimary && primaryAssignedId && primaryAssignedId === amId) {
@@ -2880,13 +2876,14 @@ window.AppPage['staff_reservations'] = function () {
                         .reduce((sum, g) => sum + (parseInt(g.quantity, 10) || 0), 0);
                 }
 
-                const isFull = maxCap !== null && assignedCount >= maxCap;
+                const isFull = hasPerHeadCharge && maxCap !== null && assignedCount >= maxCap;
 
                 amenityStats.push({
                     amId,
                     name,
                     maxCap,
                     perHeadFee,
+                    hasPerHeadCharge,
                     assignedCount,
                     isFull,
                     freeEntrance: Boolean(ra.free_entrance || am.benefits?.free_entrance),
@@ -2894,24 +2891,14 @@ window.AppPage['staff_reservations'] = function () {
                 });
             });
 
-            const amenitiesWithoutExtraFee = resAmenities.filter(ra => {
-                const am = ra.amenity || ra;
-                return (parseFloat(am.additional_per_head) || 0) <= 0;
-            });
-
-            // Determine ideal default:
-            // 1. If there are amenities with additional per head charges: default is the first non-full one
-            // 2. If that is full or none: default is 'all' (if non-chargeable amenities exist) or '' (no amenity)
-            let idealDefault = amenitiesWithoutExtraFee.length > 0 ? 'all' : '';
-            if (amenityStats.length > 0) {
-                const availableWithCharge = amenityStats.find(a => !a.isFull);
-                idealDefault = availableWithCharge ? availableWithCharge.amId : (amenitiesWithoutExtraFee.length > 0 ? 'all' : '');
-            }
+            // Determine ideal default: first non-full amenity (or first amenity if all have reached capacity)
+            const firstAvailableAmenity = amenityStats.find(a => !a.isFull) || amenityStats[0];
+            const idealDefault = firstAvailableAmenity ? firstAvailableAmenity.amId : '';
 
             let optionsHtml = '';
-            if (amenityStats.length > 0) {
-                amenityStats.forEach(item => {
-                    let capStr = '';
+            amenityStats.forEach(item => {
+                let capStr = '';
+                if (item.hasPerHeadCharge) {
                     if (item.maxCap !== null) {
                         capStr = item.isFull ? `${item.assignedCount}/${item.maxCap} - Full` : `${item.assignedCount}/${item.maxCap}`;
                     } else {
@@ -2919,12 +2906,12 @@ window.AppPage['staff_reservations'] = function () {
                     }
                     const addFee = ` (+₱${item.perHeadFee.toFixed(2)}/extra head)`;
                     optionsHtml += `<option value="${item.amId}">${escapeHtml(item.name)} (${capStr}${addFee})</option>`;
-                });
-            }
+                } else {
+                    capStr = `${item.assignedCount} assigned`;
+                    optionsHtml += `<option value="${item.amId}">${escapeHtml(item.name)} (${capStr})</option>`;
+                }
+            });
 
-            if (amenitiesWithoutExtraFee.length > 0) {
-                optionsHtml += '<option value="all">All Availed Amenities (No Extra Head Charge)</option>';
-            }
             optionsHtml += '<option value="">No amenity</option>';
 
             if (companionAmenitySelect) {
@@ -2933,7 +2920,7 @@ window.AppPage['staff_reservations'] = function () {
                 const curItem = amenityStats.find(a => a.amId === curVal);
                 if (curItem && curItem.isFull) {
                     companionAmenitySelect.value = idealDefault;
-                } else if (curVal === 'all' || curVal === '' || curItem) {
+                } else if (curVal === '' || curItem) {
                     companionAmenitySelect.value = curVal;
                 } else {
                     companionAmenitySelect.value = idealDefault;
@@ -2946,7 +2933,7 @@ window.AppPage['staff_reservations'] = function () {
                 const curItem = amenityStats.find(a => a.amId === curVal);
                 if (curItem && curItem.isFull) {
                     bulkAmenitySelect.value = idealDefault;
-                } else if (curVal === 'all' || curVal === '' || curItem) {
+                } else if (curVal === '' || curItem) {
                     bulkAmenitySelect.value = curVal;
                 } else {
                     bulkAmenitySelect.value = idealDefault;
@@ -2965,10 +2952,9 @@ window.AppPage['staff_reservations'] = function () {
                         const am = ra.amenity || ra;
                         return String(am.id || ra.amenity_id || ra.id || '') === String(curVal);
                     });
-                    const isAllOption = (curVal === 'all') && (amenitiesWithoutExtraFee.length > 0 || resAmenities.length > 0);
                     const isNoAmenity = (curVal === '');
 
-                    if (isValidAmenity || isAllOption || isNoAmenity) {
+                    if (isValidAmenity || isNoAmenity) {
                         chosenMain = curVal;
                     } else {
                         chosenMain = idealDefault;

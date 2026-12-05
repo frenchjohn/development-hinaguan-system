@@ -78,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const cbCancelTermsBtn = document.getElementById('cbCancelTermsBtn');
     const cbProceedTermsBtn = document.getElementById('cbProceedTermsBtn');
 
-    const TERMS_STORAGE_KEY = 'hnp_guest_terms_accepted';
+    const TERMS_STORAGE_KEY = 'hnp_chatbot_terms_accepted';
 
     const hasAcceptedTerms = () => {
         try {
@@ -94,23 +94,47 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) { }
     };
 
+    const clearTermsAccepted = () => {
+        try {
+            sessionStorage.removeItem(TERMS_STORAGE_KEY);
+        } catch (e) { }
+    };
+
     const updateTermsModalUI = () => {
         const accepted = hasAcceptedTerms();
         if (cbAgreeTermsCheckbox) cbAgreeTermsCheckbox.checked = accepted;
         if (cbProceedTermsBtn) cbProceedTermsBtn.disabled = !accepted;
     };
 
-    const openTermsModal = () => {
-        if (!chatbotTermsModal) return;
+    let pendingTermsAction = null;
+    let pendingTermsCancelAction = null;
+
+    const openTermsModal = (onAgree = null, onCancel = null) => {
+        if (!chatbotTermsModal) {
+            if (typeof onAgree === 'function') onAgree();
+            return;
+        }
+        pendingTermsAction = typeof onAgree === 'function' ? onAgree : null;
+        pendingTermsCancelAction = typeof onCancel === 'function' ? onCancel : null;
         updateTermsModalUI();
         chatbotTermsModal.hidden = false;
         chatbotTermsModal.classList.remove('hidden');
+        chatbotTermsModal.style.display = 'flex';
     };
 
-    const closeTermsModal = () => {
+    const closeTermsModal = (runCancel = false) => {
         if (!chatbotTermsModal) return;
         chatbotTermsModal.hidden = true;
         chatbotTermsModal.classList.add('hidden');
+        chatbotTermsModal.style.display = 'none';
+        if (runCancel) {
+            const cancelCb = pendingTermsCancelAction;
+            pendingTermsAction = null;
+            pendingTermsCancelAction = null;
+            if (typeof cancelCb === 'function') {
+                cancelCb();
+            }
+        }
     };
 
     // Date & Session Range Modal elements
@@ -478,6 +502,7 @@ document.addEventListener('DOMContentLoaded', () => {
         isCheckingPayment = false;
         bookingDraft = getInitialDraft();
         localStorage.removeItem(DRAFT_KEY);
+        clearTermsAccepted();
         closeDateModal();
         closeAmenityModal();
         closeGuestModal();
@@ -751,6 +776,10 @@ document.addEventListener('DOMContentLoaded', () => {
         removeProceedPaymentButtons();
         const wrap = document.createElement('div');
         wrap.className = 'chatbot-inline-action-wrap mt-2.5 mb-1 flex flex-col gap-1.5';
+        const notice = document.createElement('p');
+        notice.className = 'm-0 text-[11px] leading-snug text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg px-2.5 py-1.5';
+        notice.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1 text-amber-600"></i>AI may make mistakes — please double-check your dates, amenities, guest count, and contact details before paying.';
+        wrap.appendChild(notice);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'cb-btn-proceed-downpayment inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer';
@@ -1003,6 +1032,17 @@ document.addEventListener('DOMContentLoaded', () => {
                         const btnWrap = createProceedPaymentButton(deposit);
                         msgEl.querySelector('.chatbot-message__body')?.appendChild(btnWrap);
                     }
+                }
+
+                // Show Terms & Conditions modal after guest provides the booking date
+                if (bookingDraft.active && bookingDraft.startDate && !hasAcceptedTerms()) {
+                    openTermsModal(
+                        () => { },
+                        () => {
+                            clearBookingDraft();
+                            addMessage("No problem! Your booking draft was cleared. You can review and agree to our Terms & Conditions anytime when you're ready to book.", true);
+                        }
+                    );
                 }
             } else {
                 addMessage('I apologize, but I encountered an error. Please try again.', true);
@@ -1413,7 +1453,6 @@ document.addEventListener('DOMContentLoaded', () => {
         isPaymentConfirmed = false;
         bookingSuccessCardRendered = false;
         isCheckingPayment = false;
-        markTermsAccepted(); // Accept terms silently so no popup interrupts conversation
 
         bookingDraft.active = true;
         if (!bookingDraft.step) bookingDraft.step = 'date_slot';
@@ -1520,10 +1559,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Step 1 Modal: Open Date & Session Range Choosing Modal (Image 2 Calendar Picker Style)
     const openDateModal = () => {
-        if (!hasAcceptedTerms()) {
-            openTermsModal();
-            return;
-        }
         if (!chatbotDateModal || !cbDateModalBody || !cbDateModalFooter) return;
 
         const todayStr = getOffsetDateString(0);
@@ -2123,6 +2158,16 @@ document.addEventListener('DOMContentLoaded', () => {
             closeDateModal();
         }
 
+        if (!hasAcceptedTerms()) {
+            openTermsModal(
+                () => { },
+                () => {
+                    clearBookingDraft();
+                    addMessage("No problem! Your booking draft was cleared. You can review and agree to our Terms & Conditions anytime when you're ready to book.", true);
+                }
+            );
+        }
+
         const startFmt = formatDateReadable(startDate);
         const endFmt = formatDateReadable(endDate);
         let scheduleDesc = '';
@@ -2688,8 +2733,8 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     // Terms & Conditions Modal listeners
-    cbTermsModalClose?.addEventListener('click', closeTermsModal);
-    cbCancelTermsBtn?.addEventListener('click', closeTermsModal);
+    cbTermsModalClose?.addEventListener('click', () => closeTermsModal(true));
+    cbCancelTermsBtn?.addEventListener('click', () => closeTermsModal(true));
 
     cbAgreeTermsCheckbox?.addEventListener('change', () => {
         if (cbProceedTermsBtn) {
@@ -2698,13 +2743,23 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     cbProceedTermsBtn?.addEventListener('click', () => {
+        if (cbAgreeTermsCheckbox && !cbAgreeTermsCheckbox.checked) {
+            return;
+        }
         markTermsAccepted();
-        closeTermsModal();
-        openDateModal();
+        const nextAction = pendingTermsAction;
+        pendingTermsAction = null;
+        pendingTermsCancelAction = null;
+        closeTermsModal(false);
+        if (typeof nextAction === 'function') {
+            nextAction();
+        } else {
+            openDateModal();
+        }
     });
 
     chatbotTermsModal?.addEventListener('click', (e) => {
-        if (e.target === chatbotTermsModal) closeTermsModal();
+        if (e.target === chatbotTermsModal) closeTermsModal(true);
     });
 
     cbAmenityModalClose?.addEventListener('click', closeAmenityModal);
@@ -2728,7 +2783,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             if (chatbotTermsModal && !chatbotTermsModal.hidden) {
-                closeTermsModal();
+                closeTermsModal(true);
             }
             if (chatbotDateModal && !chatbotDateModal.hidden) {
                 closeDateModal();
@@ -3792,7 +3847,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Check if input is starting booking
     const isStartBookingQuery = (text) => {
-        return /(?:i\s+want\s+to\s+book|gusto\s+(?:ko|kami)\s+mag-?book|pwede\s+mag-?book|book\s+(?:a\s+)?(?:cottage|payag|a-?house|room|cabin|function\s*hall|reservation)|magpa-?reserve\s+ko|book\s+via\s+chat|\/book\b)/i.test(text)
+        return /(?:(?:i\s+want|i'?d\s+like|we\s+want|want)\s+to\s+(?:book|reserve)|make\s+a\s+reservation|book\s+now|gusto\s+(?:ko|kami)\s+(?:mag-?book|magpa-?reserve)|pwede\s+mag-?book|(?:book|reserve)\s+(?:a\s+)?(?:cottage|payag|a-?house|room|cabin|function\s*hall|reservation)|magpa-?reserve\s+ko|book\s+via\s+chat|\/book\b)/i.test(text)
             && !/(?:how\s+to|paano|unsaon)/i.test(text);
     };
 
@@ -4155,7 +4210,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // 3. Secretly Extract & Update Booking Draft (Dates, Amenity, Guest Info)
-        if (isStartBookingQuery(rawMessage) || /^(?:\/book|book\s+via\s+chat)$/i.test(rawMessage)) {
+        const wasBookingActive = Boolean(bookingDraft.active);
+        const wantsToBookViaChat = isStartBookingQuery(rawMessage) || /^(?:\/book|book\s+via\s+chat)$/i.test(rawMessage);
+        if (wantsToBookViaChat) {
             bookingDraft.active = true;
             if (!bookingDraft.step) bookingDraft.step = 'date_slot';
         }

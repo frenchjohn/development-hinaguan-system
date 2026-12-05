@@ -5456,21 +5456,21 @@ window.AppPage['staff_check_ins'] = function () {
         if (selectedAmenities.length >= 1) {
             const primaryAssignedId = primaryAmenitySelect?.value || '';
 
-            // ONLY include amenities with additional per head charges in the capacity tracking feature
-            const amenitiesWithExtraFee = selectedAmenities.filter(am => (parseFloat(am.additional_per_head) || 0) > 0);
+            // Include all availed amenities individually (with or without extra-head limits) for accurate per-amenity guest reporting
             const amenityStats = [];
 
-            amenitiesWithExtraFee.forEach(am => {
+            selectedAmenities.forEach(am => {
                 const amId = String(am.amenity_id || '');
                 const name = am.amenity_name || 'Amenity';
                 const maxCap = (am.max_cap !== null && am.max_cap !== undefined && am.max_cap !== '')
                     ? parseInt(am.max_cap, 10) : null;
                 const perHeadFee = parseFloat(am.additional_per_head) || 0;
+                const hasPerHeadCharge = perHeadFee > 0;
 
                 let assignedCount = 0;
                 if (primaryAssignedId && primaryAssignedId === amId) {
                     assignedCount += 1;
-                } else if (selectedAmenities.length === 1 && (!primaryAssignedId || primaryAssignedId === 'all')) {
+                } else if (selectedAmenities.length === 1 && !primaryAssignedId) {
                     if (typeof checkMainGuestValidation === 'function' && checkMainGuestValidation()) {
                         assignedCount += 1;
                     }
@@ -5486,14 +5486,14 @@ window.AppPage['staff_check_ins'] = function () {
                         .reduce((sum, g) => sum + (parseInt(g.quantity, 10) || 0), 0);
                 }
 
-                const isFull = maxCap !== null && assignedCount >= maxCap;
+                const isFull = hasPerHeadCharge && maxCap !== null && assignedCount >= maxCap;
 
                 amenityStats.push({
                     amId,
                     name,
                     maxCap,
                     perHeadFee,
-                    hasPerHeadCharge: true,
+                    hasPerHeadCharge,
                     assignedCount,
                     isFull,
                     freeEntrance: Boolean(am.free_entrance || am.benefits?.free_entrance),
@@ -5501,21 +5501,14 @@ window.AppPage['staff_check_ins'] = function () {
                 });
             });
 
-            const amenitiesWithoutExtraFee = selectedAmenities.filter(am => (parseFloat(am.additional_per_head) || 0) <= 0);
-
-            // Determine ideal default:
-            // 1. If there are amenities with additional per head charges: default is the first non-full one
-            // 2. If that is full or none: default is 'all' (if non-chargeable amenities exist) or '' (no amenity)
-            let idealDefault = amenitiesWithoutExtraFee.length > 0 ? 'all' : '';
-            if (amenityStats.length > 0) {
-                const availableWithCharge = amenityStats.find(a => !a.isFull);
-                idealDefault = availableWithCharge ? availableWithCharge.amId : (amenitiesWithoutExtraFee.length > 0 ? 'all' : '');
-            }
+            // Determine ideal default: first non-full amenity (or first amenity if all have reached capacity)
+            const firstAvailableAmenity = amenityStats.find(a => !a.isFull) || amenityStats[0];
+            const idealDefault = firstAvailableAmenity ? firstAvailableAmenity.amId : '';
 
             let optionsHtml = '';
-            if (amenityStats.length > 0) {
-                amenityStats.forEach(item => {
-                    let capStr = '';
+            amenityStats.forEach(item => {
+                let capStr = '';
+                if (item.hasPerHeadCharge) {
                     if (item.maxCap !== null) {
                         capStr = item.isFull ? `${item.assignedCount}/${item.maxCap} - Full` : `${item.assignedCount}/${item.maxCap}`;
                     } else {
@@ -5523,12 +5516,12 @@ window.AppPage['staff_check_ins'] = function () {
                     }
                     const addFee = ` (+₱${formatPeso(item.perHeadFee)}/extra head)`;
                     optionsHtml += `<option value="${item.amId}">${escapeHtml(item.name)} (${capStr}${addFee})</option>`;
-                });
-            }
+                } else {
+                    capStr = `${item.assignedCount} assigned`;
+                    optionsHtml += `<option value="${item.amId}">${escapeHtml(item.name)} (${capStr})</option>`;
+                }
+            });
 
-            if (amenitiesWithoutExtraFee.length > 0) {
-                optionsHtml += '<option value="all">All Availed Amenities (No Extra Head Charge)</option>';
-            }
             optionsHtml += '<option value="">No amenity</option>';
 
             if (companionAmenitySelect) {
@@ -5537,7 +5530,7 @@ window.AppPage['staff_check_ins'] = function () {
                 const curItem = amenityStats.find(a => a.amId === curVal);
                 if (curItem && curItem.isFull) {
                     companionAmenitySelect.value = idealDefault;
-                } else if (curVal === 'all' || curVal === '' || curItem) {
+                } else if (curVal === '' || curItem) {
                     companionAmenitySelect.value = curVal;
                 } else {
                     companionAmenitySelect.value = idealDefault;
@@ -5550,7 +5543,7 @@ window.AppPage['staff_check_ins'] = function () {
                 const curItem = amenityStats.find(a => a.amId === curVal);
                 if (curItem && curItem.isFull) {
                     bulkAmenitySelect.value = idealDefault;
-                } else if (curVal === 'all' || curVal === '' || curItem) {
+                } else if (curVal === '' || curItem) {
                     bulkAmenitySelect.value = curVal;
                 } else {
                     bulkAmenitySelect.value = idealDefault;
@@ -5561,7 +5554,7 @@ window.AppPage['staff_check_ins'] = function () {
                 const curVal = groupEditAmenitySelect.value;
                 groupEditAmenitySelect.innerHTML = optionsHtml;
                 const curItem = amenityStats.find(a => a.amId === curVal);
-                if (curVal === 'all' || curVal === '' || curItem) {
+                if (curVal === '' || curItem) {
                     groupEditAmenitySelect.value = curVal;
                 }
             }
@@ -5576,10 +5569,9 @@ window.AppPage['staff_check_ins'] = function () {
                 let chosenPrimary = '';
                 if (wasInitialized) {
                     const isValidAmenity = curVal && selectedAmenities.some(a => String(a.amenity_id) === String(curVal));
-                    const isAllOption = (curVal === 'all') && (amenitiesWithoutExtraFee.length > 0 || selectedAmenities.length > 0);
                     const isNoAmenity = (curVal === '');
 
-                    if (isValidAmenity || isAllOption || isNoAmenity) {
+                    if (isValidAmenity || isNoAmenity) {
                         chosenPrimary = curVal;
                     } else {
                         chosenPrimary = idealDefault;
