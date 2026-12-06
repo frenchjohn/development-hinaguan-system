@@ -429,6 +429,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     parsed.amenities = parsed.amenity ? [parsed.amenity] : [];
                 }
                 if (!parsed.startSlot && parsed.slot) parsed.startSlot = parsed.slot;
+                if (!parsed.startSlot && parsed.tentativeSlot) parsed.startSlot = parsed.tentativeSlot;
+                if (!parsed.endSlot && parsed.tentativeEndSlot) parsed.endSlot = parsed.tentativeEndSlot;
                 if (!parsed.endSlot && parsed.slot) parsed.endSlot = parsed.slot;
                 if (!parsed.dayCount) parsed.dayCount = 1;
                 if (!parsed.daysSpan) parsed.daysSpan = 1;
@@ -1349,6 +1351,49 @@ document.addEventListener('DOMContentLoaded', () => {
     // ─────────────────────────────────────────────────────────────
     // Conversational Guest Info Parser (NLP)
     // ─────────────────────────────────────────────────────────────
+    const isValidPersonName = (candidate) => {
+        if (!candidate || typeof candidate !== 'string') return false;
+        const cand = candidate.trim();
+        if (cand.length < 2 || cand.length > 50) return false;
+        // Strictly forbid digits and symbols (only letters, spaces, hyphens, apostrophes, periods)
+        if (/[0-9]/.test(cand) || /[^\p{L}\s.'-]/u.test(cand)) return false;
+        if (isConversationalWordOrPhrase(cand)) return false;
+
+        const words = cand.split(/\s+/).filter(Boolean);
+        if (words.length < 1 || words.length > 4) return false;
+
+        const jokeOrDummyWords = new Set([
+            'asdf', 'asda', 'asd', 'qwer', 'qwert', 'qwerty', 'zxcv', 'zxcvb', 'zxcvbn',
+            'hjkl', 'uiop', 'fghj', 'jkl', 'haha', 'hehe', 'hihi', 'hoho', 'lolo', 'meme',
+            'troll', 'joke', 'fake', 'dummy', 'test', 'testing', 'sample', 'none', 'null',
+            'anon', 'anonymous', 'nobody', 'someone', 'wala', 'secret', 'sikreto', 'ewan',
+            'ambot', 'basta', 'pogi', 'ganda', 'gwapo', 'gwapa', 'boang', 'buang', 'yawa',
+            'gago', 'tanga', 'bobo', 'ulol', 'puta', 'shit', 'fuck', 'bitch', 'admin',
+            'guest', 'user', 'customer', 'client', 'name', 'fullname', 'unknown', 'na'
+        ]);
+        const mashPatterns = /(?:asdf|sdfg|dfgh|fghj|ghjk|hjkl|qwer|wert|erty|rtyu|tyui|yuio|uiop|zxcv|xcvb|cvbn|vbnm|fdsa|lkjh|rewq|poiu|mnbv|asda|sdfs|fghf|zxcz|qweq)/i;
+        const badConsonantBigrams = /(?:fh|hs|fs|dg|sd|bf|cg|df|fg|gj|hk|jk|kl|kp|kz|mj|mk|mx|pq|px|qd|qf|qg|qh|qj|qk|ql|qm|qn|qp|qr|qs|qt|qv|qw|qx|qy|qz|sx|sz|vb|vc|vd|vf|vg|vh|vj|vk|vl|vm|vn|vp|vq|vr|vs|vt|vw|vx|vy|vz|wb|wc|wd|wf|wg|wj|wk|wm|wp|wq|wv|wx|wz|xb|xc|xd|xf|xg|xh|xj|xk|xl|xm|xn|xp|xq|xr|xs|xt|xv|xw|xz|zb|zc|zd|zf|zg|zh|zj|zk|zl|zm|zn|zp|zq|zr|zs|zt|zv|zw|zx)/ig;
+
+        for (const w of words) {
+            const lettersOnly = w.toLowerCase().replace(/[^\p{L}]/gu, '');
+            const len = lettersOnly.length;
+            if (len === 1) {
+                if (/^[a-z]\.$/i.test(w)) continue;
+                return false;
+            }
+            if (jokeOrDummyWords.has(lettersOnly)) return false;
+            if (/([a-z])\1{2,}/.test(lettersOnly)) return false;
+            if (len >= 3 && !/[aeiouy]/.test(lettersOnly)) return false;
+            if (/[^aeiouy]{5,}/.test(lettersOnly)) return false;
+            if (len >= 5 && /([a-z]{2,3})\1{1,}[a-z]{0,2}$/.test(lettersOnly)) return false;
+            if (len >= 4 && mashPatterns.test(lettersOnly)) return false;
+            const badMatches = lettersOnly.match(badConsonantBigrams);
+            if (len >= 6 && badMatches && badMatches.length >= 2) return false;
+            if (len >= 5 && /(?:fh|hs|fs|dg|sd|vj|zx|qx|xz|jk|kl|kj)/i.test(lettersOnly)) return false;
+        }
+        return true;
+    };
+
     const isRealPhilippinePhone = (phone) => {
         if (!phone || typeof phone !== 'string') return false;
         const clean = phone.replace(/\D/g, '');
@@ -1382,12 +1427,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const parseGuestInfoFromText = (text) => {
         if (!text || typeof text !== 'string') return null;
 
-        // Mobile: 09171234567, +639171234567, 639171234567, 0917 123 4567
-        const phoneMatch = text.match(/(?:(?:\+?63\s*9|09)\d{2}[\s\-]?\d{3}[\s\-]?\d{4}|\b(?:09|639)\d{9}\b)/);
+        // Mobile: Strictly 11 digits starting with 09 (e.g. 09171234567 or 0917 123 4567)
+        const phoneMatch = text.match(/\b(09\d{2}[\s\-]?\d{3}[\s\-]?\d{4}|09\d{9})\b/);
         let phone = null;
         if (phoneMatch) {
-            let clean = phoneMatch[0].replace(/[\s\-\+\(\)]/g, '');
-            if (clean.startsWith('639')) clean = '0' + clean.slice(2);
+            const clean = phoneMatch[1].replace(/[\s\-]/g, '');
             if (isRealPhilippinePhone(clean)) {
                 phone = clean;
             }
@@ -1439,32 +1483,27 @@ document.addEventListener('DOMContentLoaded', () => {
         const trimmed = text.replace(/^(?:it'?s|its)\s+/i, '').trim();
 
         // 1. Explicit introduction pattern
-        const explicitNameMatch = text.match(/(?:my\s+name\s+is|name\s*(?:is|:)|call\s+me)\s+([A-Za-z\s\.\'-]{2,50})/i)
-            || text.match(/(?:ako\s*(?:po)?\s*(?:diay)?\s+si)\s+([A-Za-z\s\.\'-]{2,50})/i)
-            || text.match(/(?:ngalan\s*nako\s*(?:kay|si)|akong\s*ngalan\s*(?:kay|si))\s+([A-Za-z\s\.\'-]{2,50})/i)
-            || text.match(/(?:pangalan\s*ko\s*(?:ay|si)|ang\s*pangalan\s*ko\s*(?:ay|si))\s+([A-Za-z\s\.\'-]{2,50})/i);
+        const explicitNameMatch = text.match(/(?:my\s+name\s+is|name\s*(?:is|:)|call\s+me)\s+([^\n\r,;?!]{2,50})/i)
+            || text.match(/(?:ako\s*(?:po)?\s*(?:diay)?\s+si)\s+([^\n\r,;?!]{2,50})/i)
+            || text.match(/(?:ngalan\s*nako\s*(?:kay|si)|akong\s*ngalan\s*(?:kay|si))\s+([^\n\r,;?!]{2,50})/i)
+            || text.match(/(?:pangalan\s*ko\s*(?:ay|si)|ang\s*pangalan\s*ko\s*(?:ay|si))\s+([^\n\r,;?!]{2,50})/i);
 
         if (explicitNameMatch) {
             let cand = explicitNameMatch[1].trim();
-            cand = cand.split(/[\.,;\?!]|(?:\b(?:and|ug|at|my|number|phone|email)\b)/i)[0].trim();
-            const words = cand.split(/\s+/).filter(Boolean);
-            if (words.length >= 1 && words.length <= 4 && cand.length >= 2 && cand.length <= 50) {
-                if (!isConversationalWordOrPhrase(cand)) {
-                    name = words.map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
-                }
+            cand = cand.split(/(?:\b(?:and|ug|at|my|number|phone|email)\b)/i)[0].trim();
+            if (isValidPersonName(cand)) {
+                const words = cand.split(/\s+/).filter(Boolean);
+                name = words.map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
             }
         } else if (bookingDraft.step === 'guest_info' && bookingDraft.guest_field === 'name' && (!bookingDraft.guest || !bookingDraft.guest.name) && !phone && !email) {
             // 2. Only if the assistant actively asked for the Full Name
             const words = trimmed.split(/\s+/).filter(Boolean);
-            const hasDigits = /\d/.test(trimmed);
             const hasAmenity = /\b(?:payag|cottage|ahouse|house|function|hall)\b/i.test(trimmed);
             const hasDate = /\b(?:today|tomorrow|tonight|ugma|bukas|karon|nov|dec|jan|feb)\b/i.test(trimmed);
             const isCancelOrStop = /\b(?:stop|cancel|clean|clear|reset|wait|no)\b/i.test(trimmed);
 
-            if (!hasDigits && !hasAmenity && !hasDate && !isCancelOrStop && words.length >= 1 && words.length <= 4 && trimmed.length >= 2 && trimmed.length <= 50) {
-                if (!isConversationalWordOrPhrase(trimmed)) {
-                    name = words.map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
-                }
+            if (!hasAmenity && !hasDate && !isCancelOrStop && isValidPersonName(trimmed)) {
+                name = words.map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
             }
         }
 
@@ -2351,12 +2390,26 @@ document.addEventListener('DOMContentLoaded', () => {
             chatbotAmenityModalSubtitle.textContent = `Available for ${startFmt} [${startSlot}] → ${endFmt} [${endSlot}] (${staySummary})`;
         }
 
-        const counts = {
-            all: availableAmenities.length,
-            cottage: availableAmenities.filter(a => a.category === 'Cottage').length,
-            payag: availableAmenities.filter(a => a.category === 'Payag').length,
-            ahouse: availableAmenities.filter(a => a.category === 'A-House').length,
-            hall: availableAmenities.filter(a => a.category === 'Function Hall').length,
+        const categoryCounts = new Map();
+        availableAmenities.forEach((a) => {
+            const cat = (a.category || 'Other').trim();
+            categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
+        });
+
+        const standardOrder = ['Cottage', 'Payag', 'A-House', 'Function Hall'];
+        const orderedCategories = [
+            ...standardOrder.filter(cat => categoryCounts.has(cat)),
+            ...[...categoryCounts.keys()].filter(cat => !standardOrder.includes(cat)).sort((a, b) => a.localeCompare(b))
+        ];
+
+        const getCategoryTabMeta = (category) => {
+            switch (category) {
+                case 'Cottage': return { label: 'Cottages', icon: 'bi-house' };
+                case 'Payag': return { label: 'Payags', icon: 'bi-tree' };
+                case 'A-House': return { label: 'A-Houses', icon: 'bi-house-door' };
+                case 'Function Hall': return { label: 'Function Halls', icon: 'bi-building' };
+                default: return { label: category, icon: 'bi-tag' };
+            }
         };
 
         const getCategoryIconHtml = (category) => {
@@ -2364,32 +2417,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 case 'Payag': return '<i class="bi bi-tree text-emerald-600"></i>';
                 case 'A-House': return '<i class="bi bi-house-door text-teal-600"></i>';
                 case 'Function Hall': return '<i class="bi bi-building text-indigo-600"></i>';
-                default: return '<i class="bi bi-house text-emerald-700"></i>';
+                case 'Cottage': return '<i class="bi bi-house text-emerald-700"></i>';
+                default: return '<i class="bi bi-tag text-emerald-600"></i>';
             }
         };
+
+        const dynamicTabsHtml = orderedCategories.map((cat) => {
+            const count = categoryCounts.get(cat) || 0;
+            const meta = getCategoryTabMeta(cat);
+            return `
+                <button type="button" class="chatbot-tab-btn" data-cat="${escapeHtml(cat)}">
+                    <i class="bi ${meta.icon} me-1"></i> ${escapeHtml(meta.label)} <span class="chatbot-tab-count">${count}</span>
+                </button>`;
+        }).join('');
 
         cbAmenityModalBody.innerHTML = `
             <!-- Category Filter Tabs -->
             <div class="chatbot-category-tabs" id="cbModalCategoryTabs">
                 <button type="button" class="chatbot-tab-btn is-active" data-cat="all">
-                    <i class="bi bi-grid-fill me-1"></i> All Available <span class="chatbot-tab-count">${counts.all}</span>
+                    <i class="bi bi-grid-fill me-1"></i> All Available <span class="chatbot-tab-count">${availableAmenities.length}</span>
                 </button>
-                ${counts.cottage > 0 ? `
-                <button type="button" class="chatbot-tab-btn" data-cat="Cottage">
-                    <i class="bi bi-house me-1"></i> Cottages <span class="chatbot-tab-count">${counts.cottage}</span>
-                </button>` : ''}
-                ${counts.payag > 0 ? `
-                <button type="button" class="chatbot-tab-btn" data-cat="Payag">
-                    <i class="bi bi-tree me-1"></i> Payags <span class="chatbot-tab-count">${counts.payag}</span>
-                </button>` : ''}
-                ${counts.ahouse > 0 ? `
-                <button type="button" class="chatbot-tab-btn" data-cat="A-House">
-                    <i class="bi bi-house-door me-1"></i> A-Houses <span class="chatbot-tab-count">${counts.ahouse}</span>
-                </button>` : ''}
-                ${counts.hall > 0 ? `
-                <button type="button" class="chatbot-tab-btn" data-cat="Function Hall">
-                    <i class="bi bi-building me-1"></i> Function Halls <span class="chatbot-tab-count">${counts.hall}</span>
-                </button>` : ''}
+                ${dynamicTabsHtml}
             </div>
 
             <!-- Responsive Amenities Grid -->
@@ -2410,7 +2458,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const gridContainer = cbAmenityModalBody.querySelector('#cbModalGrid');
         const cancelBtn = cbAmenityModalFooter.querySelector('#cbModalCancelBtn');
+        const tabsContainer = cbAmenityModalBody.querySelector('#cbModalCategoryTabs');
         const tabBtns = cbAmenityModalBody.querySelectorAll('#cbModalCategoryTabs .chatbot-tab-btn');
+
+        if (tabsContainer) {
+            tabsContainer.addEventListener('wheel', (e) => {
+                if (tabsContainer.scrollWidth > tabsContainer.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                    e.preventDefault();
+                    tabsContainer.scrollLeft += e.deltaY;
+                }
+            }, { passive: false });
+        }
 
         let currentCat = 'all';
 
@@ -2433,7 +2491,11 @@ document.addEventListener('DOMContentLoaded', () => {
             filtered.forEach(am => {
                 const item = document.createElement('div');
                 item.className = 'chatbot-amenity-item chatbot-amenity-item--display';
-                item.style.cursor = 'default';
+                item.style.cursor = 'pointer';
+                item.style.transition = 'border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease';
+                item.setAttribute('role', 'button');
+                item.setAttribute('tabindex', '0');
+                item.setAttribute('title', 'Click to view details & photos');
                 item.dataset.amenityId = String(am.id);
 
                 const badgeHtml = '<span class="chatbot-badge chatbot-badge--avail"><i class="bi bi-check-circle-fill me-1"></i> Available</span>';
@@ -2466,7 +2528,123 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                 `;
 
+                item.addEventListener('click', () => openAmenityDetailModal(am));
+                item.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openAmenityDetailModal(am);
+                    }
+                });
+
                 gridContainer.appendChild(item);
+            });
+        };
+
+        const openAmenityDetailModal = (am) => {
+            const existing = document.getElementById('cbAmenityDetailModal');
+            if (existing) existing.remove();
+
+            const imgs = Array.isArray(am.images) && am.images.length > 0
+                ? am.images
+                : (am.image ? [am.image] : []);
+
+            const dayRate = Number(am.daytime_price || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const nightRate = Number(am.nighttime_price || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const stayRate = Number(am.price || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const extraHead = Number(am.additional_per_head || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            const detailInclusions = [];
+            detailInclusions.push(`<span class="chatbot-feature-pill"><i class="bi bi-people me-1"></i> ${am.minimum_capacity || 1}–${am.maximum_capacity || 10} pax</span>`);
+            if (am.is_aircon) detailInclusions.push('<span class="chatbot-feature-pill"><i class="bi bi-snow me-1"></i> Aircon</span>');
+            if (am.free_entrance) detailInclusions.push('<span class="chatbot-feature-pill"><i class="bi bi-ticket-perforated me-1"></i> Free Entrance</span>');
+            if (am.free_pool) detailInclusions.push('<span class="chatbot-feature-pill"><i class="bi bi-water me-1"></i> Free Pool</span>');
+
+            const modalEl = document.createElement('div');
+            modalEl.id = 'cbAmenityDetailModal';
+            modalEl.style.cssText = 'position:fixed;inset:0;z-index:100050;background:rgba(15,23,42,0.6);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:1rem;';
+
+            modalEl.innerHTML = `
+                <div style="background:#ffffff;border-radius:1rem;max-width:620px;width:100%;max-height:90vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 48px rgba(0,0,0,0.22);border:1px solid #d1fae5;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:0.9rem 1.25rem;border-bottom:1px solid #e5e7eb;background:#f8fafc;">
+                        <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+                            <h3 style="margin:0;font-size:1.05rem;font-weight:700;color:#0d2c1d;">${escapeHtml(am.name)}</h3>
+                            <span class="chatbot-badge chatbot-badge--avail"><i class="bi bi-check-circle-fill me-1"></i> Available</span>
+                        </div>
+                        <button type="button" id="cbDetailCloseBtn" aria-label="Close" style="background:none;border:none;font-size:1.25rem;color:#64748b;cursor:pointer;line-height:1;padding:0.2rem 0.4rem;">&times;</button>
+                    </div>
+                    <div style="padding:1.15rem 1.25rem;overflow-y:auto;display:flex;flex-direction:column;gap:0.95rem;">
+                        ${imgs.length > 0
+                            ? `<div>
+                                   <div style="width:100%;height:260px;border-radius:0.75rem;overflow:hidden;border:1px solid #d1fae5;background:#f1f5f9;">
+                                       <img id="cbDetailMainImg" src="${escapeHtml(imgs[0])}" alt="${escapeHtml(am.name)}" style="width:100%;height:100%;object-fit:cover;display:block;">
+                                   </div>
+                                   ${imgs.length > 1 ? `
+                                   <div style="display:flex;gap:0.45rem;overflow-x:auto;margin-top:0.55rem;padding-bottom:0.2rem;">
+                                       ${imgs.map((src, idx) => `
+                                           <button type="button" class="cb-detail-thumb-btn" data-src="${escapeHtml(src)}" style="width:68px;height:52px;flex-shrink:0;border-radius:0.5rem;overflow:hidden;border:2px solid ${idx === 0 ? '#059669' : '#e2e8f0'};padding:0;cursor:pointer;background:#fff;">
+                                               <img src="${escapeHtml(src)}" alt="${escapeHtml(am.name)} photo ${idx + 1}" style="width:100%;height:100%;object-fit:cover;display:block;">
+                                           </button>
+                                       `).join('')}
+                                   </div>` : ''}
+                               </div>`
+                            : `<div style="width:100%;height:160px;border-radius:0.75rem;border:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;font-size:0.85rem;color:#64748b;background:#f8fafc;">No photos uploaded yet</div>`
+                        }
+
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0.55rem;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:0.75rem;padding:0.75rem 0.9rem;">
+                            <div>
+                                <div style="font-size:0.7rem;color:#047857;font-weight:600;text-transform:uppercase;">Selected Stay</div>
+                                <div style="font-size:1.05rem;font-weight:800;color:#065f46;">₱${stayRate}</div>
+                                <div style="font-size:0.68rem;color:#059669;">${escapeHtml(staySummary)}</div>
+                            </div>
+                            <div>
+                                <div style="font-size:0.7rem;color:#047857;font-weight:600;text-transform:uppercase;">Daytime Rate</div>
+                                <div style="font-size:0.95rem;font-weight:700;color:#0d2c1d;">₱${dayRate}</div>
+                            </div>
+                            <div>
+                                <div style="font-size:0.7rem;color:#047857;font-weight:600;text-transform:uppercase;">Overnight Rate</div>
+                                <div style="font-size:0.95rem;font-weight:700;color:#0d2c1d;">₱${nightRate}</div>
+                            </div>
+                            ${Number(am.additional_per_head || 0) > 0 ? `
+                            <div>
+                                <div style="font-size:0.7rem;color:#047857;font-weight:600;text-transform:uppercase;">Extra Head</div>
+                                <div style="font-size:0.95rem;font-weight:700;color:#0d2c1d;">₱${extraHead}</div>
+                            </div>` : ''}
+                        </div>
+
+                        <div class="chatbot-amenity-features" style="gap:0.35rem;">
+                            ${detailInclusions.join('')}
+                        </div>
+
+                        <div>
+                            <div style="font-size:0.78rem;font-weight:700;color:#0d2c1d;margin-bottom:0.25rem;">Description</div>
+                            <p style="margin:0;font-size:0.84rem;line-height:1.5;color:#334155;">${escapeHtml(am.description || 'No description provided.')}</p>
+                        </div>
+                    </div>
+                    <div style="padding:0.75rem 1.25rem;border-top:1px solid #e5e7eb;background:#f8fafc;display:flex;justify-content:flex-end;">
+                        <button type="button" id="cbDetailBackBtn" class="chatbot-action-btn chatbot-action-btn--secondary" style="padding:0.45rem 1.1rem;width:auto;">
+                            <i class="bi bi-arrow-left me-1"></i> Back to List
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(modalEl);
+
+            const closeDetail = () => modalEl.remove();
+            modalEl.querySelector('#cbDetailCloseBtn')?.addEventListener('click', closeDetail);
+            modalEl.querySelector('#cbDetailBackBtn')?.addEventListener('click', closeDetail);
+            modalEl.addEventListener('click', (e) => {
+                if (e.target === modalEl) closeDetail();
+            });
+
+            const mainImgEl = modalEl.querySelector('#cbDetailMainImg');
+            const thumbBtns = modalEl.querySelectorAll('.cb-detail-thumb-btn');
+            thumbBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    if (mainImgEl) mainImgEl.src = btn.getAttribute('data-src') || '';
+                    thumbBtns.forEach((b) => { b.style.borderColor = '#e2e8f0'; });
+                    btn.style.borderColor = '#059669';
+                });
             });
         };
 
@@ -4444,7 +4622,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!isSwapAction && (/(?:cottage|payag|a-?\s*h+ouse|cabin|function\s*hall|hall)\s*\d*/i.test(lower) || /\b(?:kanang\s+|number\s+|unit\s+|ang\s+)?([1-8])\s*(?:nalang|lang|nalng)?\b/i.test(lower))) {
             const isTentativeAm = /\b(?:think|better|right\??|what\s+about|how\s+about|is\s+it\s+good|availab|pwede\s+ba|pwede\s+kaha|magkano|how\s+much|pila|unsa|ano|\?|siguro|tingin\s+mo|nindot\s+ba|can\s+u\s+add|add\s+more|like|image|images|photo|photos|pic|pics|picture|pictures|looks?\s+like|see\s+the|show\s+me)\b/i.test(lower)
-                || (!isExplicitSwitch && !isExplicitAdd && !/\b(?:yes|sure|reserve|book|i'?ll\s+take|i\s+will\s+take|let'?s\s+go\s+with|confirm(?:ed)?|kunin\s+ko|i-?reserve|kuhaon|pilion|add\s+(?:cottage|payag|a-?house|it)|switch\s+to)\b/i.test(lower));
+                || (!isExplicitSwitch && !isExplicitAdd && !/\b(?:yes|sure|reserve|book|want|i\s+want|we\s+want|give\s+me|pick|select|avail|choose|i'?ll\s+take|i\s+will\s+take|let'?s\s+go\s+with|confirm(?:ed)?|kunin\s+ko|i-?reserve|kuhaon|pilion|add\s+(?:cottage|payag|a-?house|it)|switch\s+to)\b/i.test(lower));
 
             if (cachedAmenities && Array.isArray(cachedAmenities)) {
                 const cleanLower = lower.replace(/[-\s]/g, '');

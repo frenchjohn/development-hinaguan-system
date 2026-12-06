@@ -761,6 +761,22 @@ class GuestChatbotController extends Controller
 
         // 3. Deliver Output or Local Intelligent Concierge Engine
         if (!empty($rawReply)) {
+            $storedStartDate = $bookingDraft['startDate'] ?? ($bookingDraft['date'] ?? null);
+            $storedEndDate = $bookingDraft['endDate'] ?? $storedStartDate;
+            $storedStartSlot = $bookingDraft['startSlot'] ?? ($bookingDraft['slot'] ?? null);
+            $storedEndSlot = $bookingDraft['endSlot'] ?? $storedStartSlot;
+            $hasStoredCompleteSchedule = !empty($storedStartDate)
+                && !empty($storedStartSlot)
+                && ($storedEndDate === $storedStartDate || !empty($storedEndSlot));
+
+            if (
+                $hasStoredCompleteSchedule
+                && preg_match('/(?:which\s+(?:schedule|session|tour)|would\s+you\s+(?:like|prefer)\s*[—\-:]?\s*(?:\*\*)?(?:daytime|nighttime|overnight)|daytime\s*,\s*nighttime\/overnight\s*,\s*or\s*24\s*hours|daytime\s+or\s+nighttime|what\s+date\s+(?:are\s+you|would\s+you))/i', $rawReply)
+            ) {
+                $rawReply = $this->generateDirectFallbackResponse($userMessage, $bookingDraft);
+                $activeModel = 'local/schedule-guard';
+            }
+
             $reply = $this->cleanChatbotReply($rawReply, $userMessage, $bookingDraft);
             $this->proactivelyExtractProposedBookingDetails($reply, $bookingDraft);
             return response()->json([
@@ -1708,18 +1724,39 @@ class GuestChatbotController extends Controller
             $amNames = array_map(fn($a) => $a['name'] ?? 'Amenity', $bookingDraft['amenities']);
             $amNamesStr = implode(', ', $amNames);
             $sdFmt = !empty($bookingDraft['startDate']) ? Carbon::parse($bookingDraft['startDate'])->format('F j, Y') : null;
+            $edRaw = $bookingDraft['endDate'] ?? ($bookingDraft['startDate'] ?? null);
             $sl = $bookingDraft['startSlot'] ?? ($bookingDraft['slot'] ?? 'Daytime');
-            $isNight = $sl === 'Nighttime';
-            $tourName = $isNight ? 'Overnight' : 'Daytime';
+            $esl = $bookingDraft['endSlot'] ?? $sl;
+            $isWholeDay = !empty($bookingDraft['startDate']) && $edRaw === $bookingDraft['startDate'] && $sl === 'Daytime' && $esl === 'Nighttime';
+            $isMultiDay = !empty($bookingDraft['startDate']) && !empty($edRaw) && $edRaw !== $bookingDraft['startDate'];
+            $isNight = !$isWholeDay && $sl === 'Nighttime';
+            $tourName = $isWholeDay ? '24 Hours (Whole Day)' : ($isNight ? 'Overnight' : 'Daytime');
             $tot = array_sum(array_map(fn($a) => (float) ($a['price'] ?? 0), $bookingDraft['amenities']));
             $totFmt = "₱" . number_format($tot, 2);
-            $schedPartEn = $sdFmt ? " on **{$sdFmt} – {$tourName}**" : "";
-            $schedPartBis = $sdFmt ? " para sa imong pagbisita sa **{$sdFmt} – {$tourName}**" : "";
-            $schedPartTag = $sdFmt ? " para sa inyong pagbisita sa **{$sdFmt} – {$tourName}**" : "";
+            if ($isMultiDay && $sdFmt) {
+                $edFmt = Carbon::parse($edRaw)->format('F j, Y');
+                $schedPartEn = " from **{$sdFmt} ({$sl}) to {$edFmt} ({$esl})**";
+                $schedPartBis = " gikan **{$sdFmt} ({$sl}) hangtod {$edFmt} ({$esl})**";
+                $schedPartTag = " mula **{$sdFmt} ({$sl}) hanggang {$edFmt} ({$esl})**";
+            } else {
+                $schedPartEn = $sdFmt ? " on **{$sdFmt} – {$tourName}**" : "";
+                $schedPartBis = $sdFmt ? " para sa imong pagbisita sa **{$sdFmt} – {$tourName}**" : "";
+                $schedPartTag = $sdFmt ? " para sa inyong pagbisita sa **{$sdFmt} – {$tourName}**" : "";
+            }
 
             $hasPhone = !empty($bookingDraft['guest']['phone']);
             $phoneStr = $hasPhone ? $bookingDraft['guest']['phone'] : '';
             $savedName = trim((string) ($bookingDraft['savedGuest']['name'] ?? ''));
+
+            if (!empty($bookingDraft['_rejected_invalid_name'])) {
+                if ($isBisaya) {
+                    return "Palihug isulod ang tinuod ug sakto nga **Tibuok Ngalan** gamit ang mga letra lamang (walay numero, simbolo, o random nga mga letra) aron maandam nato ang imong reservation pass. 😊";
+                } elseif ($isTagalog) {
+                    return "Pakilagay po ang inyong totoong **Buong Pangalan** gamit ang mga letra lamang (walang numero, simbolo, o random na karakter) upang maihanda ang inyong reservation pass. 😊";
+                } else {
+                    return "Please enter a valid **Full Name** using letters only (no numbers, symbols, or random/joke characters) so we can prepare your reservation pass. 😊";
+                }
+            }
 
             if ($savedName !== '' && !$hasPhone) {
                 if ($isBisaya) {
@@ -1763,6 +1800,16 @@ class GuestChatbotController extends Controller
             $schedPartBis = $sdFmt ? " para sa **{$sdFmt} – {$tourName}**. {$tourEmoji}" : ".";
             $schedPartTag = $sdFmt ? " para sa **{$sdFmt} – {$tourName}**. {$tourEmoji}" : ".";
 
+            if (!empty($bookingDraft['_rejected_fake_phone'])) {
+                if ($isBisaya) {
+                    return "Palihug isulod ang sakto nga **11-digit mobile number** nga nagsugod sa **09** (pananglitan: **09171234567**). 📱";
+                } elseif ($isTagalog) {
+                    return "Pakilagay po ang valid na **11-digit mobile number** na nagsisimula sa **09** (halimbawa: **09171234567**). 📱";
+                } else {
+                    return "Please provide a valid **11-digit mobile number** starting with **09** (for example: **09171234567**). 📱";
+                }
+            }
+
             if ($savedPhone !== '') {
                 if ($isBisaya) {
                     return "Salamat, {$name}! 🌿💚\n\nPareho ra gihapon nga mobile number **{$savedPhone}** sa una, {$name}? 📱 O gusto ka mogamit og laing number?";
@@ -1787,6 +1834,16 @@ class GuestChatbotController extends Controller
             $phone = $bookingDraft['guest']['phone'];
             $name = $bookingDraft['guest']['name'];
             $savedEmail = trim((string) ($bookingDraft['savedGuest']['email'] ?? ''));
+
+            if (!empty($bookingDraft['_rejected_fake_email'])) {
+                if ($isBisaya) {
+                    return "Palihug isulod ang tinuod ug valid nga **email address** (pananglitan: **juan.delacruz@gmail.com**) aron mapadala namo ang imong booking confirmation. 📧";
+                } elseif ($isTagalog) {
+                    return "Pakilagay po ang totoong at valid na **email address** (halimbawa: **juan.delacruz@gmail.com**) upang maipadala namin ang inyong booking confirmation. 📧";
+                } else {
+                    return "Please provide a real, valid **email address** (for example: **juan.delacruz@gmail.com**) so we can send your booking confirmation. 📧";
+                }
+            }
 
             if ($savedEmail !== '') {
                 if ($isBisaya) {
@@ -3508,24 +3565,20 @@ class GuestChatbotController extends Controller
 
         // Case 1: Explicit introduction phrase from the guest
         $explicitPatterns = [
-            '/(?:my\s+name\s+is|name\s*(?:is|:)|call\s+me)\s+([A-Za-z\s\.\'-]{2,50})/i',
-            '/(?:ako\s*(?:po)?\s*(?:diay)?\s+si)\s+([A-Za-z\s\.\'-]{2,50})/i',
-            '/(?:ngalan\s*nako\s*(?:kay|si)|akong\s*ngalan\s*(?:kay|si))\s+([A-Za-z\s\.\'-]{2,50})/i',
-            '/(?:pangalan\s*ko\s*(?:ay|si)|ang\s*pangalan\s*ko\s*(?:ay|si))\s+([A-Za-z\s\.\'-]{2,50})/i',
+            '/(?:my\s+name\s+is|name\s*(?:is|:)|call\s+me)\s+([^\n\r,;?!]{2,50})/i',
+            '/(?:ako\s*(?:po)?\s*(?:diay)?\s+si)\s+([^\n\r,;?!]{2,50})/i',
+            '/(?:ngalan\s*nako\s*(?:kay|si)|akong\s*ngalan\s*(?:kay|si))\s+([^\n\r,;?!]{2,50})/i',
+            '/(?:pangalan\s*ko\s*(?:ay|si)|ang\s*pangalan\s*ko\s*(?:ay|si))\s+([^\n\r,;?!]{2,50})/i',
         ];
 
         foreach ($explicitPatterns as $pattern) {
             if (preg_match($pattern, $trimmedMsg, $m)) {
                 $cand = trim($m[1]);
-                $cand = preg_split('/[\.,;\?!]|(?:\b(?:and|ug|at|my|number|phone|email)\b)/i', $cand)[0];
+                $cand = preg_split('/(?:\b(?:and|ug|at|my|number|phone|email)\b)/i', $cand)[0];
                 $cand = trim($cand);
-                $cleanWords = preg_split('/\s+/', preg_replace('/[^\p{L}\s\.\'-]/u', '', $cand));
-                $cleanWords = array_values(array_filter($cleanWords, fn($w) => mb_strlen(trim($w)) > 0));
-
-                if (count($cleanWords) >= 1 && count($cleanWords) <= 4 && mb_strlen($cand) >= 2 && mb_strlen($cand) <= 50) {
-                    if (!$this->isConversationalWordOrPhrase($cand)) {
-                        return ucwords(strtolower($cand));
-                    }
+                if ($this->isValidPersonName($cand)) {
+                    $cleanWords = preg_split('/\s+/', $cand);
+                    return ucwords(strtolower(implode(' ', array_filter($cleanWords))));
                 }
             }
         }
@@ -3549,23 +3602,108 @@ class GuestChatbotController extends Controller
         }
 
         if ($wasPromptedForName && empty($draft['guest']['name'])) {
-            $cleanedCandidate = preg_replace('/^(?:it\'?s|its)\s+/i', '', $trimmedMsg);
-            $cleanWords = preg_split('/\s+/', preg_replace('/[^\p{L}\s\.\'-]/u', '', $cleanedCandidate));
-            $cleanWords = array_values(array_filter($cleanWords, fn($w) => mb_strlen(trim($w)) > 0));
-
-            $hasDigits = (bool) preg_match('/\d/', $cleanedCandidate);
+            $cleanedCandidate = trim(preg_replace('/^(?:it\'?s|its)\s+/i', '', $trimmedMsg));
             $hasAmenity = (bool) preg_match('/\b(?:payag|cottage|ahouse|house|function|hall)\b/i', $cleanedCandidate);
             $hasDate = (bool) preg_match('/\b(?:today|tomorrow|tonight|ugma|bukas|karon|nov|dec|jan|feb)\b/i', $cleanedCandidate);
             $isCancelOrStop = (bool) preg_match('/\b(?:stop|cancel|clean|clear|reset|wait|no)\b/i', $cleanedCandidate);
 
-            if (!$hasDigits && !$hasAmenity && !$hasDate && !$isCancelOrStop && count($cleanWords) >= 1 && count($cleanWords) <= 4 && mb_strlen($cleanedCandidate) >= 2 && mb_strlen($cleanedCandidate) <= 50) {
-                if (!$this->isConversationalWordOrPhrase($cleanedCandidate)) {
-                    return ucwords(strtolower(implode(' ', $cleanWords)));
-                }
+            if (!$hasAmenity && !$hasDate && !$isCancelOrStop && $this->isValidPersonName($cleanedCandidate)) {
+                $cleanWords = preg_split('/\s+/', $cleanedCandidate);
+                return ucwords(strtolower(implode(' ', array_filter($cleanWords))));
             }
         }
 
         return null;
+    }
+
+    /**
+     * Strictly validate a person's name: reject numbers, symbols, joke names, and keyboard-mash gibberish.
+     */
+    private function isValidPersonName(string $candidate): bool
+    {
+        $cand = trim($candidate);
+        if ($cand === '' || mb_strlen($cand) < 2 || mb_strlen($cand) > 50) {
+            return false;
+        }
+
+        // Strictly forbid any digits or symbols (only Unicode letters, spaces, hyphens, apostrophes, periods allowed)
+        if (preg_match('/[0-9]/', $cand) || preg_match('/[^\p{L}\s\.\'-]/u', $cand)) {
+            return false;
+        }
+
+        if ($this->isConversationalWordOrPhrase($cand)) {
+            return false;
+        }
+
+        $words = array_values(array_filter(preg_split('/\s+/', $cand), fn($w) => trim($w) !== ''));
+        if (count($words) < 1 || count($words) > 4) {
+            return false;
+        }
+
+        $jokeOrDummyWords = [
+            'asdf', 'asda', 'asd', 'qwer', 'qwert', 'qwerty', 'zxcv', 'zxcvb', 'zxcvbn',
+            'hjkl', 'uiop', 'fghj', 'jkl', 'haha', 'hehe', 'hihi', 'hoho', 'lolo', 'meme',
+            'troll', 'joke', 'fake', 'dummy', 'test', 'testing', 'sample', 'none', 'null',
+            'anon', 'anonymous', 'nobody', 'someone', 'wala', 'secret', 'sikreto', 'ewan',
+            'ambot', 'basta', 'pogi', 'ganda', 'gwapo', 'gwapa', 'boang', 'buang', 'yawa',
+            'gago', 'tanga', 'bobo', 'ulol', 'puta', 'shit', 'fuck', 'bitch', 'admin',
+            'guest', 'user', 'customer', 'client', 'name', 'fullname', 'unknown', 'na',
+        ];
+
+        $mashPatterns = '/(?:asdf|sdfg|dfgh|fghj|ghjk|hjkl|qwer|wert|erty|rtyu|tyui|yuio|uiop|zxcv|xcvb|cvbn|vbnm|fdsa|lkjh|rewq|poiu|mnbv|asda|sdfs|fghf|zxcz|qweq)/i';
+        $badConsonantBigrams = '/(?:fh|hs|fs|dg|sd|bf|cg|df|fg|gj|hk|jk|kl|kp|kz|mj|mk|mx|pq|px|qd|qf|qg|qh|qj|qk|ql|qm|qn|qp|qr|qs|qt|qv|qw|qx|qy|qz|sx|sz|vb|vc|vd|vf|vg|vh|vj|vk|vl|vm|vn|vp|vq|vr|vs|vt|vw|vx|vy|vz|wb|wc|wd|wf|wg|wj|wk|wm|wp|wq|wv|wx|wz|xb|xc|xd|xf|xg|xh|xj|xk|xl|xm|xn|xp|xq|xr|xs|xt|xv|xw|xz|zb|zc|zd|zf|zg|zh|zj|zk|zl|zm|zn|zp|zq|zr|zs|zt|zv|zw|zx)/i';
+
+        foreach ($words as $w) {
+            $lettersOnly = strtolower(preg_replace('/[^\p{L}]/u', '', $w));
+            $len = strlen($lettersOnly);
+
+            // Allow single-letter middle initial with period like "M."
+            if ($len === 1) {
+                if (preg_match('/^[a-z]\.$/i', $w)) {
+                    continue;
+                }
+                return false;
+            }
+
+            if (in_array($lettersOnly, $jokeOrDummyWords, true)) {
+                return false;
+            }
+
+            // Reject 3+ consecutive identical letters (e.g., aaa, jjj)
+            if (preg_match('/([a-z])\1{2,}/', $lettersOnly)) {
+                return false;
+            }
+
+            // Reject 3+ letter words with no vowels
+            if ($len >= 3 && !preg_match('/[aeiouy]/', $lettersOnly)) {
+                return false;
+            }
+
+            // Reject 5+ consecutive consonants
+            if (preg_match('/[^aeiouy]{5,}/', $lettersOnly)) {
+                return false;
+            }
+
+            // Reject repeating 2-3 char mash patterns (e.g., asdadas, ababab)
+            if (preg_match('/([a-z]{2,3})\1{1,}[a-z]{0,2}$/', $lettersOnly) && $len >= 5) {
+                return false;
+            }
+
+            // Reject keyboard mash substrings
+            if ($len >= 4 && preg_match($mashPatterns, $lettersOnly)) {
+                return false;
+            }
+
+            // Reject impossible consonant-mash bigrams (e.g., safhsuifsd, saydgaiusdh)
+            if ($len >= 6 && preg_match_all($badConsonantBigrams, $lettersOnly, $bm) >= 2) {
+                return false;
+            }
+            if ($len >= 5 && preg_match('/(?:fh|hs|fs|dg|sd|vj|zx|qx|xz|jk|kl|kj)/i', $lettersOnly)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -4357,7 +4495,7 @@ class GuestChatbotController extends Controller
                 $isExplicitSwitch = $userAmenityActions['is_switch'] || $userAmenityActions['is_keep_only'] || (!empty($userAmenityActions['removed']) && !empty($userAmenityActions['wanted']));
                 $isExplicitInquiry = (bool) preg_match('/\b(?:think|better|right\??|what\s+about|how\s+about|is\s+it\s+good|availab|pwede\s+ba|pwede\s+kaha|magkano|how\s+much|pila|unsa|ano|\?|siguro|tingin\s+mo|nindot\s+ba|maybe)\b/i', $msgLower)
                     && !$isExplicitAdd && !$isExplicitSwitch;
-                $isExplicitConfirm = (bool) preg_match('/\b(?:yes|sure|reserve|book|i\'?ll\s+take|i\s+will\s+take|let\'?s\s+go\s+with|confirm(?:ed)?|kunin\s+ko|i-?reserve|kuhaon|pilion|lock\s+in|okay\s+with|ok\s+with|fine\s+with|prefer|good\s+with|i\'?m\s+good|im\s+good|i\'?m\s+ok|im\s+ok|i\'?m\s+okay|im\s+okay)\b/i', $msgLower);
+                $isExplicitConfirm = (bool) preg_match('/\b(?:yes|sure|reserve|book|want|i\s+want|we\s+want|give\s+me|pick|select|avail|choose|i\'?ll\s+take|i\s+will\s+take|let\'?s\s+go\s+with|confirm(?:ed)?|kunin\s+ko|i-?reserve|kuhaon|pilion|lock\s+in|okay\s+with|ok\s+with|fine\s+with|prefer|good\s+with|i\'?m\s+good|im\s+good|i\'?m\s+ok|im\s+ok|i\'?m\s+okay|im\s+okay)\b/i', $msgLower);
                 $isAnsweringAmenityPrompt = ($draft['step'] ?? '') === 'amenity' || !empty($draft['startDate']) || !empty($draft['tentativeDate']);
 
                 $isTentativeAmenity = $isCategoryOnly || $isExplicitInquiry || (!$isExplicitConfirm && !$isAnsweringAmenityPrompt && !$isExplicitAdd && !$isExplicitSwitch);
@@ -4514,24 +4652,30 @@ class GuestChatbotController extends Controller
         $wasAskedConfirmSavedEmail = (bool) preg_match('/(?:same\s+email|still\s+your\s+email|pareho\s+ra\s+gihapon\s+nga\s+email|pareho\s+pa\s+rin\s+po\s+bang\s+email)/i', $lastAsstContent);
 
         // 4. Secretly extract guest details (phone, email, name, guests_count)
-        // 4.1 Phone (Supports "09930457138 thats all", "+63 993 045 7138", etc., rejecting dummy/fake numbers)
+        // 4.1 Phone (Strictly accepts ONLY 11-digit numbers starting with 09, rejecting dummy/fake numbers)
         $rejectedFakePhone = false;
-        if (preg_match('/(?:(?:\+?63\s*|0)?(9\d{2}[\s\-]?\d{3}[\s\-]?\d{4}|9\d{9}))/i', $userMessage, $pMatch)) {
+        if (preg_match('/\b(09\d{2}[\s\-]?\d{3}[\s\-]?\d{4}|09\d{9})\b/', $userMessage, $pMatch)) {
             $cleanDigits = preg_replace('/\D/', '', $pMatch[1]);
-            if (strlen($cleanDigits) === 10 && str_starts_with($cleanDigits, '9')) {
-                $candidatePhone = '0' . $cleanDigits;
+            if (preg_match('/^09\d{9}$/', $cleanDigits)) {
                 $dummyPhones = [
                     '09123456789', '09123456780', '09987654321', '09876543210',
                     '09012345678', '09123123123', '09998887777', '09112223333',
                 ];
-                if (preg_match('/^09(\d)\1{8}$/', $candidatePhone) || in_array($candidatePhone, $dummyPhones, true)) {
+                if (preg_match('/^09(\d)\1{8}$/', $cleanDigits) || in_array($cleanDigits, $dummyPhones, true)) {
                     $rejectedFakePhone = true;
                 } else {
-                    $draft['guest']['phone'] = $candidatePhone;
+                    $draft['guest']['phone'] = $cleanDigits;
                 }
+            } else {
+                $rejectedFakePhone = true;
             }
+        } elseif (($draft['guest_field'] ?? '') === 'phone' && preg_match('/\d{4,}/', $userMessage)) {
+            $rejectedFakePhone = true;
         } elseif (empty($draft['guest']['phone']) && !empty($draft['savedGuest']['phone']) && $wasAskedConfirmSavedPhone && $hasAffirmation && !$hasRejection) {
-            $draft['guest']['phone'] = trim((string) $draft['savedGuest']['phone']);
+            $savedPh = preg_replace('/\D/', '', (string) $draft['savedGuest']['phone']);
+            if (preg_match('/^09\d{9}$/', $savedPh)) {
+                $draft['guest']['phone'] = $savedPh;
+            }
         }
 
         // 4.2 Email (rejects fake/placeholder domains or local parts)
@@ -4554,6 +4698,8 @@ class GuestChatbotController extends Controller
                 $draft['guest']['email'] = $candidateEmail;
                 $emailExtractedInThisTurn = true;
             }
+        } elseif (($draft['guest_field'] ?? '') === 'email' && !$hasAffirmation && !$hasRejection && trim($userMessage) !== '') {
+            $rejectedFakeEmail = true;
         } elseif (empty($draft['guest']['email']) && !empty($draft['savedGuest']['email']) && $wasAskedConfirmSavedEmail && $hasAffirmation && !$hasRejection) {
             $draft['guest']['email'] = trim((string) $draft['savedGuest']['email']);
             $emailExtractedInThisTurn = true;
@@ -4610,10 +4756,31 @@ class GuestChatbotController extends Controller
         }
 
         $candName = $this->extractPersonNameFromMessage($userMessage, $draft, $history);
+        $rejectedInvalidName = false;
         if ($candName !== null) {
             $draft['guest']['name'] = $candName;
         } elseif (empty($draft['guest']['name']) && !empty($draft['savedGuest']['name']) && $wasAskedConfirmSavedName && $hasAffirmation && !$hasRejection) {
             $draft['guest']['name'] = trim((string) $draft['savedGuest']['name']);
+        } elseif (($draft['guest_field'] ?? '') === 'name' && empty($draft['guest']['name']) && !$hasAffirmation && !$hasRejection && trim($userMessage) !== '') {
+            $rejectedInvalidName = true;
+        }
+        $draft['_rejected_invalid_name'] = $rejectedInvalidName;
+
+        // Preserve / promote stored session slot if startDate is set
+        if (!empty($draft['startDate']) && empty($draft['startSlot'])) {
+            if (!empty($draft['tentativeSlot'])) {
+                $draft['startSlot'] = $draft['tentativeSlot'];
+                $draft['slot'] = $draft['tentativeSlot'];
+            } elseif (!empty($draft['slot'])) {
+                $draft['startSlot'] = $draft['slot'];
+            } elseif (($draft['stayType'] ?? '') === 'wholeday') {
+                $draft['startSlot'] = 'Daytime';
+                $draft['endSlot'] = 'Nighttime';
+                $draft['slot'] = 'Daytime';
+            }
+        }
+        if (!empty($draft['startDate']) && !empty($draft['startSlot']) && empty($draft['endSlot']) && ($draft['endDate'] ?? $draft['startDate']) === $draft['startDate']) {
+            $draft['endSlot'] = $draft['tentativeEndSlot'] ?? $draft['startSlot'];
         }
 
         // 4.5 Step determination (Proceeds to payment strictly when all processes are complete)
@@ -4962,7 +5129,7 @@ class GuestChatbotController extends Controller
             $context .= "\n[ACTIVE USER BOOKING DRAFT IN PROGRESS (STORED IN LOCALSTORAGE)]:\n"
                 . "- Picked Amenities (" . count($draftAmenities) . " items): " . implode(', ', $amNames) . "\n"
                 . "- Schedule: " . ($schedWindow ? "Check-In: {$schedWindow['check_in_label']} → Check-Out: {$schedWindow['check_out_label']}" : "Date pending / unconfirmed") . "\n"
-                . ($schedWindow ? "- MANDATORY: Always clearly state their exact Check-In ({$schedWindow['check_in_label']}) and Check-Out ({$schedWindow['check_out_label']}) date & time!\n" : "")
+                . ($schedWindow ? "- MANDATORY: Always clearly state their exact Check-In ({$schedWindow['check_in_label']}) and Check-Out ({$schedWindow['check_out_label']}) date & time!\n- CRITICAL: DATE AND SESSION ARE ALREADY CONFIRMED IN LOCALSTORAGE! NEVER ask the guest for their visit date or session (Daytime, Nighttime/Overnight, or 24 Hours) again!\n" : "")
                 . "- Primary Booker: {$booker} (Phone: {$phone} | Email: " . (!empty($bookingDraft['guest']['email']) ? $bookingDraft['guest']['email'] : 'Pending') . ")\n"
                 . "- Saved Returning Guest Profile (from localStorage): Name: " . (!empty($bookingDraft['savedGuest']['name']) ? $bookingDraft['savedGuest']['name'] : 'None') . " | Phone: " . (!empty($bookingDraft['savedGuest']['phone']) ? $bookingDraft['savedGuest']['phone'] : 'None') . " | Email: " . (!empty($bookingDraft['savedGuest']['email']) ? $bookingDraft['savedGuest']['email'] : 'None') . "\n"
                 . "- Number of Guests: " . ($hasPax ? "{$pax} pax" : "Pending (Awaiting guest headcount)") . "\n"

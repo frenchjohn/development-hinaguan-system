@@ -588,7 +588,7 @@ Route::get('/guest-chatbot/booking/amenities', function (Request $request) use (
     $nightCount = $slotCounts['night_count'];
     $daysSpan = $slotCounts['days_span'];
 
-    $amenities = \App\Models\Amenity::with('benefits')
+    $amenities = \App\Models\Amenity::with(['benefits', 'images'])
         ->where('status', true)
         ->orderBy('amenities_name')
         ->get()
@@ -596,14 +596,31 @@ Route::get('/guest-chatbot/booking/amenities', function (Request $request) use (
             $computedPrice = ($dayCount * (float) $am->daytime_price) + ($nightCount * (float) $am->nighttime_price);
             $isOccupied = in_array((string) $am->id, $occupiedIds, true);
 
-            $category = 'Cottage';
-            if (stripos($am->amenities_name, 'payag') !== false) {
+            $amName = trim((string) $am->amenities_name);
+            $lowerAmName = strtolower($amName);
+            if (str_contains($lowerAmName, 'payag')) {
                 $category = 'Payag';
-            } elseif (stripos($am->amenities_name, 'a-house') !== false || stripos($am->amenities_name, 'ahouse') !== false) {
+            } elseif (str_contains($lowerAmName, 'a-house') || str_contains($lowerAmName, 'ahouse') || str_contains($lowerAmName, 'a house')) {
                 $category = 'A-House';
-            } elseif (stripos($am->amenities_name, 'hall') !== false) {
+            } elseif (str_contains($lowerAmName, 'cottage')) {
+                $category = 'Cottage';
+            } elseif (str_contains($lowerAmName, 'hall') || str_contains($lowerAmName, 'function')) {
                 $category = 'Function Hall';
+            } else {
+                $derivedCat = trim((string) preg_replace('/\s*(?:#|unit\s*|no\.?\s*)?\d+\s*$/i', '', $amName));
+                $category = $derivedCat !== '' ? $derivedCat : 'Other';
             }
+
+            $images = [];
+            if (!empty($am->image)) {
+                $images[] = asset('storage/' . ltrim($am->image, '/'));
+            }
+            foreach ($am->images as $subImg) {
+                if (!empty($subImg->image_path)) {
+                    $images[] = asset('storage/' . ltrim($subImg->image_path, '/'));
+                }
+            }
+            $images = array_values(array_unique($images));
 
             return [
                 'id' => (string) $am->id,
@@ -611,11 +628,13 @@ Route::get('/guest-chatbot/booking/amenities', function (Request $request) use (
                 'category' => $category,
                 'daytime_price' => (float) $am->daytime_price,
                 'nighttime_price' => (float) $am->nighttime_price,
+                'additional_per_head' => (float) ($am->additional_per_head ?? 0),
                 'price' => $computedPrice > 0 ? $computedPrice : (float) $am->daytime_price,
                 'minimum_capacity' => (int) ($am->minimum_capacity ?: 1),
                 'maximum_capacity' => (int) ($am->maximum_capacity ?: 10),
                 'description' => $am->description ?: '',
-                'image' => $am->image ? asset('storage/' . $am->image) : null,
+                'image' => $images[0] ?? null,
+                'images' => $images,
                 'is_available' => ! $isOccupied,
                 'is_aircon' => (bool) ($am->benefits?->is_aircon ?? false),
                 'free_entrance' => (bool) ($am->benefits?->free_entrance ?? false),
