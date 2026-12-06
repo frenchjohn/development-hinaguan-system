@@ -8,7 +8,7 @@
             margin: 24px 26px;
         }
         body {
-            font-family: Helvetica, Arial, sans-serif;
+            font-family: 'DejaVu Sans', Helvetica, Arial, sans-serif;
             font-size: 10.5px;
             line-height: 1.42;
             color: #111827;

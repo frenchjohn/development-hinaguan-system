@@ -4256,17 +4256,18 @@ document.addEventListener('DOMContentLoaded', () => {
         // Secretly extract Date & Session if present
         const parsedDate = parseDateAndSession(rawMessage);
         if (parsedDate) {
-            const isTentativeDate = /(?:what\s+about|how\s+about|what\s+if|is\s+it\s+okay|pwede\s+ba|pwede\s+kaha|okay\s+ba|availab|good\s+date|\?)/i.test(rawMessage)
-                || !/(?:yes|sure|confirm|let'?s\s+go|go\s+with|i'?ll\s+take|book\s+for|reserve\s+for)\b/i.test(rawMessage);
+            const isExplicitQuestion = /(?:what\s+about|how\s+about|what\s+if|is\s+it\s+okay|pwede\s+ba|pwede\s+kaha|okay\s+ba|availab|good\s+date|\?)/i.test(rawMessage);
+            const hasExplicitBookOrConfirm = /\b(?:yes|sure|confirm|let'?s\s+go|go\s+with|i'?ll\s+take|book|reserve|lock\s+in)\b/i.test(rawMessage);
+            const isTentativeDate = isExplicitQuestion && !hasExplicitBookOrConfirm && !parsedDate.startSlot;
 
             const hasAffirmation = /\b(?:yes|sure|yep|yeah|oo|opo|sige|proceed|confirm(?:ed)?|let'?s\s+go|go\s+with|okay|ok|pwede|locked\s*in|correct|right)\b/i.test(rawMessage);
 
-            if (bookingDraft.tentativeDate && !bookingDraft.startDate && (hasAffirmation || parsedDate.startDate === bookingDraft.tentativeDate)) {
+            if (bookingDraft.tentativeDate && !bookingDraft.startDate && (hasAffirmation || parsedDate.startSlot || parsedDate.startDate === bookingDraft.tentativeDate)) {
                 bookingDraft.active = true;
-                bookingDraft.startDate = bookingDraft.tentativeDate;
+                bookingDraft.startDate = parsedDate.startDate || bookingDraft.tentativeDate;
                 bookingDraft.endDate = parsedDate.endDate || bookingDraft.tentativeEndDate || bookingDraft.startDate;
-                bookingDraft.startSlot = parsedDate.startSlot || bookingDraft.tentativeSlot || null;
-                bookingDraft.endSlot = parsedDate.endSlot || bookingDraft.tentativeEndSlot || bookingDraft.startSlot;
+                bookingDraft.startSlot = parsedDate.startSlot || bookingDraft.tentativeSlot || bookingDraft.startSlot || null;
+                bookingDraft.endSlot = parsedDate.endSlot || parsedDate.startSlot || bookingDraft.tentativeEndSlot || bookingDraft.endSlot || bookingDraft.startSlot || null;
                 bookingDraft.slot = bookingDraft.startSlot;
                 bookingDraft.tentativeDate = null;
                 bookingDraft.tentativeEndDate = null;
@@ -4282,9 +4283,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 bookingDraft.active = true;
                 bookingDraft.startDate = parsedDate.startDate;
                 bookingDraft.endDate = parsedDate.endDate || parsedDate.startDate;
-                bookingDraft.startSlot = parsedDate.startSlot || null;
-                bookingDraft.endSlot = parsedDate.endSlot || parsedDate.startSlot || null;
-                bookingDraft.slot = parsedDate.startSlot || null;
+                bookingDraft.startSlot = parsedDate.startSlot || bookingDraft.tentativeSlot || bookingDraft.startSlot || null;
+                bookingDraft.endSlot = parsedDate.endSlot || parsedDate.startSlot || bookingDraft.tentativeEndSlot || bookingDraft.endSlot || bookingDraft.startSlot || null;
+                bookingDraft.slot = bookingDraft.startSlot;
                 bookingDraft.tentativeDate = null;
                 bookingDraft.tentativeEndDate = null;
                 bookingDraft.tentativeSlot = null;
@@ -4299,8 +4300,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 bookingDraft.active = true;
                 bookingDraft.tentativeDate = parsedDate.startDate;
                 bookingDraft.tentativeEndDate = parsedDate.endDate || parsedDate.startDate;
-                bookingDraft.tentativeSlot = parsedDate.startSlot || null;
-                bookingDraft.tentativeEndSlot = parsedDate.endSlot || parsedDate.startSlot || null;
+                bookingDraft.tentativeSlot = parsedDate.startSlot || bookingDraft.tentativeSlot || bookingDraft.startSlot || null;
+                bookingDraft.tentativeEndSlot = parsedDate.endSlot || parsedDate.startSlot || bookingDraft.tentativeEndSlot || bookingDraft.endSlot || bookingDraft.tentativeSlot || null;
                 saveBookingDraft();
             }
 
@@ -4314,6 +4315,49 @@ document.addEventListener('DOMContentLoaded', () => {
                         cachedAmenitiesMeta = data;
                     }
                 }).catch(() => { });
+            }
+        } else if (bookingDraft.startDate || bookingDraft.tentativeDate) {
+            // If date is already stored in localStorage and user sends a session (day/overnight/wholeday)
+            const msgLow = rawMessage.toLowerCase();
+            let slotStart = null;
+            let slotEnd = null;
+            if (/\b(?:whole\s*day|wholeday|24\s*(?:hrs?|hours?)|24\s*oras|day\s*(?:and|&)\s*night)\b/i.test(msgLow)) {
+                slotStart = 'Daytime';
+                slotEnd = 'Nighttime';
+            } else if (/\b(?:night(?:time)?|overnight|evening|gabii|gabi)\b/i.test(msgLow)) {
+                slotStart = 'Nighttime';
+                slotEnd = 'Nighttime';
+            } else if (/\b(?:day(?:time)?|morning|afternoon|buntag|hapon|adlaw|araw)\b/i.test(msgLow)) {
+                slotStart = 'Daytime';
+                slotEnd = 'Daytime';
+            }
+            if (slotStart) {
+                bookingDraft.active = true;
+                if (!bookingDraft.startDate && bookingDraft.tentativeDate) {
+                    bookingDraft.startDate = bookingDraft.tentativeDate;
+                    bookingDraft.endDate = bookingDraft.tentativeEndDate || bookingDraft.tentativeDate;
+                    bookingDraft.tentativeDate = null;
+                    bookingDraft.tentativeEndDate = null;
+                }
+                bookingDraft.startSlot = slotStart;
+                bookingDraft.endSlot = slotEnd;
+                bookingDraft.slot = slotStart;
+                bookingDraft.tentativeSlot = null;
+                bookingDraft.tentativeEndSlot = null;
+                if (!bookingDraft.amenities || bookingDraft.amenities.length === 0) {
+                    bookingDraft.step = 'amenity';
+                }
+                saveBookingDraft();
+                if (bookingDraft.startDate && bookingDraft.startSlot) {
+                    fetch(`/guest-chatbot/booking/amenities?start_date=${bookingDraft.startDate}&end_date=${bookingDraft.endDate}&start_slot=${bookingDraft.startSlot}&end_slot=${bookingDraft.endSlot}`, {
+                        headers: { 'Accept': 'application/json' }
+                    }).then(r => r.json()).then(data => {
+                        if (data.success && Array.isArray(data.amenities)) {
+                            cachedAmenities = data.amenities;
+                            cachedAmenitiesMeta = data;
+                        }
+                    }).catch(() => { });
+                }
             }
         }
 
@@ -4398,8 +4442,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        if (!isSwapAction && (/(?:cottage|payag|a-?house|cabin|function\s*hall|hall)\s*\d*/i.test(lower) || /\b(?:kanang\s+|number\s+|unit\s+|ang\s+)?([1-8])\s*(?:nalang|lang|nalng)?\b/i.test(lower))) {
-            const isTentativeAm = /\b(?:think|better|right\??|what\s+about|how\s+about|is\s+it\s+good|availab|pwede\s+ba|pwede\s+kaha|magkano|how\s+much|pila|unsa|ano|\?|siguro|tingin\s+mo|nindot\s+ba|can\s+u\s+add|add\s+more|like)\b/i.test(lower)
+        if (!isSwapAction && (/(?:cottage|payag|a-?\s*h+ouse|cabin|function\s*hall|hall)\s*\d*/i.test(lower) || /\b(?:kanang\s+|number\s+|unit\s+|ang\s+)?([1-8])\s*(?:nalang|lang|nalng)?\b/i.test(lower))) {
+            const isTentativeAm = /\b(?:think|better|right\??|what\s+about|how\s+about|is\s+it\s+good|availab|pwede\s+ba|pwede\s+kaha|magkano|how\s+much|pila|unsa|ano|\?|siguro|tingin\s+mo|nindot\s+ba|can\s+u\s+add|add\s+more|like|image|images|photo|photos|pic|pics|picture|pictures|looks?\s+like|see\s+the|show\s+me)\b/i.test(lower)
                 || (!isExplicitSwitch && !isExplicitAdd && !/\b(?:yes|sure|reserve|book|i'?ll\s+take|i\s+will\s+take|let'?s\s+go\s+with|confirm(?:ed)?|kunin\s+ko|i-?reserve|kuhaon|pilion|add\s+(?:cottage|payag|a-?house|it)|switch\s+to)\b/i.test(lower));
 
             if (cachedAmenities && Array.isArray(cachedAmenities)) {

@@ -139,10 +139,11 @@ class StaffChatbotController extends Controller
             . "- OUTPUT ONLY YOUR DIRECT CONVERSATIONAL RESPONSE. Never include internal reasoning, thinking steps, chain-of-thought, outlines, scratchpads, or draft prefixes.\n"
             . "- NEVER prefix your response with 'Draft:', 'Response:', 'Answer:', 'Bren:', or 'HinaguanBot:'. Start directly with your message to the staff member.\n"
             . "- NEVER OUTPUT SAFETY EVALUATIONS OR MODERATION LABELS: Never output lines like 'User Safety:', 'Response Safety:', 'Safety: safe', or meta moderation checks. Answer the query directly.\n"
-            . "- Keep your answer concise, natural, and friendly (1 to 3 clear sentences for quick questions, or neatly structured bullet points if a list or full breakdown is asked).\n"
+            . "- Keep your answer concise, natural, and friendly (1 to 3 clear sentences). STRICTLY SUMMARY ONLY IN THE CHATBOX: NEVER dump raw database lines, NEVER say 'From the snippet:', and NEVER output a long list of rows in the chatbox. Give only a brief high-level summary (counts, totals, highlights), and put any full list/table inside `[PDF_REPORT]...[/PDF_REPORT]`.\n"
             . "- STRICT DATABASE ACCURACY (ZERO HALLUCINATION): Every name, reservation ID, rate, headcount, balance, and schedule must be derived STRICTLY from the LIVE DATABASE CONTEXT below. Never guess or invent numbers.\n\n"
             . "DATABASE COMPREHENSION & PARK LOGIC:\n"
-            . "You are deeply integrated into the park's operational database tables (reservations, reservation_amenities, reservation_charges, reservation_entrance_fees, reservation_guests, customers, amenities, amenities_benefits, park_settings, park_rules, park_events, park_activities, feedbacks, daily_weather_shift_logs, reschedule_requests, sms_notifications, activity_logs, chatbot_messages, user_activity_reads).\n"
+            . "You have full read access to all operational database tables: reservations, reservation_amenities, reservation_charges, reservation_entrance_fees, reservation_guests, customers, amenities, amenities_benefits, amenity_images, park_settings, park_rules, park_events, park_activities, feedbacks, feedback_images, daily_weather_shift_logs, reschedule_requests, sms_notifications, and activity_logs. You strictly DO NOT have access to staff_accounts, admin_accounts, or users.\n"
+            . "0. GUEST LIST vs RESERVATION LIST (CRITICAL): When staff asks for a 'guest list' or 'list of guests' (especially with stay time / stay duration), ALWAYS list the INDIVIDUAL REGISTERED GUESTS from `reservation_guests` + `customers` (each guest's name, reservation #, amenity, check-in time, check-out status, and exact stay duration), NOT just the reservation booker_name!\n"
             . "1. RESERVATIONS & LIFECYCLES: 'pending' (new online booking waiting approval), 'Confirmed' (downpayment received, confirmed), 'Checked In' (currently in park), 'Checked Out' (departed), 'Cancelled'.\n"
             . "   - DUE & OVERDUE CHECKOUTS: If a checked-in guest's scheduled checkout date is today OR in the past (e.g. scheduled for Oct 20 but today is Oct 24), they are due/overdue for checkout (staff may have forgotten to perform checkout). When asked who is due for checkout, always report both today's scheduled checkouts and any overdue checkouts, explicitly flagging overdue ones so staff can attend to them immediately.\n"
             . "2. FINANCIAL CALCULATION: Total = Entrance Fees + Amenities + Extra Charges. Remaining Balance = Total - Amount Paid. Always alert staff if a departing or checked-in guest has an unpaid balance.\n"
@@ -938,9 +939,9 @@ class StaffChatbotController extends Controller
             }
         }
 
-        // 4. CHECK-INS & ON-SITE OCCUPANCY (reservations, reservation_amenities)
-        if (!empty($topics['checkins']) || empty($topics['is_specific'])) {
-            $checkedIn = Reservation::with(['reservationAmenities.amenity', 'reservationGuests.customer'])
+        // 4. CHECK-INS & ON-SITE OCCUPANCY (reservations, reservation_amenities, reservation_guests, customers)
+        if (!empty($topics['checkins']) || !empty($topics['guest_list']) || empty($topics['is_specific'])) {
+            $checkedIn = Reservation::with(['reservationAmenities.amenity', 'reservationGuests.customer', 'reservationGuests.amenity'])
                 ->where('status', 'Checked In')
                 ->orderByDesc('check_in')
                 ->get();
@@ -950,10 +951,81 @@ class StaffChatbotController extends Controller
                 foreach ($checkedIn as $res) {
                     $ams = $res->reservationAmenities->map(fn ($ra) => ($ra->amenity?->amenities_name ?? 'Amenity'))->implode(', ');
                     $balNotice = $res->remaining_balance > 0 ? " | ⚠️ BALANCE DUE: ₱" . number_format($res->remaining_balance, 2) : " | Paid";
-                    $context .= "- Res #{$res->id}: {$res->booker_name} (Phone: {$res->phone}) | Guests: {$res->number_of_guests} | Depart: " . ($res->end_date ?: $res->reservation_date) . " [{$res->start_slot}]{$balNotice} | Amenities: " . ($ams ?: 'None') . "\n";
+                    $checkInAt = $res->check_in ? Carbon::parse($res->check_in) : ($res->created_at ? Carbon::parse($res->created_at) : null);
+                    $checkInStr = $res->check_in ? Carbon::parse($res->check_in)->format('M d, Y g:i A') : ($res->reservation_date ? "{$res->reservation_date} ({$res->start_slot}, check-in timestamp not recorded)" : 'N/A');
+                    $stayDuration = $this->formatStayDuration($res->check_in, $res->check_out, $res->reservation_date, $res->start_slot);
+                    $guestNames = $res->reservationGuests->map(function ($g) use ($res) {
+                        $c = $g->customer;
+                        $name = $c ? trim("{$c->first_name} {$c->last_name}") : 'Guest';
+                        $gIn = $res->check_in ?: $g->created_at;
+                        $gDur = $this->formatStayDuration($gIn, $g->checked_out_at, $res->reservation_date, $res->start_slot);
+                        $gStatus = $g->checked_out_at ? ('Checked out ' . Carbon::parse($g->checked_out_at)->format('M d g:i A')) : 'On-site';
+                        return "{$name} [{$gStatus}, Stay: {$gDur}]";
+                    })->implode('; ');
+                    $context .= "- Res #{$res->id}: Booker {$res->booker_name} (Phone: {$res->phone}) | Pax: {$res->number_of_guests} | Check-In: {$checkInStr} | Stay Duration: {$stayDuration} | Scheduled Depart: " . ($res->end_date ?: $res->reservation_date) . " [" . ($res->end_slot ?: $res->start_slot) . "]{$balNotice} | Amenities: " . ($ams ?: 'None') . "\n";
+                    if ($guestNames !== '') {
+                        $context .= "  * Registered Guests: {$guestNames}\n";
+                    }
                 }
             } else {
                 $context .= "No guests currently checked in.\n";
+            }
+        }
+
+        // 4B. INDIVIDUAL GUEST LIST & STAY DURATION (reservation_guests + customers + reservations)
+        if (!empty($topics['guest_list']) || !empty($topics['checkins']) || empty($topics['is_specific'])) {
+            $guestRows = ReservationGuest::with(['customer', 'reservation', 'amenity'])
+                ->orderByDesc('id')
+                ->take(25)
+                ->get();
+            $totalGuestRecords = ReservationGuest::count();
+            $onSiteGuestRecords = ReservationGuest::whereNull('checked_out_at')
+                ->whereHas('reservation', fn ($q) => $q->where('status', 'Checked In'))
+                ->count();
+
+            $context .= "\n[CONNECTED DATABASE RECORDS - INDIVIDUAL GUEST LIST & STAY TIME (reservation_guests & customers, showing latest {$guestRows->count()} of {$totalGuestRecords} total, {$onSiteGuestRecords} currently on-site)]:\n";
+            if ($guestRows->isNotEmpty()) {
+                foreach ($guestRows as $rg) {
+                    $c = $rg->customer;
+                    $r = $rg->reservation;
+                    $guestName = $c ? trim("{$c->first_name} {$c->last_name}") : 'Unknown Guest';
+                    $ageStr = ($c && $c->age !== null) ? $c->age : 'N/A';
+                    $genderStr = ($c && $c->gender) ? $c->gender : 'N/A';
+                    $originStr = ($c && $c->is_foreigner) ? 'Foreigner' : 'Local';
+                    $resId = $r ? "#{$r->id}" : 'N/A';
+                    $resStatus = $r?->status ?? 'N/A';
+                    $amName = $rg->amenity?->amenities_name ?? 'Entrance / Pool Only';
+                    $poolStr = $rg->has_pool_access ? 'Pool: Yes' : 'Pool: No';
+                    $checkInRaw = $r?->check_in ?: $rg->created_at;
+                    $checkInFormatted = $checkInRaw ? Carbon::parse($checkInRaw)->format('M d, Y g:i A') : 'N/A';
+                    $checkOutRaw = $rg->checked_out_at ?: $r?->check_out;
+                    $checkOutFormatted = $checkOutRaw ? Carbon::parse($checkOutRaw)->format('M d, Y g:i A') : ($resStatus === 'Checked In' ? 'Still Checked In' : 'Not Checked Out');
+                    $stayDur = $this->formatStayDuration($checkInRaw, $checkOutRaw, $r?->reservation_date, $r?->start_slot);
+
+                    $context .= "- {$guestName} (Age: {$ageStr}, {$genderStr}, {$originStr}) | Res {$resId} [{$resStatus}] | Amenity: {$amName} ({$poolStr}) | Check-In: {$checkInFormatted} | Check-Out: {$checkOutFormatted} | Stay Duration: {$stayDur}\n";
+                }
+            } else {
+                $context .= "No individual guests recorded in reservation_guests.\n";
+            }
+        }
+
+        // 4C. ALL RECENT & ACTIVE RESERVATIONS (reservations + reservation_entrance_fees)
+        if (!empty($topics['reservations']) || !empty($topics['entrance_fees'])) {
+            $recentRes = Reservation::with(['reservationAmenities.amenity', 'entranceFee', 'reservationCharges'])
+                ->orderByDesc('id')
+                ->take(15)
+                ->get();
+
+            $context .= "\n[CONNECTED DATABASE RECORDS - RESERVATIONS & ENTRANCE FEES (reservations & reservation_entrance_fees, {$recentRes->count()} records)]:\n";
+            foreach ($recentRes as $rr) {
+                $ams = $rr->reservationAmenities->map(fn ($ra) => $ra->amenity?->amenities_name ?? 'Amenity')->implode(', ') ?: 'None';
+                $checkInStr = $rr->check_in ? Carbon::parse($rr->check_in)->format('M d, Y g:i A') : 'Not yet checked in';
+                $checkOutStr = $rr->check_out ? Carbon::parse($rr->check_out)->format('M d, Y g:i A') : ($rr->status === 'Checked In' ? 'Still on site' : 'N/A');
+                $stayDur = $rr->check_in ? $this->formatStayDuration($rr->check_in, $rr->check_out, $rr->reservation_date, $rr->start_slot) : 'N/A';
+                $entStr = $rr->entranceFee
+                    ? "Entrance Fee: ₱" . number_format((float) ($rr->entranceFee->total_entrance_fee ?? 0), 2)
+                    : "Entrance Fee: ₱0.00";
+                $context .= "- Res #{$rr->id} [{$rr->status}]: {$rr->booker_name} | Pax: {$rr->number_of_guests} | Schedule: {$rr->reservation_date} [{$rr->start_slot}] to " . ($rr->end_date ?: $rr->reservation_date) . " [" . ($rr->end_slot ?: $rr->start_slot) . "] | Check-In: {$checkInStr} | Check-Out: {$checkOutStr} | Stay Duration: {$stayDur} | Amenities: {$ams} | {$entStr} | Total: ₱" . number_format((float) $rr->total_amount, 2) . " | Paid: ₱" . number_format((float) $rr->amount_paid, 2) . " | Bal: ₱" . number_format((float) $rr->remaining_balance, 2) . "\n";
             }
         }
 
@@ -1163,6 +1235,9 @@ class StaffChatbotController extends Controller
             'charges' => false,
             'checkins' => false,
             'checkouts' => false,
+            'guest_list' => false,
+            'reservations' => false,
+            'entrance_fees' => false,
             'demographics' => false,
             'amenities' => false,
             'rules' => false,
@@ -1213,9 +1288,26 @@ class StaffChatbotController extends Controller
             $topics['is_specific'] = true;
         }
 
-        // 5. Check-ins, Headcount, Occupancy
+        // 5. Check-ins, Headcount, Occupancy, Guest List & Stay Duration
         if (preg_match('/check[\s-]?in|sulod|loob|pumasok|nisulod|nisud|active\s*guest|headcount|occupancy|present|on[\s-]?site/i', $msgLower)) {
             $topics['checkins'] = true;
+            $topics['is_specific'] = true;
+        }
+
+        if (preg_match('/\b(?:guest|guests|visitor|visitors|customer|customers)\b|stay\s*time|stay\s*duration|how\s+long|dugay|tagal|oras/i', $msgLower)) {
+            $topics['guest_list'] = true;
+            $topics['checkins'] = true;
+            $topics['reservations'] = true;
+            $topics['is_specific'] = true;
+        }
+
+        if (preg_match('/\b(?:reserv|booking|bookings|pending|confirmed)\b/i', $msgLower)) {
+            $topics['reservations'] = true;
+            $topics['is_specific'] = true;
+        }
+
+        if (preg_match('/\b(?:entrance|pool\s*fee)\b/i', $msgLower)) {
+            $topics['entrance_fees'] = true;
             $topics['is_specific'] = true;
         }
 
@@ -1566,11 +1658,58 @@ class StaffChatbotController extends Controller
 
         Cache::put("staff_chatbot_pdf_{$token}", $reportData, now()->addHours(2));
 
+        // Keep chatbox message strictly as a concise summary when a PDF report is attached
+        $summaryParts = array_slice($reportData['summary'], 0, 3);
+        $summaryText = !empty($summaryParts) ? ' (' . implode(' • ', $summaryParts) . ')' : '';
+        $isLongOrRawDump = mb_strlen($cleanReply) > 360
+            || substr_count($cleanReply, "\n") > 4
+            || stripos($cleanReply, 'From the snippet') !== false;
+
+        if ($cleanReply === '' || $isLongOrRawDump) {
+            $cleanReply = "Here is a summary of **{$reportData['title']}**{$summaryText}. Tap below to preview or download the full list.";
+        }
+
         return [
-            'reply' => $cleanReply !== '' ? $cleanReply : "Your PDF report **{$reportData['title']}** is ready to preview below.",
+            'reply' => $cleanReply,
             'pdf_url' => route('chatbot.pdf', ['token' => $token]),
             'pdf_title' => $reportData['title'],
         ];
+    }
+
+    /**
+     * Format human-readable stay duration from check-in to check-out (or now).
+     */
+    private function formatStayDuration($checkIn, $checkOut = null, ?string $fallbackDate = null, ?string $fallbackSlot = null): string
+    {
+        try {
+            $start = $checkIn ? Carbon::parse($checkIn) : null;
+            if (!$start && $fallbackDate) {
+                $slotHour = strcasecmp((string) $fallbackSlot, 'Nighttime') === 0 ? '18:00:00' : '08:00:00';
+                $start = Carbon::parse("{$fallbackDate} {$slotHour}");
+            }
+            if (!$start) {
+                return 'Unavailable';
+            }
+
+            $end = $checkOut ? Carbon::parse($checkOut) : now();
+            if ($end->lessThan($start)) {
+                return '0 mins (upcoming)';
+            }
+
+            $diffMinutes = $start->diffInMinutes($end);
+            $days = intdiv($diffMinutes, 1440);
+            $hours = intdiv($diffMinutes % 1440, 60);
+            $mins = $diffMinutes % 60;
+
+            $parts = [];
+            if ($days > 0) $parts[] = $days . ' ' . ($days === 1 ? 'day' : 'days');
+            if ($hours > 0) $parts[] = $hours . ' ' . ($hours === 1 ? 'hr' : 'hrs');
+            if ($days === 0 && $mins > 0) $parts[] = $mins . ' ' . ($mins === 1 ? 'min' : 'mins');
+
+            return !empty($parts) ? implode(', ', $parts) : 'Just checked in (< 1 min)';
+        } catch (\Throwable $e) {
+            return 'Unavailable';
+        }
     }
 
     /**
@@ -1632,6 +1771,54 @@ class StaffChatbotController extends Controller
                 'subtitle' => 'As of ' . $now->format('M d, Y'),
                 'summary' => ['Total Due/Overdue: ' . $due->count()],
                 'columns' => ['ID', 'Booker', 'Checkout Date', 'Slot', 'Amenities', 'Pax', 'Balance Due'],
+                'rows' => $rows,
+                'orientation' => 'landscape',
+            ];
+        }
+
+        // Guest List & Stay Duration Report (when asking for guest list / guests / stay time)
+        if (preg_match('/\b(guest\s*list|list\s+of\s+guests?|guests?\b|visitors?\b|customers?\b)\b/i', $message)
+            && !preg_match('/\breservation\s*list\b/i', $message)) {
+            $guestQuery = ReservationGuest::with(['customer', 'reservation', 'amenity'])
+                ->orderByDesc('id');
+
+            if (preg_match('/\b(checked\s*in|in-?park|active|currently|on[\s-]?site)\b/i', $message)) {
+                $guestQuery->whereNull('checked_out_at')
+                    ->whereHas('reservation', fn ($q) => $q->where('status', 'Checked In'));
+            }
+
+            $guests = $guestQuery->take(100)->get();
+            $rows = $guests->map(function ($rg) {
+                $c = $rg->customer;
+                $r = $rg->reservation;
+                $name = $c ? trim("{$c->first_name} {$c->last_name}") : 'Guest';
+                $checkInRaw = $r?->check_in ?: $rg->created_at;
+                $checkInStr = $checkInRaw ? Carbon::parse($checkInRaw)->format('M d, Y g:i A') : 'N/A';
+                $checkOutRaw = $rg->checked_out_at ?: $r?->check_out;
+                $checkOutStr = $checkOutRaw
+                    ? Carbon::parse($checkOutRaw)->format('M d, Y g:i A')
+                    : (($r?->status === 'Checked In') ? 'Currently Checked In' : ($r?->status ?? 'N/A'));
+                $stayDur = $this->formatStayDuration($checkInRaw, $checkOutRaw, $r?->reservation_date, $r?->start_slot);
+
+                return [
+                    $name,
+                    $r ? '#' . $r->id : 'N/A',
+                    $r?->status ?? 'N/A',
+                    $rg->amenity?->amenities_name ?? 'Entrance / Pool Only',
+                    $checkInStr,
+                    $checkOutStr,
+                    $stayDur,
+                ];
+            })->values()->all();
+
+            return [
+                'title' => 'Guest List & Stay Duration Report',
+                'subtitle' => 'Individual Registered Guests as of ' . $now->format('M d, Y g:i A'),
+                'summary' => [
+                    'Total Guests Listed: ' . $guests->count(),
+                    'Currently On-Site: ' . $guests->filter(fn ($g) => !$g->checked_out_at && ($g->reservation?->status === 'Checked In'))->count(),
+                ],
+                'columns' => ['Guest Name', 'Res #', 'Status', 'Amenity', 'Check-In', 'Check-Out / Status', 'Stay Duration'],
                 'rows' => $rows,
                 'orientation' => 'landscape',
             ];
