@@ -1069,8 +1069,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
 
-                // Show Terms & Conditions modal after guest provides the booking date
-                if (bookingDraft.active && bookingDraft.startDate && !hasAcceptedTerms()) {
+                // Show Terms & Conditions modal when AI is asking for date/session (or once booking date is active)
+                const replyTextForTerms = String(data.reply || '');
+                const aiAskedDateOrSession = /(?:what\s+date|which\s+date|when\s+(?:are\s+you|were\s+you)\s+planning|which\s+session|would\s+you\s+prefer\s+\*\*?daytime|daytime.*nighttime|overnight.*whole\s*day|single-day\s+visit|kailan|kanus-a|unsa\s+nga\s+petsa|anong\s+petsa)/i.test(replyTextForTerms);
+
+                if (!hasAcceptedTerms() && ((bookingDraft.active && (bookingDraft.startDate || bookingDraft.step === 'date_slot')) || aiAskedDateOrSession)) {
                     openTermsModal(
                         () => { },
                         () => {
@@ -3481,9 +3484,21 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         buttons.forEach(btn => {
+            btn.dataset.originalHtml = btn.innerHTML;
             btn.addEventListener('click', () => {
+                if (btn.disabled) return;
                 const method = btn.dataset.payMethod;
-                buttons.forEach(b => b.disabled = true);
+                buttons.forEach(b => {
+                    b.disabled = true;
+                    b.style.pointerEvents = 'none';
+                    b.style.cursor = 'not-allowed';
+                    if (b === btn) {
+                        b.style.opacity = '0.85';
+                        b.innerHTML = `<span><i class="bi bi-arrow-repeat spin-icon me-1"></i> Loading ${method.toUpperCase()}…</span><span>Please wait</span>`;
+                    } else {
+                        b.style.opacity = '0.45';
+                    }
+                });
                 if (waitingBox) waitingBox.hidden = false;
                 if (waitingText) waitingText.textContent = `Connecting to ${method.toUpperCase()}…`;
 
@@ -3513,6 +3528,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const result = await response.json();
 
             if (!response.ok || !result.success) {
+                if (cardElement) {
+                    const btns = cardElement.querySelectorAll('[data-pay-method]');
+                    btns.forEach(b => {
+                        b.disabled = false;
+                        b.style.pointerEvents = '';
+                        b.style.cursor = '';
+                        b.style.opacity = '';
+                        if (b.dataset.originalHtml) b.innerHTML = b.dataset.originalHtml;
+                    });
+                    const wb = cardElement.querySelector('#cbPaymentWaitingBox');
+                    if (wb) wb.hidden = true;
+                }
                 addMessage(`⚠️ Payment initiation failed: ${result.message || 'Please try another method.'}`, true);
                 return;
             }
@@ -4333,8 +4360,11 @@ document.addEventListener('DOMContentLoaded', () => {
         closeDeleteModal();
         conversationCleared = true;
         messages = [];
-        clearBookingDraft();
+        try {
+            localStorage.removeItem(SAVED_GUEST_KEY);
+        } catch { }
         saveState(isOpen, messages, selectedModel);
+        clearBookingDraft();
         chatbotMessages.innerHTML = '';
         chatbotWidget.classList.remove('is-conversation');
         showQuickChips();
