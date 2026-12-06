@@ -4756,8 +4756,9 @@ class GuestChatbotController extends Controller
         }
 
         $candName = $this->extractPersonNameFromMessage($userMessage, $draft, $history);
+        $isExplicitNameChange = (bool) preg_match('/\b(?:change|update|correct)\s+(?:my\s+)?name\b/i', $msgLower);
         $rejectedInvalidName = false;
-        if ($candName !== null) {
+        if ($candName !== null && (empty($draft['guest']['name']) || $isExplicitNameChange)) {
             $draft['guest']['name'] = $candName;
         } elseif (empty($draft['guest']['name']) && !empty($draft['savedGuest']['name']) && $wasAskedConfirmSavedName && $hasAffirmation && !$hasRejection) {
             $draft['guest']['name'] = trim((string) $draft['savedGuest']['name']);
@@ -5131,6 +5132,7 @@ class GuestChatbotController extends Controller
                 . "- Schedule: " . ($schedWindow ? "Check-In: {$schedWindow['check_in_label']} → Check-Out: {$schedWindow['check_out_label']}" : "Date pending / unconfirmed") . "\n"
                 . ($schedWindow ? "- MANDATORY: Always clearly state their exact Check-In ({$schedWindow['check_in_label']}) and Check-Out ({$schedWindow['check_out_label']}) date & time!\n- CRITICAL: DATE AND SESSION ARE ALREADY CONFIRMED IN LOCALSTORAGE! NEVER ask the guest for their visit date or session (Daytime, Nighttime/Overnight, or 24 Hours) again!\n" : "")
                 . "- Primary Booker: {$booker} (Phone: {$phone} | Email: " . (!empty($bookingDraft['guest']['email']) ? $bookingDraft['guest']['email'] : 'Pending') . ")\n"
+                . ($hasName ? "- CRITICAL: Primary Booker Name is LOCKED as '{$booker}'. NEVER change, guess, or derive the guest's name from their email address!\n" : "")
                 . "- Saved Returning Guest Profile (from localStorage): Name: " . (!empty($bookingDraft['savedGuest']['name']) ? $bookingDraft['savedGuest']['name'] : 'None') . " | Phone: " . (!empty($bookingDraft['savedGuest']['phone']) ? $bookingDraft['savedGuest']['phone'] : 'None') . " | Email: " . (!empty($bookingDraft['savedGuest']['email']) ? $bookingDraft['savedGuest']['email'] : 'None') . "\n"
                 . "- Number of Guests: " . ($hasPax ? "{$pax} pax" : "Pending (Awaiting guest headcount)") . "\n"
                 . "- Total: ₱" . number_format($total, 2) . " | 50% Downpayment Required: ₱" . number_format($dp, 2) . " | Balance Due: ₱" . number_format($bal, 2) . "\n"

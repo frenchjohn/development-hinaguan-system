@@ -4822,7 +4822,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            if (guestInfo.name) bookingDraft.guest.name = guestInfo.name;
+            const isExplicitNameChange = /\b(?:change|update|correct)\s+(?:my\s+)?name\b/i.test(rawMessage);
+            if (guestInfo.name && (!bookingDraft.guest?.name || isExplicitNameChange)) {
+                bookingDraft.guest.name = guestInfo.name;
+            }
             if (guestInfo.phone) bookingDraft.guest.phone = guestInfo.phone;
             if (guestInfo.email) bookingDraft.guest.email = guestInfo.email;
             if (guestInfo.count) bookingDraft.guest.guests_count = guestInfo.count;
