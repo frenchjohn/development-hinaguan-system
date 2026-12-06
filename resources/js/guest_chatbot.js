@@ -1485,8 +1485,8 @@ document.addEventListener('DOMContentLoaded', () => {
         let name = null;
         const trimmed = text.replace(/^(?:it'?s|its)\s+/i, '').trim();
 
-        // 1. Explicit introduction pattern
-        const explicitNameMatch = text.match(/(?:my\s+name\s+is|name\s*(?:is|:)|call\s+me)\s+([^\n\r,;?!]{2,50})/i)
+        // 1. Explicit introduction or name-change/correction pattern
+        const explicitNameMatch = text.match(/(?:(?:change|update|edit|correct|recorrect|fix|replace)\s+(?:my\s+)?name\s+(?:to|into|as)|my\s+name\s+is(?:\s+actually)?|actually,?\s+(?:my\s+name\s+is|i'?m|i\s+am)|name\s*(?:is|:)|call\s+me)\s+([^\n\r,;?!]{2,50})/i)
             || text.match(/(?:ako\s*(?:po)?\s*(?:diay)?\s+si)\s+([^\n\r,;?!]{2,50})/i)
             || text.match(/(?:ngalan\s*nako\s*(?:kay|si)|akong\s*ngalan\s*(?:kay|si))\s+([^\n\r,;?!]{2,50})/i)
             || text.match(/(?:pangalan\s*ko\s*(?:ay|si)|ang\s*pangalan\s*ko\s*(?:ay|si))\s+([^\n\r,;?!]{2,50})/i);
@@ -4822,7 +4822,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            const isExplicitNameChange = /\b(?:change|update|correct)\s+(?:my\s+)?name\b/i.test(rawMessage);
+            const isExplicitNameChange = /\b(?:(?:change|update|edit|correct|recorrect|fix|replace|palitan|baguhin|ilisi|usba)\s+(?:the\s+|my\s+|ang\s+)?(?:name|ngalan|pangalan)|wrong\s+name|misspelled\s+(?:my\s+)?name|my\s+name\s+is(?:\s+actually)?|actually,?\s+(?:my\s+name\s+is|i'?m|i\s+am)|call\s+me|ako\s*(?:po)?\s*(?:diay)?\s+si|pangalan\s*ko\s*(?:ay|si)|ngalan\s*nako\s*(?:kay|si))\b/i.test(rawMessage);
             if (guestInfo.name && (!bookingDraft.guest?.name || isExplicitNameChange)) {
                 bookingDraft.guest.name = guestInfo.name;
             }

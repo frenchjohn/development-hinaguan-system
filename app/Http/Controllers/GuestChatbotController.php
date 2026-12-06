@@ -3563,9 +3563,9 @@ class GuestChatbotController extends Controller
             return null;
         }
 
-        // Case 1: Explicit introduction phrase from the guest
+        // Case 1: Explicit introduction or name-change/correction phrase from the guest
         $explicitPatterns = [
-            '/(?:my\s+name\s+is|name\s*(?:is|:)|call\s+me)\s+([^\n\r,;?!]{2,50})/i',
+            '/(?:(?:change|update|edit|correct|recorrect|fix|replace)\s+(?:my\s+)?name\s+(?:to|into|as)|my\s+name\s+is(?:\s+actually)?|actually,?\s+(?:my\s+name\s+is|i\'?m|i\s+am)|name\s*(?:is|:)|call\s+me)\s+([^\n\r,;?!]{2,50})/i',
             '/(?:ako\s*(?:po)?\s*(?:diay)?\s+si)\s+([^\n\r,;?!]{2,50})/i',
             '/(?:ngalan\s*nako\s*(?:kay|si)|akong\s*ngalan\s*(?:kay|si))\s+([^\n\r,;?!]{2,50})/i',
             '/(?:pangalan\s*ko\s*(?:ay|si)|ang\s*pangalan\s*ko\s*(?:ay|si))\s+([^\n\r,;?!]{2,50})/i',
@@ -4756,10 +4756,15 @@ class GuestChatbotController extends Controller
         }
 
         $candName = $this->extractPersonNameFromMessage($userMessage, $draft, $history);
-        $isExplicitNameChange = (bool) preg_match('/\b(?:change|update|correct)\s+(?:my\s+)?name\b/i', $msgLower);
+        $isExplicitNameChange = (bool) preg_match('/\b(?:(?:change|update|edit|correct|recorrect|fix|replace|palitan|baguhin|ilisi|usba)\s+(?:the\s+|my\s+|ang\s+)?(?:name|ngalan|pangalan)|wrong\s+name|misspelled\s+(?:my\s+)?name|my\s+name\s+is(?:\s+actually)?|actually,?\s+(?:my\s+name\s+is|i\'?m|i\s+am)|call\s+me|ako\s*(?:po)?\s*(?:diay)?\s+si|pangalan\s*ko\s*(?:ay|si)|ngalan\s*nako\s*(?:kay|si))\b/i', $msgLower);
         $rejectedInvalidName = false;
         if ($candName !== null && (empty($draft['guest']['name']) || $isExplicitNameChange)) {
             $draft['guest']['name'] = $candName;
+        } elseif ($isExplicitNameChange && $candName === null && !empty($draft['guest']['name'])) {
+            // Guest asked to change/correct their name without providing the new name yet
+            $draft['guest']['name'] = '';
+            $draft['step'] = 'guest_info';
+            $draft['guest_field'] = 'name';
         } elseif (empty($draft['guest']['name']) && !empty($draft['savedGuest']['name']) && $wasAskedConfirmSavedName && $hasAffirmation && !$hasRejection) {
             $draft['guest']['name'] = trim((string) $draft['savedGuest']['name']);
         } elseif (($draft['guest_field'] ?? '') === 'name' && empty($draft['guest']['name']) && !$hasAffirmation && !$hasRejection && trim($userMessage) !== '') {
@@ -5132,7 +5137,7 @@ class GuestChatbotController extends Controller
                 . "- Schedule: " . ($schedWindow ? "Check-In: {$schedWindow['check_in_label']} → Check-Out: {$schedWindow['check_out_label']}" : "Date pending / unconfirmed") . "\n"
                 . ($schedWindow ? "- MANDATORY: Always clearly state their exact Check-In ({$schedWindow['check_in_label']}) and Check-Out ({$schedWindow['check_out_label']}) date & time!\n- CRITICAL: DATE AND SESSION ARE ALREADY CONFIRMED IN LOCALSTORAGE! NEVER ask the guest for their visit date or session (Daytime, Nighttime/Overnight, or 24 Hours) again!\n" : "")
                 . "- Primary Booker: {$booker} (Phone: {$phone} | Email: " . (!empty($bookingDraft['guest']['email']) ? $bookingDraft['guest']['email'] : 'Pending') . ")\n"
-                . ($hasName ? "- CRITICAL: Primary Booker Name is LOCKED as '{$booker}'. NEVER change, guess, or derive the guest's name from their email address!\n" : "")
+                . ($hasName ? "- CRITICAL: Primary Booker Name is '{$booker}'. NEVER change, guess, or derive the guest's name from their email address — ONLY update it if the guest explicitly asks to change or correct their name!\n" : "")
                 . "- Saved Returning Guest Profile (from localStorage): Name: " . (!empty($bookingDraft['savedGuest']['name']) ? $bookingDraft['savedGuest']['name'] : 'None') . " | Phone: " . (!empty($bookingDraft['savedGuest']['phone']) ? $bookingDraft['savedGuest']['phone'] : 'None') . " | Email: " . (!empty($bookingDraft['savedGuest']['email']) ? $bookingDraft['savedGuest']['email'] : 'None') . "\n"
                 . "- Number of Guests: " . ($hasPax ? "{$pax} pax" : "Pending (Awaiting guest headcount)") . "\n"
                 . "- Total: ₱" . number_format($total, 2) . " | 50% Downpayment Required: ₱" . number_format($dp, 2) . " | Balance Due: ₱" . number_format($bal, 2) . "\n"
