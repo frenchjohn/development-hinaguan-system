@@ -1113,6 +1113,10 @@ document.addEventListener('DOMContentLoaded', () => {
             isWholeDay = true;
             startSlot = 'Daytime';
             endSlot = 'Nighttime';
+        } else if (/\b(day(?:time)?|morning|8\s*(?::00)?\s*am|night(?:time)?|overnight|6\s*(?::00)?\s*pm)\b.{0,35}?\b(?:to|-|–|until|through)\b.{0,35}?\b(?:check[\s-]*out\s*(?:is|at|:)?\s*)?(day(?:time)?|5\s*(?::00)?\s*pm|night(?:time)?|overnight)\b/i.test(text)) {
+            const pairM = text.match(/\b(day(?:time)?|morning|8\s*(?::00)?\s*am|night(?:time)?|overnight|6\s*(?::00)?\s*pm)\b.{0,35}?\b(?:to|-|–|until|through)\b.{0,35}?\b(?:check[\s-]*out\s*(?:is|at|:)?\s*)?(day(?:time)?|5\s*(?::00)?\s*pm|night(?:time)?|overnight)\b/i);
+            startSlot = /night|overnight|6\s*(?::00)?\s*pm/i.test(pairM[1]) ? 'Nighttime' : 'Daytime';
+            endSlot = /night|overnight/i.test(pairM[2]) ? 'Nighttime' : 'Daytime';
         } else if (/\b(?:night(?:time)?|overnight|evening|gabii|gabi)\b/i.test(text)) {
             startSlot = 'Nighttime';
             endSlot = 'Nighttime';
@@ -1198,9 +1202,9 @@ document.addEventListener('DOMContentLoaded', () => {
             december: 12, dec: 12
         };
 
-        // Range like: "Nov 25 to Nov 27", "Nov25 to 27", "Nov 25 - 28", "December 1 to 5", "Nov 25 to Dec 2"
+        // Range like: "Nov 25 to Nov 27", "Dec 17 morning to Dec 20", "Nov25 to 27", "Nov 25 - 28", "December 1 to 5", "Nov 25 to Dec 2"
         if (!startDate) {
-            const rangeRegex = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s*(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*(\d{4}))?\s*(?:to|until|-|–|hangtod|hanggang)\s*(?:(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s*)?(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*(\d{4}))?\b/i;
+            const rangeRegex = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s*(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*(\d{4}))?(?:\s+(?:morning|afternoon|evening|night(?:time)?|day(?:time)?|overnight|check[\s-]*in|at|\d{1,2}(?::\d{2})?\s*(?:am|pm)))*\s*(?:to|until|through|-|–|hangtod|hanggang)\s*(?:(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s*)?(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*(\d{4}))?\b/i;
             const rMatch = text.match(rangeRegex);
             if (rMatch) {
                 const m1 = monthMap[rMatch[1].toLowerCase()];
@@ -1483,7 +1487,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Name extraction (Strictly only when asked or explicitly introduced, never from random words or phrases)
         let name = null;
-        const trimmed = text.replace(/^(?:it'?s|its)\s+/i, '').trim();
+        const trimmed = text.replace(/^(?:it'?s|its|i'?m|im|i\s+am)\s+/i, '').trim();
 
         // 1. Explicit introduction or name-change/correction pattern
         const explicitNameMatch = text.match(/(?:(?:change|update|edit|correct|recorrect|fix|replace)\s+(?:my\s+)?name\s+(?:to|into|as)|my\s+name\s+is(?:\s+actually)?|actually,?\s+(?:my\s+name\s+is|i'?m|i\s+am)|name\s*(?:is|:)|call\s+me)\s+([^\n\r,;?!]{2,50})/i)
@@ -2972,9 +2976,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    chatbotTermsModal?.addEventListener('click', (e) => {
-        if (e.target === chatbotTermsModal) closeTermsModal(true);
-    });
+    // Prevent closing Terms & Conditions by clicking outside backdrop (must agree or explicitly cancel)
 
     cbAmenityModalClose?.addEventListener('click', closeAmenityModal);
 
@@ -2996,9 +2998,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-            if (chatbotTermsModal && !chatbotTermsModal.hidden) {
-                closeTermsModal(true);
-            }
             if (chatbotDateModal && !chatbotDateModal.hidden) {
                 closeDateModal();
             }
@@ -4630,6 +4629,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const fromId = String(fromAm.id);
                 if (bookingDraft.amenities && bookingDraft.amenities.length > 0) {
                     let swapped = false;
+                    const alreadyHasTo = bookingDraft.amenities.some(a => String(a.id) === String(toAm.id));
                     for (let i = 0; i < bookingDraft.amenities.length; i++) {
                         if (String(bookingDraft.amenities[i].id) === fromId || bookingDraft.amenities[i].name.toLowerCase().includes(fromAm.name.toLowerCase())) {
                             bookingDraft.amenities[i] = toAm;
@@ -4637,9 +4637,16 @@ document.addEventListener('DOMContentLoaded', () => {
                             break;
                         }
                     }
-                    if (!swapped) {
+                    if (!swapped && !alreadyHasTo) {
                         bookingDraft.amenities.push(toAm);
                     }
+                    const seenSwapIds = new Set();
+                    bookingDraft.amenities = bookingDraft.amenities.filter(a => {
+                        const k = String(a.id);
+                        if (seenSwapIds.has(k)) return false;
+                        seenSwapIds.add(k);
+                        return true;
+                    });
                 } else {
                     bookingDraft.amenities = [toAm];
                 }
@@ -4727,7 +4734,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         bookingDraft.tentativeAmenities = foundMatches.map(m => m.name);
                         bookingDraft.tentativeAmenity = foundMatches.map(m => m.name).join(', ');
                         saveBookingDraft();
-                    } else if (hasExistingAmenities && isExplicitAdd) {
+                    } else if (hasExistingAmenities && (isExplicitAdd || bookingDraft.amenityConflict)) {
                         bookingDraft.active = true;
                         foundMatches.forEach(m => {
                             if (!bookingDraft.amenities.some(a => String(a.id) === String(m.id))) {
@@ -4739,12 +4746,18 @@ document.addEventListener('DOMContentLoaded', () => {
                         bookingDraft.tentativeAmenities = null;
                         saveBookingDraft();
                     } else if (hasExistingAmenities && isExplicitSwitch) {
-                        bookingDraft.active = true;
-                        bookingDraft.amenities = foundMatches;
-                        bookingDraft.amenity = foundMatches[0];
-                        bookingDraft.tentativeAmenity = null;
-                        bookingDraft.tentativeAmenities = null;
-                        saveBookingDraft();
+                        const wantsReplaceAll = /\b(?:replace\s+all|all\s+of\s+them|them\s+all|everything|keep\s+only|just\s+keep)\b/i.test(lower);
+                        if (wantsReplaceAll || bookingDraft.amenities.length === 1) {
+                            bookingDraft.active = true;
+                            bookingDraft.amenities = foundMatches;
+                            bookingDraft.amenity = foundMatches[0];
+                            bookingDraft.tentativeAmenity = null;
+                            bookingDraft.tentativeAmenities = null;
+                            saveBookingDraft();
+                        }
+                        // If >1 existing amenities and user didn't specify "all" or a 1-to-1 swap, keep existing amenities and let backend ask for clarification
+                    } else if (hasExistingAmenities) {
+                        // Do not silently wipe existing amenities when picking another; let backend clarify or append
                     } else {
                         bookingDraft.active = true;
                         bookingDraft.amenities = foundMatches;

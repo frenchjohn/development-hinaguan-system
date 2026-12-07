@@ -473,9 +473,7 @@ class GuestChatbotController extends Controller
             . "         - If the specific amenity unit is already locked in (e.g. A-House 2, Payag 2):\n"
             . "           Warmly confirm it and immediately ask for their **Full Name**!\n"
             . "       * ONLY IF NO AMENITY HAS BEEN DISCUSSED OR CHOSEN YET:\n"
-            . "         Acknowledge warmly and present the standard rates table:\n"
-            . "         'Wonderful! 🌙💚 A **Night Tour on [Date]** sounds like a lovely way to relax at Hinaguan Nature Park! 🌿✨\n\nHere are our amenities and their night rates:\n\n| Amenity | Night Rate |\n| :--- | :--- |\n| Regular A-House (6 rooms) | ₱500 |\n| Aircon A-House (2 rooms) | ₱1,000 |\n| Cottage (6 units) | ₱200 |\n| Payag (6 units) | ₱300 |\n| Function Hall (1 unit) | ₱10,000 |\n\nPlease note that these are our standard rates. Actual availability still needs to be verified for [Date].'\n"
-            . "         (If Day Tour, use Day Rate: Regular A-House ₱300, Aircon A-House ₱700, Cottage ₱200, Payag ₱300, Function Hall ₱5,000)\n"
+            . "         Acknowledge warmly and present the standard rates table using ALL active amenity categories from section '[3. COMPLETE AMENITY CATALOG & RATES (FROM DATABASE)]' (including Regular A-House, Aircon A-House, Cottage, Payag, Function Hall, AND any newly added categories in the database!):\n"
             . "         Ask which amenity catches their eye or if they want you to check live availability!\n"
             . "   * STEP 2 — AMENITY INQUIRY & AVAILABILITY (MAKE SURE BEFORE RECORDING, SUPPORT MULTIPLE AMENITIES):\n"
             . "     - The guest may mention ONE or MULTIPLE amenities in a single message (e.g., 'uhm i want ahouse 2 and payag 3', 'cottage 1 and cottage 2', 'i think its better to pick ahouse 1 right?', 'what about ahouse 1?'):\n"
@@ -621,10 +619,17 @@ class GuestChatbotController extends Controller
             && !empty(trim((string) ($bookingDraft['savedGuest'][$currentGuestField] ?? '')));
         $isNonBookingFaq = (bool) preg_match('/\b(?:weather|rain|forecast|hours?|open|close|location|address|map|direction|brenda|pet|dog|cat|food|corkage|cancel|refund|policy|rules?)\b/i', $userMessage);
 
+        $hasMidBookingChange = !empty($bookingDraft['_session_changed_in_turn'])
+            || !empty($bookingDraft['_date_changed_in_turn'])
+            || !empty($bookingDraft['_amenity_changed_in_turn'])
+            || !empty($bookingDraft['_guest_changed_in_turn'])
+            || !empty($bookingDraft['_ask_replace_clarification']);
+
         if (
             ($bookingDraft['step'] ?? '') === 'guest_info'
             && $hasSavedForField
             && !$isNonBookingFaq
+            && !$hasMidBookingChange
             && !empty($bookingDraft['amenities'])
             && !empty($bookingDraft['startDate'])
             && !empty($bookingDraft['startSlot'])
@@ -637,6 +642,18 @@ class GuestChatbotController extends Controller
             return response()->json([
                 'reply' => $this->generateDirectFallbackResponse($userMessage, $bookingDraft),
                 'active_model' => 'saved-profile-prompt',
+                'fallback_reason' => null,
+                'booking_action' => null,
+                'booking_draft' => $bookingDraft,
+                'openai_status' => OpenAiKeyService::getStatus(),
+                'openrouter_status' => OpenRouterKeyService::getStatus(),
+            ]);
+        }
+
+        if ($hasMidBookingChange && !$isNonBookingFaq) {
+            return response()->json([
+                'reply' => $this->generateDirectFallbackResponse($userMessage, $bookingDraft),
+                'active_model' => 'mid-booking-update',
                 'fallback_reason' => null,
                 'booking_action' => null,
                 'booking_draft' => $bookingDraft,
@@ -776,7 +793,7 @@ class GuestChatbotController extends Controller
 
             if (
                 $hasStoredCompleteSchedule
-                && preg_match('/(?:which\s+(?:schedule|session|tour)|would\s+you\s+(?:like|prefer)\s*[—\-:]?\s*(?:\*\*)?(?:daytime|nighttime|overnight)|daytime\s*,\s*nighttime\/overnight\s*,\s*or\s*24\s*hours|daytime\s+or\s+nighttime|what\s+date\s+(?:are\s+you|would\s+you))/i', $rawReply)
+                && preg_match('/(?:which\s+(?:schedule|session|tour)|would\s+you\s+(?:like|prefer)\s*[—\-:]?\s*(?:\*\*)?(?:daytime|nighttime|overnight)|definitely\s+your\s+visit\s+date|are\s+you\s+sure\s+you\s+would\s+like\s+to\s+pick|daytime\b.{0,40}\bnighttime|daytime\b.{0,40}\bovernight|what\s+date\s+(?:are\s+you|would\s+you))/i', $rawReply)
             ) {
                 $rawReply = $this->generateDirectFallbackResponse($userMessage, $bookingDraft);
                 $activeModel = 'local/schedule-guard';
@@ -1483,20 +1500,8 @@ class GuestChatbotController extends Controller
             $tourName = $isWholeDaySlot ? '24 Hours (Whole Day)' : ($isNight ? 'Overnight' : 'Daytime');
             $tourIcon = $isWholeDaySlot ? '☀️🌙' : ($isNight ? '🌙' : '☀️');
             $colTitle = $isWholeDaySlot ? '24-Hr Rate' : ($isNight ? 'Night Rate' : 'Day Rate');
-
-            $ahouseRegPrice = $isWholeDaySlot ? '₱800' : ($isNight ? '₱500' : '₱300');
-            $ahouseAirconPrice = $isWholeDaySlot ? '₱1,700' : ($isNight ? '₱1,000' : '₱700');
-            $cottagePrice = $isWholeDaySlot ? '₱400' : '₱200';
-            $payagPrice = $isWholeDaySlot ? '₱600' : '₱300';
-            $funcHallPrice = $isWholeDaySlot ? '₱15,000' : ($isNight ? '₱10,000' : '₱5,000');
-
-            $table = "| Amenity | {$colTitle} |\n"
-                . "| :--- | :--- |\n"
-                . "| Regular A-House (6 rooms) | {$ahouseRegPrice} |\n"
-                . "| Aircon A-House (2 rooms) | {$ahouseAirconPrice} |\n"
-                . "| Cottage (6 units) | {$cottagePrice} |\n"
-                . "| Payag (6 units) | {$payagPrice} |\n"
-                . "| Function Hall (1 unit) | {$funcHallPrice} |";
+            $rateMode = $isWholeDaySlot ? 'wholeday' : ($isNight ? 'night' : 'day');
+            $table = $this->buildDynamicAmenityCategoryRatesTable($rateMode, $colTitle);
 
             if ($isBisaya) {
                 return "Nindot kaayo! {$tourIcon}💚 Ang **{$tourName} sa {$sdFmt}** maayo kaayong paagi sa pag-relax sa Hinaguan Nature Park! 🌿✨\n\n"
@@ -1724,6 +1729,99 @@ class GuestChatbotController extends Controller
             }
         }
 
+        // 5.38 Ask clarification if guest wants to replace ALL amenities or only a specific one
+        if (!empty($bookingDraft['_ask_replace_clarification']) && !empty($bookingDraft['pendingReplaceTarget']) && !empty($bookingDraft['amenities'])) {
+            $curNames = implode(', ', array_map(fn($a) => $a['name'] ?? 'Amenity', $bookingDraft['amenities']));
+            $newNames = implode(', ', array_map(fn($a) => $a['name'] ?? 'Amenity', $bookingDraft['pendingReplaceTarget']));
+            if ($isBisaya) {
+                return "Naa kay napili karon nga **{$curNames}**. Gusto ba nimo ilisan ang **tanan** niini ngadto sa **{$newNames}**, o **usa ra ka partikular nga amenity** ang ilisan (asa man)? 😊";
+            } elseif ($isTagalog) {
+                return "Kasalukuyan po ninyong napili ang **{$curNames}**. Nais po ba ninyong palitan ang **lahat** ng ito ng **{$newNames}**, o **isa lamang na partikular na amenity** ang papalitan (alin po)? 😊";
+            } else {
+                return "You currently have **{$curNames}** selected. Would you like to replace **all** of them with **{$newNames}**, or replace **only one specific amenity** (which one)? 😊";
+            }
+        }
+
+        // 5.39 If date, session, amenity, or guest detail was changed mid-booking
+        $anyChangeInTurn = !empty($bookingDraft['_session_changed_in_turn'])
+            || !empty($bookingDraft['_date_changed_in_turn'])
+            || !empty($bookingDraft['_amenity_changed_in_turn'])
+            || !empty($bookingDraft['_guest_changed_in_turn']);
+
+        if ($anyChangeInTurn) {
+            $changeAckParts = [];
+            if ((!empty($bookingDraft['_session_changed_in_turn']) || !empty($bookingDraft['_date_changed_in_turn'])) && !empty($bookingDraft['startDate']) && !empty($bookingDraft['startSlot'])) {
+                $sdFmt = Carbon::parse($bookingDraft['startDate'])->format('F j, Y');
+                $edRaw = $bookingDraft['endDate'] ?? $bookingDraft['startDate'];
+                $sl = $bookingDraft['startSlot'];
+                $esl = $bookingDraft['endSlot'] ?? $sl;
+                $isWholeDay = $edRaw === $bookingDraft['startDate'] && $sl === 'Daytime' && $esl === 'Nighttime';
+                $isMultiDay = $edRaw !== $bookingDraft['startDate'];
+                $win = $this->formatScheduleWindow($bookingDraft['startDate'], $edRaw, $sl, $esl);
+                $schedLabel = $isMultiDay
+                    ? ($sdFmt . " ({$sl}) to " . Carbon::parse($edRaw)->format('F j, Y') . " ({$esl})")
+                    : ($sdFmt . ' – ' . ($isWholeDay ? '24 Hours (Whole Day)' : ($sl === 'Nighttime' ? 'Overnight' : 'Daytime')) . " (Check-in: {$win['check_in_label']} → Check-out: {$win['check_out_label']})");
+                $changeAckParts[] = "schedule to **{$schedLabel}**";
+            }
+            if (!empty($bookingDraft['_amenity_changed_in_turn']) && !empty($bookingDraft['amenities'])) {
+                $amListStr = implode(', ', array_map(fn($a) => $a['name'] ?? 'Amenity', $bookingDraft['amenities']));
+                $changeAckParts[] = "amenity to **{$amListStr}**";
+            }
+            if (!empty($bookingDraft['_guest_changed_in_turn'])) {
+                $gField = $bookingDraft['_guest_changed_in_turn'];
+                if ($gField === 'name' && !empty($bookingDraft['guest']['name'])) {
+                    $changeAckParts[] = "name to **{$bookingDraft['guest']['name']}**";
+                } elseif ($gField === 'phone' && !empty($bookingDraft['guest']['phone'])) {
+                    $changeAckParts[] = "mobile number to **{$bookingDraft['guest']['phone']}**";
+                } elseif ($gField === 'email' && !empty($bookingDraft['guest']['email'])) {
+                    $changeAckParts[] = "email address to **{$bookingDraft['guest']['email']}**";
+                } elseif ($gField === 'guests_count' && !empty($bookingDraft['guest']['guests_count'])) {
+                    $changeAckParts[] = "guest count to **{$bookingDraft['guest']['guests_count']} pax**";
+                }
+            }
+
+            if (!empty($bookingDraft['amenityConflict'])) {
+                $conf = $bookingDraft['amenityConflict'];
+                $occName = $conf['occupied_name'] ?? 'Your selected amenity';
+                $alts = !empty($conf['alternatives']) ? implode(', ', $conf['alternatives']) : '';
+                $ackPrefix = !empty($changeAckParts) ? "Got it! I've updated your " . implode(' and ', $changeAckParts) . ". 🌿\n\nHowever, " : '';
+                return "{$ackPrefix}⚠️ **{$occName}** is already booked for that schedule."
+                    . ($alts !== '' ? " Available alternatives are: **{$alts}**. Which one would you like instead?" : " Would you like to choose another amenity or a different date?");
+            }
+
+            $tot = !empty($bookingDraft['amenities'])
+                ? array_sum(array_map(fn($a) => (float) ($a['price'] ?? 0), $bookingDraft['amenities']))
+                : 0;
+            $totNote = $tot > 0 ? " (Total: **₱" . number_format($tot, 2) . "**)" : "";
+            $ackSentence = !empty($changeAckParts)
+                ? "Got it! I've updated your " . implode(' and ', $changeAckParts) . "{$totNote}! 🌿✨\n\n"
+                : "";
+
+            if (empty($bookingDraft['startDate'])) {
+                return ($ackSentence ?: "No problem! 🌿 ") . "What new **visit date** would you like?";
+            }
+            if (empty($bookingDraft['startSlot'])) {
+                $sdFmt = Carbon::parse($bookingDraft['startDate'])->format('F j, Y');
+                return ($ackSentence ?: "No problem! 🌿 ") . "For **{$sdFmt}**, which session would you like: **Daytime**, **Overnight**, or **24 Hours (Whole Day)**?";
+            }
+            if (empty($bookingDraft['amenities'])) {
+                return ($ackSentence ?: "No problem! 🌿 ") . "Which **amenity** would you like to reserve instead?";
+            }
+            if (empty($bookingDraft['guest']['name'])) {
+                return $ackSentence . "May I have your **Full Name**, please? 😊";
+            }
+            if (empty($bookingDraft['guest']['phone'])) {
+                return $ackSentence . "May I have your **11-digit mobile number** (starting with **09**), please? 📱";
+            }
+            if (empty($bookingDraft['guest']['email'])) {
+                return $ackSentence . "May I have your **email address**, please? 📧";
+            }
+            if (empty($bookingDraft['guest']['guests_count'])) {
+                return $ackSentence . "How many **guests** in total will be visiting with you? 👥";
+            }
+            // If all fields are complete, fall through to Section 5.5 (updated summary + payment button)!
+        }
+
         // 5.4 Primary Booker Details - Step 3 Sub-step 1: Full Name
         if (!empty($bookingDraft['amenities']) && empty($bookingDraft['guest']['name']) && empty($isGeneralFaq)) {
             $amNames = array_map(fn($a) => $a['name'] ?? 'Amenity', $bookingDraft['amenities']);
@@ -1941,9 +2039,22 @@ class GuestChatbotController extends Controller
             }
 
             $sdFmt = Carbon::parse($bookingDraft['startDate'])->format('F j, Y');
+            $edRaw = $bookingDraft['endDate'] ?? $bookingDraft['startDate'];
             $sl = $bookingDraft['startSlot'] ?? ($bookingDraft['slot'] ?? 'Daytime');
-            $isNight = $sl === 'Nighttime';
-            $tourName = $isNight ? 'Overnight' : 'Daytime';
+            $esl = $bookingDraft['endSlot'] ?? $sl;
+            $isWholeDaySlot = $edRaw === $bookingDraft['startDate'] && $sl === 'Daytime' && $esl === 'Nighttime';
+            $isMultiDay = $edRaw !== $bookingDraft['startDate'];
+            $isNight = !$isWholeDaySlot && $sl === 'Nighttime';
+            $tourName = $isWholeDaySlot ? '24 Hours (Whole Day)' : ($isNight ? 'Overnight' : 'Daytime');
+            $scheduleSummaryEn = $isMultiDay
+                ? ($sdFmt . " ({$sl}) to " . Carbon::parse($edRaw)->format('F j, Y') . " ({$esl})")
+                : "{$sdFmt} – {$tourName}";
+            $scheduleSummaryBis = $isMultiDay
+                ? ($sdFmt . " ({$sl}) hangtod " . Carbon::parse($edRaw)->format('F j, Y') . " ({$esl})")
+                : "{$sdFmt} – {$tourName}";
+            $scheduleSummaryTag = $isMultiDay
+                ? ($sdFmt . " ({$sl}) hanggang " . Carbon::parse($edRaw)->format('F j, Y') . " ({$esl})")
+                : "{$sdFmt} – {$tourName}";
             $tot = array_sum(array_map(fn($a) => (float) ($a['price'] ?? 0), $bookingDraft['amenities']));
             $totFmt = "₱" . number_format($tot, 2);
             $dp = round($tot * 0.5, 2);
@@ -1976,7 +2087,7 @@ class GuestChatbotController extends Controller
             if ($isBisaya) {
                 return "Daghang salamat, **{$bookerName}**! 🌿💚 Ania ang katingbanan sa imong reservation:\n\n"
                     . "• 🛖 Amenity: **{$amNamesStr}** (Total Capacity: {$capBreakdown})\n"
-                    . "• 📅 Schedule: **{$sdFmt} – {$tourName}**\n"
+                    . "• 📅 Schedule: **{$scheduleSummaryBis}**\n"
                     . "• 👤 Primary Guest: **{$bookerName}** (" . ($phone ?: 'No phone') . ", " . ($email ?: 'No email') . ")\n"
                     . "• 👥 Gidaghanon sa Bisita: **{$pax} pax**\n"
                     . "• 💵 Total Amount: **{$totFmt}**\n"
@@ -1986,7 +2097,7 @@ class GuestChatbotController extends Controller
             } elseif ($isTagalog) {
                 return "Maraming salamat po, **{$bookerName}**! 🌿💚 Narito po ang buod ng inyong reservation:\n\n"
                     . "• 🛖 Amenity: **{$amNamesStr}** (Total Capacity: {$capBreakdown})\n"
-                    . "• 📅 Schedule: **{$sdFmt} – {$tourName}**\n"
+                    . "• 📅 Schedule: **{$scheduleSummaryTag}**\n"
                     . "• 👤 Primary Guest: **{$bookerName}** (" . ($phone ?: 'No phone') . ", " . ($email ?: 'No email') . ")\n"
                     . "• 👥 Bilang ng Bisita: **{$pax} pax**\n"
                     . "• 💵 Kabuuang Halaga: **{$totFmt}**\n"
@@ -1996,7 +2107,7 @@ class GuestChatbotController extends Controller
             } else {
                 return "Thank you so much, **{$bookerName}**! 🌿💚 Here is the summary of your reservation:\n\n"
                     . "• 🛖 Amenity: **{$amNamesStr}** (Total Capacity: {$capBreakdown})\n"
-                    . "• 📅 Schedule: **{$sdFmt} – {$tourName}**\n"
+                    . "• 📅 Schedule: **{$scheduleSummaryEn}**\n"
                     . "• 👤 Primary Guest: **{$bookerName}** (" . ($phone ?: 'No phone') . ", " . ($email ?: 'No email') . ")\n"
                     . "• 👥 Number of Guests: **{$pax} pax**\n"
                     . "• 💵 Total Amount: **{$totFmt}**\n"
@@ -2095,42 +2206,22 @@ class GuestChatbotController extends Controller
 
         if ($isAmenityCatalog) {
             $weatherNote = $isRainy ? " *(Weather note: today has rain showers, so our covered A-Houses & Function Hall are top picks!)*" : " *(Weather note: today is pleasant and sunny, perfect for riverside payags & swimming!)*";
+            $catalogTable = $this->buildDynamicAmenityCategoryRatesTable('both', 'Rates');
 
             if ($isBisaya) {
                 return "Mao kini ang among mga available nga amenities ug rates sa Hinaguan Nature Park:{$weatherNote}\n\n"
-                    . "• 🛖 **Native Payags (Payag 1 to 6)** — ₱300 (Daytime o Nighttime)\n"
-                    . "  - Kapasidad: 1 hangtod 8 ka tawo. Gihimo gikan sa presko nga kawayan; duol sa sapa ang Payag 2 ug 6!\n\n"
-                    . "• 🏡 **Cottages (Cottage 1 to 6)** — ₱200 (Daytime o Nighttime)\n"
-                    . "  - Kapasidad: hangtod 10 ka tawo. May open-air dining tables ug lingkoranan. Walay corkage fee sa pagkaon!\n\n"
-                    . "• 🏕️ **A-Houses (A-House 1 to 8)** — ₱300 Daytime / ₱500 Nighttime\n"
-                    . "  - Kapasidad: 1 hangtod 2 ka tawo. **APIL NA ANG LIBRENG ENTRANCE UG POOL ACCESS para sa 2 ka bisita!** (Naay aircon ang A-House 2 ug 3).\n\n"
-                    . "• 🏛️ **Grand Function Hall** — ₱5,000 Daytime / ₱10,000 Nighttime\n"
-                    . "  - Kapasidad: 15 hangtod 50+ ka tawo. **APIL NA ANG LIBRENG ENTRANCE UG POOL ACCESS para sa tibuok grupo!**\n\n"
-                    . "📌 *Pahinumdom: Para sa Cottages ug Payags, lahi ang regular entrance fee (₱{$dayAdult}) ug pool access (₱{$dayPool}).*\n\n"
+                    . $catalogTable . "\n\n"
+                    . "📌 *Pahinumdom: Ang A-Houses ug Function Hall naay libreng entrance ug pool access. Para sa ubang amenities (sama sa Cottages ug Payags), lahi ang regular entrance fee (₱{$dayAdult}) ug pool access (₱{$dayPool}).*\n\n"
                     . "I-click ang **Book via Chat** button sa ibabaw aron masusi ang mga bakanteng petsa ug makapa-book dayon!";
             } elseif ($isTagalog) {
                 return "Narito po ang aming mga available na amenities at rates sa Hinaguan Nature Park:{$weatherNote}\n\n"
-                    . "• 🛖 **Native Payags (Payag 1 to 6)** — ₱300 (Daytime o Nighttime)\n"
-                    . "  - Kapasidad: 1 hanggang 8 tao. Gawa sa preskong kawayan; malapit sa ilog ang Payag 2 at 6!\n\n"
-                    . "• 🏡 **Cottages (Cottage 1 to 6)** — ₱200 (Daytime o Nighttime)\n"
-                    . "  - Kapasidad: hanggang 10 tao. May dining tables at upuan. Walang corkage fee sa pagkain!\n\n"
-                    . "• 🏕️ **A-Houses (A-House 1 to 8)** — ₱300 Daytime / ₱500 Nighttime\n"
-                    . "  - Kapasidad: 1 hanggang 2 tao. **KASAMA NA ANG LIBRENG ENTRANCE AT SWIMMING POOL ACCESS para sa 2 guests!** (Aircon ang A-House 2 at 3).\n\n"
-                    . "• 🏛️ **Grand Function Hall** — ₱5,000 Daytime / ₱10,000 Nighttime\n"
-                    . "  - Kapasidad: 15 hanggang 50+ tao. **KASAMA NA ANG LIBRENG ENTRANCE AT POOL ACCESS para sa buong grupo!**\n\n"
-                    . "📌 *Paalala: Sa Cottages at Payags, hiwalay po ang regular entrance (₱{$dayAdult}) at pool fee (₱{$dayPool}).*\n\n"
+                    . $catalogTable . "\n\n"
+                    . "📌 *Paalala: Ang A-Houses at Function Hall ay may libreng entrance at pool access. Sa ibang amenities (tulad ng Cottages at Payags), hiwalay po ang regular entrance (₱{$dayAdult}) at pool fee (₱{$dayPool}).*\n\n"
                     . "I-click lamang po ang **Book via Chat** button sa itaas upang tingnan ang bakanteng petsa at mag-reserve!";
             } else {
                 return "Here are the available amenities and rates at Hinaguan Nature Park:{$weatherNote}\n\n"
-                    . "• 🛖 **Native Bamboo Payags (Payag 1 to 6)** — ₱300 (Daytime or Nighttime)\n"
-                    . "  - Capacity: Up to 8 guests. Authentic bamboo huts with natural breeze; Payag 2 & 6 sit right by the river!\n\n"
-                    . "• 🏡 **Open-Air Cottages (Cottage 1 to 6)** — ₱200 (Daytime or Nighttime)\n"
-                    . "  - Capacity: Up to 10 guests. Shaded wooden dining tables and benches. Outside food allowed with NO corkage!\n\n"
-                    . "• 🏕️ **Cozy A-Houses (A-House 1 to 8)** — ₱300 Daytime / ₱500 Nighttime\n"
-                    . "  - Capacity: 1 to 2 guests. **INCLUDES FREE ENTRANCE & FREE SWIMMING POOL ACCESS for 2 guests!** (A-House 2 & 3 feature air-conditioning).\n\n"
-                    . "• 🏛️ **Grand Function Hall** — ₱5,000 Daytime / ₱10,000 Nighttime\n"
-                    . "  - Capacity: 15 to 50+ guests. **INCLUDES FREE GROUP ENTRANCE & SWIMMING POOL ACCESS!** Perfect for birthdays and family reunions.\n\n"
-                    . "📌 *Policy note: Regular entrance (₱{$dayAdult} daytime adult) and pool access (₱{$dayPool}/person) apply separately for Cottages and Payags.*\n\n"
+                    . $catalogTable . "\n\n"
+                    . "📌 *Policy note: A-Houses and Function Hall include free entrance & pool access. For other amenities (like Cottages and Payags), regular entrance (₱{$dayAdult} daytime adult) and pool access (₱{$dayPool}/person) apply separately.*\n\n"
                     . "Click the green **Book via Chat** button above to check live dates and reserve your spot!";
             }
         }
@@ -3152,6 +3243,79 @@ class GuestChatbotController extends Controller
         try { return Carbon::parse($clean)->toDateString(); } catch (\Exception $e) { return null; }
     }
 
+    /**
+     * Build a dynamic Markdown table of all active amenity categories and their rates from the database.
+     */
+    private function buildDynamicAmenityCategoryRatesTable(string $mode = 'day', string $colTitle = 'Rate'): string
+    {
+        $amenities = Amenity::with('benefits')->where('status', true)->orderBy('amenities_name')->get();
+        $groups = [];
+
+        foreach ($amenities as $am) {
+            $name = trim((string) $am->amenities_name);
+            $lower = strtolower($name);
+            $isAircon = (bool) ($am->benefits?->is_aircon ?? false);
+
+            if (str_contains($lower, 'a-house') || str_contains($lower, 'ahouse') || str_contains($lower, 'a house')) {
+                $cat = $isAircon ? 'Aircon A-House' : 'Regular A-House';
+            } elseif (str_contains($lower, 'cottage')) {
+                $cat = 'Cottage';
+            } elseif (str_contains($lower, 'payag')) {
+                $cat = 'Payag';
+            } elseif (str_contains($lower, 'hall') || str_contains($lower, 'function')) {
+                $cat = 'Function Hall';
+            } else {
+                $derived = trim((string) preg_replace('/\s*(?:#|unit\s*|no\.?\s*)?\d+\s*$/i', '', $name));
+                $cat = $derived !== '' ? $derived : $name;
+            }
+
+            if (!isset($groups[$cat])) {
+                $groups[$cat] = [
+                    'count' => 0,
+                    'day' => (float) ($am->daytime_price ?? 0),
+                    'night' => (float) ($am->nighttime_price ?? 0),
+                ];
+            }
+            $groups[$cat]['count']++;
+        }
+
+        $standardOrder = ['Regular A-House', 'Aircon A-House', 'Cottage', 'Payag', 'Function Hall'];
+        $orderedKeys = array_values(array_unique(array_merge(
+            array_filter($standardOrder, fn($k) => isset($groups[$k])),
+            array_diff(array_keys($groups), $standardOrder)
+        )));
+
+        if ($mode === 'both') {
+            $table = "| Amenity | Day Rate | Night Rate |\n| :--- | :--- | :--- |\n";
+            foreach ($orderedKeys as $cat) {
+                $g = $groups[$cat];
+                $unitLabel = str_contains($cat, 'A-House')
+                    ? ($g['count'] === 1 ? '1 room' : "{$g['count']} rooms")
+                    : ($g['count'] === 1 ? '1 unit' : "{$g['count']} units");
+                $dayStr = '₱' . number_format($g['day'], 0);
+                $nightStr = '₱' . number_format($g['night'], 0);
+                $table .= "| {$cat} ({$unitLabel}) | {$dayStr} | {$nightStr} |\n";
+            }
+            return rtrim($table);
+        }
+
+        $table = "| Amenity | {$colTitle} |\n| :--- | :--- |\n";
+        foreach ($orderedKeys as $cat) {
+            $g = $groups[$cat];
+            $unitLabel = str_contains($cat, 'A-House')
+                ? ($g['count'] === 1 ? '1 room' : "{$g['count']} rooms")
+                : ($g['count'] === 1 ? '1 unit' : "{$g['count']} units");
+            $val = match ($mode) {
+                'wholeday' => $g['day'] + $g['night'],
+                'night' => $g['night'],
+                default => $g['day'],
+            };
+            $priceStr = '₱' . number_format($val, 0);
+            $table .= "| {$cat} ({$unitLabel}) | {$priceStr} |\n";
+        }
+        return rtrim($table);
+    }
+
     private function formatScheduleWindow(string $startDate, ?string $endDate, ?string $startSlot, ?string $endSlot): array
     {
         $end = $endDate ?: $startDate;
@@ -3255,8 +3419,8 @@ class GuestChatbotController extends Controller
                 $endDate = $d2 >= $d1 ? $d2 : $d1;
             }
         }
-        // 2. Month-first range: "Dec 5 to 7", "Dec5 to 7", "Dec 5 - Dec 7", "Dec 5, 2026 to Dec 7, 2026", "Dec 28 to Jan 2"
-        elseif (preg_match('/\b(' . $monthPattern . ')\.?\s*(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*(\d{4}))?\s*(?:to|until|-|–|hangtod|hanggang)\s*(?:(' . $monthPattern . ')\.?\s*)?(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*(\d{4}))?\b/i', $userMessage, $m)) {
+        // 2. Month-first range: "Dec 5 to 7", "Dec 17 morning to Dec 20", "Dec 5 - Dec 7", "Dec 5, 2026 to Dec 7, 2026", "Dec 28 to Jan 2"
+        elseif (preg_match('/\b(' . $monthPattern . ')\.?\s*(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*(\d{4}))?(?:\s+(?:morning|afternoon|evening|night(?:time)?|day(?:time)?|overnight|check[\s-]*in|at|\d{1,2}(?::\d{2})?\s*(?:am|pm)))*\s*(?:to|until|through|-|–|hangtod|hanggang)\s*(?:(' . $monthPattern . ')\.?\s*)?(\d{1,2})(?:st|nd|rd|th)?(?:\s*,\s*(\d{4}))?\b/i', $userMessage, $m)) {
             try {
                 $explicitY1 = !empty($m[3]) ? (int) $m[3] : null;
                 $explicitY2 = !empty($m[6]) ? (int) $m[6] : null;
@@ -3643,7 +3807,7 @@ class GuestChatbotController extends Controller
         }
 
         if ($wasPromptedForName && empty($draft['guest']['name'])) {
-            $cleanedCandidate = trim(preg_replace('/^(?:it\'?s|its)\s+/i', '', $trimmedMsg));
+            $cleanedCandidate = trim(preg_replace('/^(?:it\'?s|its|i\'?m|im|i\s+am)\s+/i', '', $trimmedMsg));
             $hasAmenity = (bool) preg_match('/\b(?:payag|cottage|ahouse|house|function|hall)\b/i', $cleanedCandidate);
             $hasDate = (bool) preg_match('/\b(?:today|tomorrow|tonight|ugma|bukas|karon|nov|dec|jan|feb)\b/i', $cleanedCandidate);
             $isCancelOrStop = (bool) preg_match('/\b(?:stop|cancel|clean|clear|reset|wait|no)\b/i', $cleanedCandidate);
@@ -4077,6 +4241,25 @@ class GuestChatbotController extends Controller
             }
         }
 
+        // 8. Pronoun selection from immediate previous assistant message (e.g. "okay i want that", "i'll take that one", "book it")
+        if (empty($allFound) && !$isHeadcountPhrase && !empty($lastAsstMsg)) {
+            $hasPronounRef = (bool) preg_match('/\b(?:that|that\s+one|this|this\s+one|it|yun|iyan|yan|kana|kanang|kini)\b/i', $message);
+            $hasSelectIntent = (bool) preg_match('/\b(?:want|take|book|reserve|choose|pick|get|avail|okay|ok|yes|sure|sige|oo|opo|kunin|kuhaon|pilion)\b/i', $message);
+            if ($hasPronounRef && $hasSelectIntent) {
+                $prevActions = $this->extractAmenityActionsFromMessage($lastAsstMsg);
+                if (!empty($prevActions['wanted']) && count($prevActions['wanted']) === 1) {
+                    $prevAm = $prevActions['wanted'][0];
+                    $foundIds[] = $prevAm->id;
+                    $allFound[] = [
+                        'model' => $prevAm,
+                        'name' => $prevAm->amenities_name,
+                        'offset' => 0,
+                        'text' => $prevAm->amenities_name,
+                    ];
+                }
+            }
+        }
+
         $wanted = [];
         $removed = [];
         $isSwap = false;
@@ -4199,6 +4382,15 @@ class GuestChatbotController extends Controller
         }
 
         // 2. Secretly extract date range and session slot if present
+        $prevStartDate = $draft['startDate'] ?? null;
+        $prevEndDate = $draft['endDate'] ?? null;
+        $prevStartSlot = $draft['startSlot'] ?? null;
+        $prevEndSlot = $draft['endSlot'] ?? null;
+        $prevAmenitiesJson = json_encode(array_map(fn($a) => $a['id'] ?? $a['name'] ?? '', $draft['amenities'] ?? []));
+        $prevName = $draft['guest']['name'] ?? '';
+        $prevPhone = $draft['guest']['phone'] ?? '';
+        $prevEmail = $draft['guest']['email'] ?? '';
+        $prevPax = $draft['guest']['guests_count'] ?? null;
         $dateFound = null;
         $endDateFound = null;
         $slotFound = null;
@@ -4244,9 +4436,9 @@ class GuestChatbotController extends Controller
 
         $explicitBothSlots = false;
         $singleSlotMentioned = null;
-        if (preg_match('/(?:check[\s-]*in|start|in)\s*(?:is|at|:)?\s*(day(?:time)?|morning|night(?:time)?|overnight)\b.*?(?:check[\s-]*out|end|out)\s*(?:is|at|:)?\s*(day(?:time)?|morning|night(?:time)?|overnight)\b/i', $msgLower, $pairM)
-            || preg_match('/\b(day(?:time)?|night(?:time)?|overnight)\s*(?:to|-|–|until)\s*(day(?:time)?|night(?:time)?|overnight)\b/i', $msgLower, $pairM)) {
-            $slotFound = preg_match('/night|overnight/i', $pairM[1]) ? 'Nighttime' : 'Daytime';
+        if (preg_match('/(?:check[\s-]*in|start|in)\s*(?:is|at|:)?\s*(day(?:time)?|morning|8\s*(?::00)?\s*am|night(?:time)?|overnight|6\s*(?::00)?\s*pm)\b.*?(?:check[\s-]*out|end|out)\s*(?:is|at|:)?\s*(day(?:time)?|morning|5\s*(?::00)?\s*pm|night(?:time)?|overnight|8\s*(?::00)?\s*am)\b/i', $msgLower, $pairM)
+            || preg_match('/\b(day(?:time)?|morning|8\s*(?::00)?\s*am|night(?:time)?|overnight|6\s*(?::00)?\s*pm)\b.{0,35}?\b(?:to|-|–|until|through)\b.{0,35}?\b(?:check[\s-]*out\s*(?:is|at|:)?\s*)?(day(?:time)?|5\s*(?::00)?\s*pm|night(?:time)?|overnight)\b/i', $msgLower, $pairM)) {
+            $slotFound = preg_match('/night|overnight|6\s*(?::00)?\s*pm/i', $pairM[1]) ? 'Nighttime' : 'Daytime';
             $endSlotFound = preg_match('/night|overnight/i', $pairM[2]) ? 'Nighttime' : 'Daytime';
             $explicitBothSlots = true;
         } elseif (preg_match('/\b(?:whole\s*day|wholeday|24\s*(?:hrs?|hours?)|24\s*oras|day\s*(?:and|&)\s*night)\b/i', $msgLower)) {
@@ -4461,21 +4653,34 @@ class GuestChatbotController extends Controller
             $draft['active'] = true;
             if (!empty($draft['amenities'])) {
                 $swapped = false;
+                $alreadyHasTo = false;
                 foreach ($draft['amenities'] as $idx => $existing) {
+                    if ((string)($existing['id'] ?? '') === (string)$toModel->id) {
+                        $alreadyHasTo = true;
+                    }
                     if ((string)($existing['id'] ?? '') === $fromId || stripos($existing['name'] ?? '', $userAmenityActions['swap_from']->amenities_name) !== false) {
                         $draft['amenities'][$idx] = $newItem;
                         $swapped = true;
                         break;
                     }
                 }
-                if (!$swapped) {
+                if (!$swapped && !$alreadyHasTo) {
                     $draft['amenities'][] = $newItem;
                 }
             } else {
                 $draft['amenities'] = [$newItem];
             }
-            $draft['amenities'] = array_values($draft['amenities']);
-            $draft['amenity'] = $draft['amenities'][0];
+            // Deduplicate amenities by ID so a swap/replace never creates 2x of the same unit
+            $seenAmIds = [];
+            $draft['amenities'] = array_values(array_filter($draft['amenities'], function ($am) use (&$seenAmIds) {
+                $idKey = (string) ($am['id'] ?? ($am['name'] ?? ''));
+                if ($idKey === '' || in_array($idKey, $seenAmIds, true)) {
+                    return false;
+                }
+                $seenAmIds[] = $idKey;
+                return true;
+            }));
+            $draft['amenity'] = $draft['amenities'][0] ?? null;
             $draft['tentativeAmenities'] = null;
             $draft['tentativeAmenity'] = null;
         } else {
@@ -4530,6 +4735,49 @@ class GuestChatbotController extends Controller
                 $newAmenityItems = [];
             }
 
+            $draft['_ask_replace_clarification'] = false;
+
+            // 3.15 Resolve pending replace clarification ("all" vs specific existing amenity)
+            if (!empty($draft['pendingReplaceTarget']) && !empty($draft['amenities'])) {
+                $targetReplacement = $draft['pendingReplaceTarget'];
+                $wantsReplaceAllClar = (bool) preg_match('/\b(?:all|all\s+of\s+them|them\s+all|everything|tanan|lahat)\b/i', $msgLower);
+                $namedExistingToReplace = [];
+                foreach ($draft['amenities'] as $exIdx => $exAm) {
+                    $exName = strtolower($exAm['name'] ?? '');
+                    $exClean = preg_replace('/[-\s]/', '', $exName);
+                    $msgClean = preg_replace('/[-\s]/', '', $msgLower);
+                    if ($exClean !== '' && str_contains($msgClean, $exClean)) {
+                        $namedExistingToReplace[] = (string) ($exAm['id'] ?? $exIdx);
+                    }
+                }
+                if ($wantsReplaceAllClar) {
+                    $draft['amenities'] = $targetReplacement;
+                    $draft['amenity'] = $draft['amenities'][0] ?? null;
+                    $draft['pendingReplaceTarget'] = null;
+                    $draft['_amenity_changed_in_turn'] = true;
+                    $newAmenityItems = [];
+                } elseif (!empty($namedExistingToReplace)) {
+                    $kept = array_values(array_filter($draft['amenities'], fn($am) => !in_array((string)($am['id'] ?? ''), $namedExistingToReplace, true)));
+                    foreach ($targetReplacement as $repItem) {
+                        $exists = false;
+                        foreach ($kept as $kItem) {
+                            if ((string)($kItem['id'] ?? '') === (string)($repItem['id'] ?? '')) {
+                                $exists = true;
+                                break;
+                            }
+                        }
+                        if (!$exists) {
+                            $kept[] = $repItem;
+                        }
+                    }
+                    $draft['amenities'] = $kept;
+                    $draft['amenity'] = $draft['amenities'][0] ?? null;
+                    $draft['pendingReplaceTarget'] = null;
+                    $draft['_amenity_changed_in_turn'] = true;
+                    $newAmenityItems = [];
+                }
+            }
+
             if (!empty($newAmenityItems)) {
                 $isCategoryOnly = (bool) ($userAmenityActions['is_category_only'] ?? false);
                 $isExplicitAdd = $userAmenityActions['is_add'];
@@ -4551,7 +4799,7 @@ class GuestChatbotController extends Controller
                     $draft['tentativeAmenities'] = array_map(fn($item) => $item['name'], $newAmenityItems);
                     $draft['tentativeAmenity'] = implode(', ', $draft['tentativeAmenities']);
                     $draft['active'] = true;
-                } elseif (!empty($draft['amenities']) && $isExplicitAdd) {
+                } elseif (!empty($draft['amenities']) && ($isExplicitAdd || !empty($draft['amenityConflict']))) {
                     $draft['active'] = true;
                     foreach ($newAmenityItems as $newItem) {
                         $alreadyInList = false;
@@ -4569,13 +4817,28 @@ class GuestChatbotController extends Controller
                     $draft['tentativeAmenity'] = null;
                     $draft['tentativeAmenities'] = null;
                     $draft['tentativeCategory'] = null;
+                    $draft['pendingReplaceTarget'] = null;
+                    $draft['_amenity_changed_in_turn'] = true;
                 } elseif (!empty($draft['amenities']) && $isExplicitSwitch) {
-                    $draft['active'] = true;
-                    $draft['amenities'] = $newAmenityItems;
-                    $draft['amenity'] = $newAmenityItems[0];
-                    $draft['tentativeAmenity'] = null;
-                    $draft['tentativeAmenities'] = null;
-                    $draft['tentativeCategory'] = null;
+                    $wantsReplaceAll = (bool) preg_match('/\b(?:replace\s+all|all\s+of\s+them|them\s+all|everything|keep\s+only|just\s+keep|only\s+want|tanan|lahat)\b/i', $msgLower);
+                    if ($wantsReplaceAll || count($draft['amenities']) === 1) {
+                        $draft['active'] = true;
+                        $draft['amenities'] = $newAmenityItems;
+                        $draft['amenity'] = $newAmenityItems[0];
+                        $draft['tentativeAmenity'] = null;
+                        $draft['tentativeAmenities'] = null;
+                        $draft['tentativeCategory'] = null;
+                        $draft['pendingReplaceTarget'] = null;
+                        $draft['_amenity_changed_in_turn'] = true;
+                    } else {
+                        // Multiple existing amenities and ambiguous replace/switch: ask clarification without wiping!
+                        $draft['pendingReplaceTarget'] = $newAmenityItems;
+                        $draft['_ask_replace_clarification'] = true;
+                    }
+                } elseif (!empty($draft['amenities'])) {
+                    // Existing amenities present without explicit add or replace-all: ask clarification instead of wiping
+                    $draft['pendingReplaceTarget'] = $newAmenityItems;
+                    $draft['_ask_replace_clarification'] = true;
                 } else {
                     $draft['active'] = true;
                     $draft['amenities'] = $newAmenityItems;
@@ -4702,9 +4965,42 @@ class GuestChatbotController extends Controller
             $draft['_skip_saved_email'] = true;
         }
 
+        // Explicit mid-booking field-reset requests (when guest asks to change a field without giving the new value yet)
+        $wantsChangeVerb = '(?:change|update|edit|correct|recorrect|fix|replace|palitan|baguhin|ilisi|usba)';
+        $wantsChangeDate = (bool) preg_match("/\\b{$wantsChangeVerb}\\s+(?:the\\s+|my\\s+|ang\\s+)?(?:date|petsa|check[\\s-]?in\\s+date)\\b/i", $msgLower);
+        $wantsChangeSession = (bool) preg_match("/\\b{$wantsChangeVerb}\\s+(?:the\\s+|my\\s+|ang\\s+)?(?:session|schedule|slot|tour)\\b/i", $msgLower);
+        $wantsChangeAmenity = (bool) preg_match("/\\b{$wantsChangeVerb}\\s+(?:the\\s+|my\\s+|ang\\s+)?(?:amenit(?:y|ies)|room|unit)\\b/i", $msgLower);
+        $wantsChangePhone = (bool) preg_match("/\\b{$wantsChangeVerb}\\s+(?:the\\s+|my\\s+|ang\\s+)?(?:phone|mobile|number|contact(?:\\s+number)?)\\b/i", $msgLower);
+        $wantsChangeEmail = (bool) preg_match("/\\b{$wantsChangeVerb}\\s+(?:the\\s+|my\\s+|ang\\s+)?(?:email|gmail|e-?mail)\\b/i", $msgLower);
+        $wantsChangePax = (bool) preg_match("/\\b{$wantsChangeVerb}\\s+(?:the\\s+|my\\s+|ang\\s+)?(?:pax|guests?|headcount|number\\s+of\\s+guests?)\\b/i", $msgLower);
+
+        if ($wantsChangeDate && !$dateFound && !empty($draft['startDate'])) {
+            $draft['startDate'] = null;
+            $draft['endDate'] = null;
+            $draft['tentativeDate'] = null;
+            $draft['tentativeEndDate'] = null;
+            $draft['_date_changed_in_turn'] = true;
+        }
+        if ($wantsChangeSession && !$slotFound && !empty($draft['startSlot'])) {
+            $draft['startSlot'] = null;
+            $draft['endSlot'] = null;
+            $draft['slot'] = null;
+            $draft['tentativeSlot'] = null;
+            $draft['tentativeEndSlot'] = null;
+            $draft['_session_changed_in_turn'] = true;
+        }
+        if ($wantsChangeAmenity && empty($userAmenityActions['wanted']) && !$userAmenityActions['is_swap'] && !empty($draft['amenities'])) {
+            $draft['amenities'] = [];
+            $draft['amenity'] = null;
+            $draft['tentativeAmenity'] = null;
+            $draft['tentativeAmenities'] = null;
+            $draft['_amenity_changed_in_turn'] = true;
+        }
+
         // 4. Secretly extract guest details (phone, email, name, guests_count)
         // 4.1 Phone (Strictly accepts ONLY 11-digit numbers starting with 09, rejecting dummy/fake numbers)
         $rejectedFakePhone = false;
+        $phoneExtractedInTurn = false;
         if (preg_match('/\b(09\d{2}[\s\-]?\d{3}[\s\-]?\d{4}|09\d{9})\b/', $userMessage, $pMatch)) {
             $cleanDigits = preg_replace('/\D/', '', $pMatch[1]);
             if (preg_match('/^09\d{9}$/', $cleanDigits)) {
@@ -4716,16 +5012,22 @@ class GuestChatbotController extends Controller
                     $rejectedFakePhone = true;
                 } else {
                     $draft['guest']['phone'] = $cleanDigits;
+                    $phoneExtractedInTurn = true;
                 }
             } else {
                 $rejectedFakePhone = true;
             }
-        } elseif (($draft['guest_field'] ?? '') === 'phone' && preg_match('/\d{4,}/', $userMessage)) {
+        } elseif ($wantsChangePhone && !empty($draft['guest']['phone'])) {
+            $draft['guest']['phone'] = '';
+            $draft['_skip_saved_phone'] = true;
+            $draft['_guest_changed_in_turn'] = 'phone';
+        } elseif (($draft['guest_field'] ?? '') === 'phone' && preg_match('/\d{4,}/', $userMessage) && !$dateFound && !$slotFound) {
             $rejectedFakePhone = true;
         } elseif (empty($draft['guest']['phone']) && !empty($draft['savedGuest']['phone']) && $wasAskedConfirmSavedPhone && $hasAffirmation && !$hasRejection) {
             $savedPh = preg_replace('/\D/', '', (string) $draft['savedGuest']['phone']);
             if (preg_match('/^09\d{9}$/', $savedPh)) {
                 $draft['guest']['phone'] = $savedPh;
+                $phoneExtractedInTurn = true;
             }
         }
 
@@ -4749,7 +5051,11 @@ class GuestChatbotController extends Controller
                 $draft['guest']['email'] = $candidateEmail;
                 $emailExtractedInThisTurn = true;
             }
-        } elseif (($draft['guest_field'] ?? '') === 'email' && !$hasAffirmation && !$hasRejection && trim($userMessage) !== '') {
+        } elseif ($wantsChangeEmail && !empty($draft['guest']['email'])) {
+            $draft['guest']['email'] = '';
+            $draft['_skip_saved_email'] = true;
+            $draft['_guest_changed_in_turn'] = 'email';
+        } elseif (($draft['guest_field'] ?? '') === 'email' && !$hasAffirmation && !$hasRejection && !$slotFound && !$dateFound && !$hasAmenityMention && !$wantsChangeDate && !$wantsChangeSession && !$wantsChangeAmenity && !$wantsChangePhone && !$wantsChangePax && !$phoneExtractedInTurn && trim($userMessage) !== '') {
             $rejectedFakeEmail = true;
         } elseif (empty($draft['guest']['email']) && !empty($draft['savedGuest']['email']) && $wasAskedConfirmSavedEmail && $hasAffirmation && !$hasRejection) {
             $draft['guest']['email'] = trim((string) $draft['savedGuest']['email']);
@@ -4838,6 +5144,39 @@ class GuestChatbotController extends Controller
         }
         if (!empty($draft['startDate']) && !empty($draft['startSlot']) && empty($draft['endSlot']) && ($draft['endDate'] ?? $draft['startDate']) === $draft['startDate']) {
             $draft['endSlot'] = $draft['tentativeEndSlot'] ?? $draft['startSlot'];
+        }
+
+        $hasExplicitScheduleCorrection = (bool) preg_match('/\b(?:change|update|switch|instead|not\s+(?:day|daytime|night|nighttime|overnight|whole)|forgot|actually)\b/i', $msgLower);
+        $draft['_session_changed_in_turn'] = !empty($draft['_session_changed_in_turn'])
+            || (bool) ($slotFound && (
+                ($draft['startSlot'] ?? null) !== $prevStartSlot
+                || ($draft['endSlot'] ?? null) !== $prevEndSlot
+                || ($hasExplicitScheduleCorrection && (!empty($draft['amenities']) || !empty($draft['guest']['name']) || in_array($draft['step'] ?? '', ['guest_info', 'payment', 'amenity'], true)))
+            ));
+        $draft['_date_changed_in_turn'] = !empty($draft['_date_changed_in_turn'])
+            || (bool) ($dateFound && (
+                ($draft['startDate'] ?? null) !== $prevStartDate
+                || ($draft['endDate'] ?? null) !== $prevEndDate
+                || ($hasExplicitScheduleCorrection && (!empty($draft['amenities']) || !empty($draft['guest']['name']) || in_array($draft['step'] ?? '', ['guest_info', 'payment'], true)))
+            ));
+        $newAmenitiesJson = json_encode(array_map(fn($a) => $a['id'] ?? $a['name'] ?? '', $draft['amenities'] ?? []));
+        $draft['_amenity_changed_in_turn'] = !empty($draft['_amenity_changed_in_turn'])
+            || ($prevAmenitiesJson !== '[]' && $newAmenitiesJson !== $prevAmenitiesJson)
+            || (!empty($draft['guest']['name']) && ($userAmenityActions['is_swap'] || $userAmenityActions['is_switch'] || $userAmenityActions['is_add'] || !empty($userAmenityActions['removed'])));
+        if (empty($draft['_guest_changed_in_turn'])) {
+            if (($prevName !== '' && ($draft['guest']['name'] ?? '') !== $prevName) || ($isExplicitNameChange && $candName !== null && $prevName !== '')) {
+                $draft['_guest_changed_in_turn'] = 'name';
+            } elseif (($prevPhone !== '' && ($draft['guest']['phone'] ?? '') !== $prevPhone) || ($wantsChangePhone && $phoneExtractedInTurn && $prevPhone !== '')) {
+                $draft['_guest_changed_in_turn'] = 'phone';
+            } elseif (($prevEmail !== '' && ($draft['guest']['email'] ?? '') !== $prevEmail) || ($wantsChangeEmail && $emailExtractedInThisTurn && $prevEmail !== '')) {
+                $draft['_guest_changed_in_turn'] = 'email';
+            } elseif (($prevPax !== null && ($draft['guest']['guests_count'] ?? null) !== $prevPax) || ($wantsChangePax && ($draft['guest']['guests_count'] ?? null) !== null && $prevPax !== null)) {
+                $draft['_guest_changed_in_turn'] = 'guests_count';
+            }
+        }
+        if ($wantsChangePax && ($draft['guest']['guests_count'] ?? null) === $prevPax && !empty($draft['guest']['guests_count'])) {
+            $draft['guest']['guests_count'] = null;
+            $draft['_guest_changed_in_turn'] = 'guests_count';
         }
 
         // 4.5 Step determination (Proceeds to payment strictly when all processes are complete)
