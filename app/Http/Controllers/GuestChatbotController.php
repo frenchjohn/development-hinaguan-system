@@ -89,8 +89,12 @@ class GuestChatbotController extends Controller
         $bookingAction = null;
 
         // 1. Full Reset / Cancel / Stop Booking / Clean Draft
-        if (preg_match('/\b(?:cancel\s*(?:my\s*)?booking|reset\s+booking|stop\s+(?:the\s+)?book(?:ing)?|exit\s+booking|ayaw\s*na\s*lang|clean\s+(?:the\s+|my\s+)?draft|clean\s+booking|clear\s+(?:the\s+|my\s+)?draft|clear\s+booking|reset\s+draft|start\s+over|delete\s+draft|remove\s+draft|erase\s+draft)\b/i', $msgLower)) {
+        if (preg_match('/\b(?:(?:cancel|reset|stop|exit|abort|quit|end)\s+(?:this\s+|the\s+|my\s+)?book(?:ing)?|ayaw\s*na\s*lang|clean\s+(?:the\s+|my\s+)?draft|clean\s+booking|clear\s+(?:the\s+|my\s+)?draft|clear\s+booking|reset\s+draft|start\s+over|delete\s+draft|remove\s+draft|erase\s+draft)\b/i', $msgLower)) {
+            $preservedSavedGuest = $bookingDraft['savedGuest'] ?? null;
             $bookingDraft = $this->getEmptyDraft();
+            if (!empty($preservedSavedGuest)) {
+                $bookingDraft['savedGuest'] = $preservedSavedGuest;
+            }
             return response()->json([
                 'reply' => "No problem! I've cleared your booking draft and cancelled booking mode. How else may I assist you with Hinaguan Nature Park today?",
                 'booking_draft' => $bookingDraft,
@@ -613,6 +617,7 @@ class GuestChatbotController extends Controller
         // Strictly suggest saved returning-guest data (name, phone, email) deterministically before calling LLM
         $currentGuestField = $bookingDraft['guest_field'] ?? '';
         $hasSavedForField = in_array($currentGuestField, ['name', 'phone', 'email'], true)
+            && empty($bookingDraft["_skip_saved_{$currentGuestField}"])
             && !empty(trim((string) ($bookingDraft['savedGuest'][$currentGuestField] ?? '')));
         $isNonBookingFaq = (bool) preg_match('/\b(?:weather|rain|forecast|hours?|open|close|location|address|map|direction|brenda|pet|dog|cat|food|corkage|cancel|refund|policy|rules?)\b/i', $userMessage);
 
@@ -1746,7 +1751,9 @@ class GuestChatbotController extends Controller
 
             $hasPhone = !empty($bookingDraft['guest']['phone']);
             $phoneStr = $hasPhone ? $bookingDraft['guest']['phone'] : '';
-            $savedName = trim((string) ($bookingDraft['savedGuest']['name'] ?? ''));
+            $savedName = empty($bookingDraft['_skip_saved_name'])
+                ? trim((string) ($bookingDraft['savedGuest']['name'] ?? ''))
+                : '';
 
             if (!empty($bookingDraft['_rejected_invalid_name'])) {
                 if ($isBisaya) {
@@ -1765,6 +1772,16 @@ class GuestChatbotController extends Controller
                     return "Ayos po! Naka-lock in na ang **{$amNamesStr}** ({$totFmt}){$schedPartTag}! 🌿💚\n\nKayo po si **{$savedName}**, tama po ba? Kung hindi naman, pakibigay po ang inyong buong pangalan! 😊";
                 } else {
                     return "Awesome! **{$amNamesStr}** ({$totFmt}) is locked in{$schedPartEn}! 🌿💚\n\nYou are **{$savedName}**, right? Or if not, please give me your full name! 😊";
+                }
+            }
+
+            if (!empty($bookingDraft['_skip_saved_name'])) {
+                if ($isBisaya) {
+                    return "Walay problema! 😊 Unsa nga **Tibuok Ngalan (Full Name)** ang gusto nimong gamiton para niini nga reservation?";
+                } elseif ($isTagalog) {
+                    return "Walang problema po! 😊 Anong **Buong Pangalan (Full Name)** po ang nais ninyong gamitin para sa reservation na ito?";
+                } else {
+                    return "No problem! 😊 What **Full Name** would you like to use for this reservation?";
                 }
             }
 
@@ -1790,7 +1807,9 @@ class GuestChatbotController extends Controller
         // 5.42 Primary Booker Details - Step 3 Sub-step 2: Mobile Number
         if (!empty($bookingDraft['amenities']) && !empty($bookingDraft['guest']['name']) && empty($bookingDraft['guest']['phone']) && empty($isGeneralFaq)) {
             $name = $bookingDraft['guest']['name'];
-            $savedPhone = trim((string) ($bookingDraft['savedGuest']['phone'] ?? ''));
+            $savedPhone = empty($bookingDraft['_skip_saved_phone'])
+                ? trim((string) ($bookingDraft['savedGuest']['phone'] ?? ''))
+                : '';
             $sdFmt = !empty($bookingDraft['startDate']) ? Carbon::parse($bookingDraft['startDate'])->format('F j, Y') : null;
             $sl = $bookingDraft['startSlot'] ?? ($bookingDraft['slot'] ?? 'Daytime');
             $isNight = $sl === 'Nighttime';
@@ -1820,6 +1839,16 @@ class GuestChatbotController extends Controller
                 }
             }
 
+            if (!empty($bookingDraft['_skip_saved_phone'])) {
+                if ($isBisaya) {
+                    return "Walay problema, {$name}! 📱 Unsa nga **11-digit mobile number** (nagsugod sa **09**) ang gusto nimong gamiton hinuon?";
+                } elseif ($isTagalog) {
+                    return "Walang problema po, {$name}! 📱 Anong **11-digit mobile number** (nagsisimula sa **09**) po ang nais ninyong gamitin?";
+                } else {
+                    return "No problem, {$name}! 📱 What **11-digit mobile number** (starting with **09**) would you like to use instead?";
+                }
+            }
+
             if ($isBisaya) {
                 return "Salamat, {$name}! 🌿💚\n\nGidugang na nako ang imong ngalan sa imong booking details{$schedPartBis}\n\nKaron, mahimo ba nako makuha ang imong **mobile contact number**, palihug? 📱😊 Gamiton kini aron magpadala ug importanteng updates bahin sa imong reservation.";
             } elseif ($isTagalog) {
@@ -1833,7 +1862,9 @@ class GuestChatbotController extends Controller
         if (!empty($bookingDraft['amenities']) && !empty($bookingDraft['guest']['name']) && !empty($bookingDraft['guest']['phone']) && empty($bookingDraft['guest']['email']) && empty($isGeneralFaq)) {
             $phone = $bookingDraft['guest']['phone'];
             $name = $bookingDraft['guest']['name'];
-            $savedEmail = trim((string) ($bookingDraft['savedGuest']['email'] ?? ''));
+            $savedEmail = empty($bookingDraft['_skip_saved_email'])
+                ? trim((string) ($bookingDraft['savedGuest']['email'] ?? ''))
+                : '';
 
             if (!empty($bookingDraft['_rejected_fake_email'])) {
                 if ($isBisaya) {
@@ -1852,6 +1883,16 @@ class GuestChatbotController extends Controller
                     return "Maraming salamat po! 🌿💚 Naidagdag ko na ang **{$phone}**.\n\nPareho pa rin po bang email address na **{$savedEmail}** tulad ng dati, {$name}? 📧 O nais ninyong gumamit ng ibang email?";
                 } else {
                     return "Thank you! 🌿💚 I've added **{$phone}**.\n\nSame email address **{$savedEmail}** as before, {$name}? 📧 Or would you like to use a different email?";
+                }
+            }
+
+            if (!empty($bookingDraft['_skip_saved_email'])) {
+                if ($isBisaya) {
+                    return "Walay problema, {$name}! 📧 Unsa nga **email address** ang gusto nimong gamiton hinuon?";
+                } elseif ($isTagalog) {
+                    return "Walang problema po, {$name}! 📧 Anong **email address** po ang nais ninyong gamitin?";
+                } else {
+                    return "No problem, {$name}! 📧 What **email address** would you like to use instead?";
                 }
             }
 
@@ -4651,6 +4692,16 @@ class GuestChatbotController extends Controller
         $wasAskedConfirmSavedPhone = (bool) preg_match('/(?:same\s+number|still\s+your\s+mobile|pareho\s+ra\s+gihapon\s+nga\s+mobile|pareho\s+pa\s+rin\s+po\s+bang\s+mobile)/i', $lastAsstContent);
         $wasAskedConfirmSavedEmail = (bool) preg_match('/(?:same\s+email|still\s+your\s+email|pareho\s+ra\s+gihapon\s+nga\s+email|pareho\s+pa\s+rin\s+po\s+bang\s+email)/i', $lastAsstContent);
 
+        if ($wasAskedConfirmSavedName && $hasRejection) {
+            $draft['_skip_saved_name'] = true;
+        }
+        if ($wasAskedConfirmSavedPhone && $hasRejection) {
+            $draft['_skip_saved_phone'] = true;
+        }
+        if ($wasAskedConfirmSavedEmail && $hasRejection) {
+            $draft['_skip_saved_email'] = true;
+        }
+
         // 4. Secretly extract guest details (phone, email, name, guests_count)
         // 4.1 Phone (Strictly accepts ONLY 11-digit numbers starting with 09, rejecting dummy/fake numbers)
         $rejectedFakePhone = false;
@@ -5091,7 +5142,7 @@ class GuestChatbotController extends Controller
                         . "  * STRICTLY DO NOT ask for Full Name, phone, or email yet, and DO NOT output [PROCEED_PAYMENT_BUTTON] until a valid future date and session are chosen!\n";
                 }
             } elseif (!$hasName) {
-                $savedName = trim((string) ($bookingDraft['savedGuest']['name'] ?? ''));
+                $savedName = empty($bookingDraft['_skip_saved_name']) ? trim((string) ($bookingDraft['savedGuest']['name'] ?? '')) : '';
                 $nameAskAction = $savedName !== ''
                     ? "RETURNING GUEST PROFILE FOUND (Saved Name: '{$savedName}'). Acknowledge the locked amenities and schedule warmly and ask: \"You are **{$savedName}**, right? Or if not, please give me your full name!\""
                     : "Acknowledge the locked amenities and schedule warmly and ask ONLY for their Full Name to prepare their digital reservation pass. (e.g. 'May I have your Full Name?').";
@@ -5101,7 +5152,7 @@ class GuestChatbotController extends Controller
                     . ($hasPax ? "  * Number of Guests: {$pax} pax (Already recorded)\n" : "")
                     . "  * ACTION: {$nameAskAction} DO NOT ask for phone, email, or guest count yet, and DO NOT output [PROCEED_PAYMENT_BUTTON]!\n";
             } elseif (!$hasPhone) {
-                $savedPhone = trim((string) ($bookingDraft['savedGuest']['phone'] ?? ''));
+                $savedPhone = empty($bookingDraft['_skip_saved_phone']) ? trim((string) ($bookingDraft['savedGuest']['phone'] ?? '')) : '';
                 $phoneAskAction = $savedPhone !== ''
                     ? "RETURNING GUEST PROFILE FOUND (Saved Mobile Number: '{$savedPhone}'). Greet {$booker} warmly and ask: \"Same number **{$savedPhone}** as before, {$booker}? Or would you like to use a different mobile number?\""
                     : "Greet {$booker} warmly and ask ONLY for their real, active Philippine Mobile Number (11 digits starting with 09, e.g. 0917 123 4567) for gate entry check-in and SMS confirmation.";
@@ -5110,7 +5161,7 @@ class GuestChatbotController extends Controller
                     . (!empty($bookingDraft['_rejected_fake_phone']) ? "  * NOTICE: The guest provided an invalid or placeholder/dummy phone number. Politely ask for their REAL, active 11-digit Philippine mobile number (starting with 09).\n" : "")
                     . "  * ACTION: {$phoneAskAction} STRICTLY DO NOT proceed, DO NOT ask for email or guest count yet, and DO NOT output [PROCEED_PAYMENT_BUTTON] until you receive their real mobile number!\n";
             } elseif (!$hasEmail) {
-                $savedEmail = trim((string) ($bookingDraft['savedGuest']['email'] ?? ''));
+                $savedEmail = empty($bookingDraft['_skip_saved_email']) ? trim((string) ($bookingDraft['savedGuest']['email'] ?? '')) : '';
                 $emailAskAction = $savedEmail !== ''
                     ? "RETURNING GUEST PROFILE FOUND (Saved Email: '{$savedEmail}'). Thank {$booker} and ask: \"Same email address **{$savedEmail}** as before, {$booker}? Or would you like to use a different email?\""
                     : "Thank {$booker} and ask ONLY for their real, active Email Address to send the digital reservation pass and QR code. Explicitly tell the guest that you suggest/recommend using a Gmail address (@gmail.com) for reliable delivery.";

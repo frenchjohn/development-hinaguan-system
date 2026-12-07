@@ -4104,7 +4104,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Check if input is cancelling booking
     const isCancelBookingQuery = (text) => {
-        return /(?:cancel\s+booking|reset\s+booking|stop\s+booking|exit\s+booking)/i.test(text);
+        return /\b(?:cancel|reset|stop|exit|abort|quit|end)\s+(?:this\s+|the\s+|my\s+)?book(?:ing)?\b|ayaw\s+na\s+lang/i.test(text);
     };
 
     // ─────────────────────────────────────────────────────────────
