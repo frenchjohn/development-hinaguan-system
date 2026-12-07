@@ -3619,10 +3619,42 @@ window.AppPage['staff_reservations'] = function () {
             return {
                 canCheckIn: false,
                 isPast: true,
+                isSessionPassed: false,
                 earliestCheckIn,
                 scheduledStart,
                 formattedEarliest: '',
                 message: 'This reservation date has already passed. Check-in cannot be confirmed.',
+            };
+        }
+
+        // If scheduled today for Daytime session only, disable Confirm once current session is already Overnight
+        let endDateStr = '';
+        const rawEndDate = res.end_date || (res.reservation_amenities && res.reservation_amenities[0]?.end_date) || '';
+        if (rawEndDate) {
+            const es = String(rawEndDate).trim();
+            if (/^\d{4}-\d{2}-\d{2}/.test(es)) {
+                endDateStr = es.substring(0, 10);
+            }
+        }
+        const endSlotRaw = String(res.end_slot || (res.reservation_amenities && res.reservation_amenities[0]?.end_slot) || slot).toLowerCase();
+        const pricingTypeRaw = String(res.slot || (res.reservation_amenities && res.reservation_amenities[0]?.pricing_type) || '').toLowerCase();
+        const isDaytimeOnlyToday = dateStr === localTodayStr
+            && (!endDateStr || endDateStr === dateStr)
+            && !slot.includes('night')
+            && !endSlotRaw.includes('night')
+            && !pricingTypeRaw.includes('night')
+            && !pricingTypeRaw.includes('continuous')
+            && !pricingTypeRaw.includes('whole');
+
+        if (isDaytimeOnlyToday && getCurrentCheckInSession() === 'nighttime') {
+            return {
+                canCheckIn: false,
+                isPast: true,
+                isSessionPassed: true,
+                earliestCheckIn,
+                scheduledStart,
+                formattedEarliest: '',
+                message: "Today's Daytime session has already ended (current session is Overnight). Check-in cannot be confirmed.",
             };
         }
 
@@ -4804,7 +4836,7 @@ window.AppPage['staff_reservations'] = function () {
                             <div class="flex items-center gap-2.5 ml-auto shrink-0 flex-wrap justify-end" id="reservationModalFooterRight">
                                 <div class="text-[11px] text-rose-700 dark:text-rose-300 font-medium hidden sm:inline-flex items-center gap-1.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 px-2.5 py-1 rounded-lg">
                                     <i class="bi bi-exclamation-triangle text-xs"></i>
-                                    <span>Reservation date has passed</span>
+                                    <span>${scheduleCheck.isSessionPassed ? 'Daytime session has ended (Overnight)' : 'Reservation date has passed'}</span>
                                 </div>
                                 <button type="button" class="cursor-pointer rounded-xl border border-glass-border bg-white/80 dark:bg-white/10 px-5 py-2.5 text-xs font-semibold text-hp-text transition-all hover:bg-white dark:hover:bg-white/15 shadow-2xs" data-close-reservation-modal="true">Close</button>
                                 <button type="button" disabled class="cursor-not-allowed opacity-60 rounded-xl border border-gray-300/80 bg-gray-200 dark:bg-white/10 dark:border-white/15 dark:text-gray-400 px-7 py-2.5 text-xs font-bold text-gray-500 shadow-none inline-flex items-center gap-2 select-none" id="reservationModalConfirmBtn" title="${escapeHtml(scheduleCheck.message)}">
