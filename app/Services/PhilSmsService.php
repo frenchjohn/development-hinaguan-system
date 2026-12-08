@@ -383,4 +383,83 @@ class PhilSmsService
 
         return $this->sendSms($phone, $message);
     }
+
+    /**
+     * Send reservation cancelled SMS to the main guest (booker).
+     *
+     * @param  Reservation  $reservation
+     * @param  string|null  $reason
+     * @return array{success: bool, message: string, error: ?string, data: ?array}
+     */
+    public function sendReservationCancelled(Reservation $reservation, ?string $reason = null): array
+    {
+        return $this->sendReservationStatusNotice($reservation, 'Cancelled', $reason);
+    }
+
+    /**
+     * Send reservation no-show SMS to the main guest (booker).
+     *
+     * @param  Reservation  $reservation
+     * @param  string|null  $reason
+     * @return array{success: bool, message: string, error: ?string, data: ?array}
+     */
+    public function sendReservationNoShow(Reservation $reservation, ?string $reason = null): array
+    {
+        return $this->sendReservationStatusNotice($reservation, 'No Show', $reason);
+    }
+
+    /**
+     * Shared helper to notify the main guest when a reservation is marked Cancelled or No Show.
+     *
+     * @param  Reservation  $reservation
+     * @param  string       $status
+     * @param  string|null  $reason
+     * @return array{success: bool, message: string, error: ?string, data: ?array}
+     */
+    protected function sendReservationStatusNotice(Reservation $reservation, string $status, ?string $reason = null): array
+    {
+        $phone = trim((string) ($reservation->phone ?? ''));
+        if (empty($phone)) {
+            $primaryGuest = $reservation->reservationGuests()
+                ->where('is_primary_guest', true)
+                ->with('customer')
+                ->first();
+            $phone = trim((string) ($primaryGuest?->customer?->phone ?? ''));
+        }
+
+        if (empty($phone)) {
+            return [
+                'success' => false,
+                'message' => 'No phone number provided for this reservation.',
+                'error' => 'NO_PHONE_NUMBER',
+                'data' => null,
+            ];
+        }
+
+        $parkSettings = ParkSetting::first();
+        $parkContact = $parkSettings->contact_number ?? '0917 861 8383';
+        $firstName = trim(explode(' ', (string) $reservation->booker_name)[0] ?? '');
+        if ($firstName === '') {
+            $firstName = 'Guest';
+        }
+
+        $dateText = '';
+        if (! empty($reservation->reservation_date)) {
+            try {
+                $dateText = ' (' . Carbon::parse($reservation->reservation_date)->format('M d, Y') . ')';
+            } catch (Throwable) {
+                $dateText = '';
+            }
+        }
+
+        $reasonText = ! empty($reason) ? " Reason: {$reason}." : '';
+
+        if ($status === 'No Show') {
+            $message = "Hinaguan Nature Park: Hi {$firstName}, your Reservation #{$reservation->formatted_id}{$dateText} has been marked as No-Show as you did not arrive for your scheduled stay.{$reasonText} For inquiries, please contact us at {$parkContact}.";
+        } else {
+            $message = "Hinaguan Nature Park: Hi {$firstName}, your Reservation #{$reservation->formatted_id}{$dateText} has been marked as Cancelled.{$reasonText} If you have any questions, please contact us at {$parkContact}.";
+        }
+
+        return $this->sendSms($phone, $message);
+    }
 }

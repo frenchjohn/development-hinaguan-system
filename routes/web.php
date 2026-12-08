@@ -11824,6 +11824,38 @@ Route::prefix('staff')->name('staff.')->group(function () use ($isAmenitySlotTak
         $reservation->load(['reservationAmenities.amenity.benefits', 'reservationGuests.customer', 'entranceFee']);
         $checkoutAt = $computeReservationCheckoutAt($reservation);
 
+        $smsSent = false;
+        $smsNote = '';
+        if (in_array($newStatus, ['Cancelled', 'No Show'], true) && $oldStatus !== $newStatus) {
+            try {
+                $philSms = app(\App\Services\PhilSmsService::class);
+                $reason = $validated['reason'] ?? null;
+                $smsResult = $newStatus === 'Cancelled'
+                    ? $philSms->sendReservationCancelled($reservation, $reason)
+                    : $philSms->sendReservationNoShow($reservation, $reason);
+
+                $smsSent = (bool) ($smsResult['success'] ?? false);
+                if ($smsSent) {
+                    $displayPhone = \App\Services\PhilSmsService::formatDisplayPhone($reservation->phone);
+                    $smsNote = " SMS notification sent to {$displayPhone}.";
+                } else {
+                    Log::warning('[ReservationStatusSMS] Failed to send status SMS', [
+                        'reservation_id' => $reservation->id,
+                        'status' => $newStatus,
+                        'error' => $smsResult['error'] ?? null,
+                        'message' => $smsResult['message'] ?? null,
+                    ]);
+                    $smsNote = ' (SMS notification could not be sent.)';
+                }
+            } catch (\Throwable $e) {
+                Log::warning('[ReservationStatusSMS] Exception while sending status SMS: ' . $e->getMessage(), [
+                    'reservation_id' => $reservation->id,
+                    'status' => $newStatus,
+                ]);
+                $smsNote = ' (SMS notification could not be sent.)';
+            }
+        }
+
         $timeSlots = $reservation->reservationAmenities
             ->pluck('pricing_type')
             ->map(function ($pricingType) {
@@ -11841,7 +11873,8 @@ Route::prefix('staff')->name('staff.')->group(function () use ($isAmenitySlotTak
 
         return response()->json([
             'success' => true,
-            'message' => "Reservation #{$reservation->id} marked as {$newStatus}.",
+            'message' => "Reservation #{$reservation->id} marked as {$newStatus}.{$smsNote}",
+            'sms_sent' => $smsSent,
             'reservation' => [
                 'id' => $reservation->id,
                 'booker_name' => $reservation->booker_name,
