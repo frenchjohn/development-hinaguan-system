@@ -409,6 +409,60 @@ class PhilSmsService
     }
 
     /**
+     * Send SMS notice to the main guest when staff manually updates/reschedules their reservation dates.
+     *
+     * @param  Reservation  $reservation
+     * @param  string       $checkInText
+     * @param  string|null  $checkOutText
+     * @return array{success: bool, message: string, error: ?string, data: ?array}
+     */
+    public function sendManualRescheduleNotice(Reservation $reservation, string $checkInText, ?string $checkOutText = null): array
+    {
+        $phone = $this->resolvePrimaryGuestPhone($reservation);
+        if ($phone === '') {
+            return [
+                'success' => false,
+                'message' => 'No phone number provided for this reservation.',
+                'error' => 'NO_PHONE_NUMBER',
+                'data' => null,
+            ];
+        }
+
+        $parkSettings = ParkSetting::first();
+        $parkContact = $parkSettings->contact_number ?? '0917 861 8383';
+        $firstName = trim(explode(' ', (string) $reservation->booker_name)[0] ?? '');
+        if ($firstName === '') {
+            $firstName = 'Guest';
+        }
+
+        $scheduleText = ! empty($checkOutText)
+            ? "Check-in: {$checkInText}, Check-out: {$checkOutText}"
+            : $checkInText;
+
+        $message = "Hinaguan Nature Park: Hi {$firstName}, your Reservation #{$reservation->formatted_id} schedule has been updated by our staff. New schedule: {$scheduleText}. If you have any questions, please contact us at {$parkContact}.";
+
+        return $this->sendSms($phone, $message);
+    }
+
+    /**
+     * Resolve the main guest's phone number from the reservation or primary guest customer record.
+     */
+    protected function resolvePrimaryGuestPhone(Reservation $reservation): string
+    {
+        $phone = trim((string) ($reservation->phone ?? ''));
+        if ($phone !== '') {
+            return $phone;
+        }
+
+        $primaryGuest = $reservation->reservationGuests()
+            ->where('is_primary_guest', true)
+            ->with('customer')
+            ->first();
+
+        return trim((string) ($primaryGuest?->customer?->phone ?? ''));
+    }
+
+    /**
      * Shared helper to notify the main guest when a reservation is marked Cancelled or No Show.
      *
      * @param  Reservation  $reservation
@@ -418,16 +472,9 @@ class PhilSmsService
      */
     protected function sendReservationStatusNotice(Reservation $reservation, string $status, ?string $reason = null): array
     {
-        $phone = trim((string) ($reservation->phone ?? ''));
-        if (empty($phone)) {
-            $primaryGuest = $reservation->reservationGuests()
-                ->where('is_primary_guest', true)
-                ->with('customer')
-                ->first();
-            $phone = trim((string) ($primaryGuest?->customer?->phone ?? ''));
-        }
+        $phone = $this->resolvePrimaryGuestPhone($reservation);
 
-        if (empty($phone)) {
+        if ($phone === '') {
             return [
                 'success' => false,
                 'message' => 'No phone number provided for this reservation.',

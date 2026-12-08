@@ -118,9 +118,14 @@
             <a href="#directions" class="w-10 h-10 rounded-full bg-[#0a2517]/80 hover:bg-[#1b5e3a] border border-emerald-500/30 text-emerald-300 hover:text-white flex items-center justify-center transition-all duration-300 shadow-lg backdrop-blur-sm" title="Directions to Park">
                 <i class="bi bi-geo-alt text-base"></i>
             </a>
-            <a href="tel:+63{{ preg_replace('/[^0-9]/', '', $parkSettings->contact_number ?? '0917 861 8383') }}" class="w-10 h-10 rounded-full bg-[#0a2517]/80 hover:bg-[#1b5e3a] border border-emerald-500/30 text-emerald-300 hover:text-white flex items-center justify-center transition-all duration-300 shadow-lg backdrop-blur-sm" title="Call Us">
-                <i class="bi bi-telephone text-base"></i>
-            </a>
+            <div class="relative" id="hpPhoneDropdownWrap">
+                <button type="button" id="hpPhoneToggleBtn" aria-expanded="false" aria-controls="hpPhoneDropdown" class="w-10 h-10 rounded-full bg-[#0a2517]/80 hover:bg-[#1b5e3a] border border-emerald-500/30 text-emerald-300 hover:text-white flex items-center justify-center transition-all duration-300 shadow-lg backdrop-blur-sm cursor-pointer" title="Contact Number">
+                    <i class="bi bi-telephone text-base"></i>
+                </button>
+                <div id="hpPhoneDropdown" class="hidden absolute left-full ml-3 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-xl bg-[#0a2517]/95 border border-emerald-500/35 px-3.5 py-2 text-sm font-semibold tracking-wide text-emerald-100 shadow-xl backdrop-blur-md select-all">
+                    {{ $parkSettings->contact_number ?? '0917 861 8383' }}
+                </div>
+            </div>
         </div>
 
         {{-- Hero Content Grid --}}
@@ -1137,6 +1142,43 @@
     @endif
 
     <x-guest_chatbot />
+
+    <script>
+        (function () {
+            const wrap = document.getElementById('hpPhoneDropdownWrap');
+            const btn = document.getElementById('hpPhoneToggleBtn');
+            const dropdown = document.getElementById('hpPhoneDropdown');
+            if (!wrap || !btn || !dropdown) return;
+
+            const closeDropdown = () => {
+                dropdown.classList.add('hidden');
+                btn.setAttribute('aria-expanded', 'false');
+            };
+
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isHidden = dropdown.classList.contains('hidden');
+                if (isHidden) {
+                    dropdown.classList.remove('hidden');
+                    btn.setAttribute('aria-expanded', 'true');
+                } else {
+                    closeDropdown();
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!wrap.contains(e.target)) {
+                    closeDropdown();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeDropdown();
+                }
+            });
+        })();
+    </script>
 
 </body>
 </html>

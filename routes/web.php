@@ -11331,9 +11331,45 @@ Route::prefix('staff')->name('staff.')->group(function () use ($isAmenitySlotTak
 
         $checkoutAt = $computeReservationCheckoutAt($reservation);
 
+        $smsSent = false;
+        $smsNote = '';
+        if ($scheduleChanged) {
+            try {
+                $parkSettings = \App\Models\ParkSetting::first();
+                $daytimeStart = $parkSettings?->daytime_start ?? '08:00';
+                $nighttimeStart = $parkSettings?->nighttime_start ?? '18:00';
+                $checkInTime = \Illuminate\Support\Carbon::parse($newStartSlot === 'Nighttime' ? $nighttimeStart : $daytimeStart)->format('g:i A');
+                $checkInDate = \Illuminate\Support\Carbon::parse($newStartDate)->format('M d, Y');
+                $checkInText = "{$checkInDate} at {$checkInTime}";
+                $checkOutText = $checkoutAt ? ($checkoutAt->format('M d, Y') . ' at ' . $checkoutAt->format('g:i A')) : null;
+
+                $philSms = app(\App\Services\PhilSmsService::class);
+                $smsResult = $philSms->sendManualRescheduleNotice($reservation, $checkInText, $checkOutText);
+                $smsSent = (bool) ($smsResult['success'] ?? false);
+
+                if ($smsSent) {
+                    $displayPhone = \App\Services\PhilSmsService::formatDisplayPhone($reservation->phone);
+                    $smsNote = " SMS notification sent to {$displayPhone}.";
+                } else {
+                    Log::warning('[ManualRescheduleSMS] Failed to send schedule update SMS', [
+                        'reservation_id' => $reservation->id,
+                        'error' => $smsResult['error'] ?? null,
+                        'message' => $smsResult['message'] ?? null,
+                    ]);
+                    $smsNote = ' (SMS notification could not be sent.)';
+                }
+            } catch (\Throwable $e) {
+                Log::warning('[ManualRescheduleSMS] Exception while sending schedule update SMS: ' . $e->getMessage(), [
+                    'reservation_id' => $reservation->id,
+                ]);
+                $smsNote = ' (SMS notification could not be sent.)';
+            }
+        }
+
         return response()->json([
             'success' => true,
-            'message' => 'Reservation updated successfully.',
+            'message' => "Reservation updated successfully.{$smsNote}",
+            'sms_sent' => $smsSent,
             'reservation' => [
                 'id' => $reservation->id,
                 'booker_name' => $reservation->booker_name,
