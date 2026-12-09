@@ -4331,31 +4331,62 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 ];
             })->values()->all(),
             'reservations' => $reservations->map(function ($r) {
+                $tz = config('app.timezone', 'Asia/Manila');
                 $totalDays = (int) ($r->total_days ?? 1);
                 $effectiveCheckIn = $r->check_in 
-                    ? \Illuminate\Support\Carbon::parse($r->check_in)->timezone(config('app.timezone', 'Asia/Manila'))->format('Y-m-d')
+                    ? \Illuminate\Support\Carbon::parse($r->check_in)->timezone($tz)->format('Y-m-d')
                     : ($r->reservation_date ? \Illuminate\Support\Carbon::parse($r->reservation_date)->format('Y-m-d') : null);
 
-                // Stays are recorded based on the check-in date. Even if check-out occurs the next day (e.g., overnight checkout morning),
-                // for a 1-day/overnight stay (totalDays <= 1), the room occupancy is strictly recorded on the check-in date.
-                $effectiveEndDate = ($r->check_in && $effectiveCheckIn)
-                    ? ($totalDays > 1 
+                // Base end date from reservation schedule
+                $effectiveEndDate = $r->end_date
+                    ? \Illuminate\Support\Carbon::parse($r->end_date)->format('Y-m-d')
+                    : (($effectiveCheckIn && $totalDays > 1)
                         ? \Illuminate\Support\Carbon::parse($effectiveCheckIn)->addDays($totalDays - 1)->format('Y-m-d')
-                        : $effectiveCheckIn)
-                    : ($r->end_date ? \Illuminate\Support\Carbon::parse($r->end_date)->format('Y-m-d') : $effectiveCheckIn);
+                        : $effectiveCheckIn);
+
+                // If the guest has already checked out, cap occupancy at the actual stay nights/days:
+                // - Same-day checkout never spills to the next day.
+                // - Morning checkout (< 12:00 PM) after an overnight stay does not count the checkout morning as a new stay day.
+                $checkOutCarbon = $r->check_out ? \Illuminate\Support\Carbon::parse($r->check_out)->timezone($tz) : null;
+                $checkOutDateOnly = $checkOutCarbon?->format('Y-m-d');
+                $checkOutHour = $checkOutCarbon ? (int) $checkOutCarbon->format('G') : null;
+
+                if ($checkOutCarbon && $effectiveCheckIn) {
+                    if ($checkOutDateOnly <= $effectiveCheckIn) {
+                        $effectiveEndDate = $effectiveCheckIn;
+                    } elseif ($checkOutHour < 12) {
+                        $prevDay = $checkOutCarbon->copy()->subDay()->format('Y-m-d');
+                        $effectiveEndDate = $prevDay >= $effectiveCheckIn ? $prevDay : $effectiveCheckIn;
+                    } else {
+                        $effectiveEndDate = $checkOutDateOnly;
+                    }
+                } elseif ($effectiveCheckIn && $effectiveEndDate && $effectiveEndDate > $effectiveCheckIn) {
+                    // For active/un-checked-out reservations: if end_slot is Nighttime on end_date, that night is stayed;
+                    // if start_slot is Nighttime and end_slot is Daytime on the very next day (1-night overnight), only count check-in night.
+                    $sSlotRaw = strtolower((string) ($r->start_slot ?? ''));
+                    $eSlotRaw = strtolower((string) ($r->end_slot ?? ''));
+                    $diffDays = (int) \Illuminate\Support\Carbon::parse($effectiveCheckIn)->diffInDays(\Illuminate\Support\Carbon::parse($effectiveEndDate));
+                    if ($diffDays === 1 && str_contains($sSlotRaw, 'night') && str_contains($eSlotRaw, 'day')) {
+                        $effectiveEndDate = $effectiveCheckIn;
+                    }
+                }
+
+                $effectiveTotalDays = ($effectiveCheckIn && $effectiveEndDate && $effectiveEndDate >= $effectiveCheckIn)
+                    ? max(1, (int) \Illuminate\Support\Carbon::parse($effectiveCheckIn)->diffInDays(\Illuminate\Support\Carbon::parse($effectiveEndDate)) + 1)
+                    : max(1, $totalDays);
 
                 $slotText = strtolower(trim((string) ($r->start_slot ?? '') . ' ' . (string) ($r->end_slot ?? '')));
-                $isOvernight = $totalDays > 1
+                $isOvernight = $effectiveTotalDays > 1
                     || str_contains($slotText, 'night')
                     || str_contains($slotText, 'overnight')
                     || str_contains($slotText, 'whole')
                     || str_contains($slotText, '24');
                 if (!$isOvernight && $slotText === '' && $r->check_in) {
-                    $checkInHour = (int) \Illuminate\Support\Carbon::parse($r->check_in)->timezone(config('app.timezone', 'Asia/Manila'))->format('G');
+                    $checkInHour = (int) \Illuminate\Support\Carbon::parse($r->check_in)->timezone($tz)->format('G');
                     $isOvernight = ($checkInHour < 6 || $checkInHour >= 18);
                 }
 
-                $formatGuestEntry = function ($g) {
+                $formatGuestEntry = function ($g) use ($tz) {
                     $name = trim(implode(' ', array_filter([
                         $g->customer?->first_name ?? '',
                         $g->customer?->middle_name ?? '',
@@ -4366,7 +4397,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
                         'name' => $name !== '' ? $name : 'Guest',
                         'is_primary' => (bool) $g->is_primary_guest,
                         'checked_out_at' => $g->checked_out_at
-                            ? \Illuminate\Support\Carbon::parse($g->checked_out_at)->timezone(config('app.timezone', 'Asia/Manila'))->format('M d, Y · g:i A')
+                            ? \Illuminate\Support\Carbon::parse($g->checked_out_at)->timezone($tz)->format('M d, Y · g:i A')
                             : null,
                     ];
                 };
@@ -4378,13 +4409,15 @@ Route::prefix('admin')->name('admin.')->group(function () {
                     'status' => (string) $r->status,
                     'payment_status' => (string) ($r->payment_status ?? 'Paid'),
                     'reservation_type' => (string) $r->reservation_type,
+                    'start_slot' => (string) ($r->start_slot ?? 'Daytime'),
+                    'end_slot' => (string) ($r->end_slot ?? $r->start_slot ?? 'Daytime'),
                     'is_overnight' => $isOvernight,
                     'check_in' => $effectiveCheckIn,
-                    'check_out' => $r->check_out
-                        ? \Illuminate\Support\Carbon::parse($r->check_out)->timezone(config('app.timezone', 'Asia/Manila'))->format('M d, Y · g:i A')
-                        : null,
+                    'check_out' => $checkOutCarbon?->format('M d, Y · g:i A'),
+                    'check_out_date' => $checkOutDateOnly,
+                    'check_out_hour' => $checkOutHour,
                     'end_date' => $effectiveEndDate,
-                    'total_days' => $totalDays,
+                    'total_days' => $effectiveTotalDays,
                     'guests' => (int) $r->number_of_guests,
                     'amount' => (float) $r->amount_paid,
                     'male_count' => (int) $r->reservationGuests->filter(fn ($g) => strtolower($g->customer?->gender ?? '') === 'male' && !($g->customer?->is_foreigner ?? false))->count(),

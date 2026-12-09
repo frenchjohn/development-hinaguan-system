@@ -228,6 +228,26 @@ window.AppPage['admin_reports'] = function () {
                 }
 
                 if (isOccupiedOnThisDate) {
+                    // Determine whether the guest actually stayed overnight on THIS specific dateStr:
+                    // - If already checked out on dateStr before 6 PM (18:00), they did not stay overnight on dateStr.
+                    // - For multi-day stays (resEnd > resCheckIn): nights before resEnd are overnight; resEnd itself is overnight ONLY if end_slot is Nighttime.
+                    // - For single-day stays: overnight if is_overnight / reservation_type === 'overnight'.
+                    const checkedOutBeforeNightOnDate = Boolean(r.check_out_date)
+                        && String(r.check_out_date).slice(0, 10) === dateStr
+                        && r.check_out_hour !== null
+                        && r.check_out_hour !== undefined
+                        && Number(r.check_out_hour) < 18;
+                    const endSlotLower = String(r.end_slot || '').toLowerCase();
+                    const endsWithNighttime = endSlotLower.includes('night');
+                    let isOvernightOnThisDate = false;
+                    if (!checkedOutBeforeNightOnDate) {
+                        if (resEnd && resEnd > resCheckIn && totalDays > 1) {
+                            isOvernightOnThisDate = (dateStr < resEnd) || (dateStr === resEnd && endsWithNighttime);
+                        } else {
+                            isOvernightOnThisDate = Boolean(r.is_overnight) || r.reservation_type === 'overnight';
+                        }
+                    }
+
                     if (r.amenities && r.amenities.length > 0) {
                         const reservationAmenityGuests = {};
                         const usesAssignedGuests = Boolean(r.has_assigned_amenities);
@@ -312,7 +332,7 @@ window.AppPage['admin_reports'] = function () {
                                         checkIn: r.check_in || null,
                                         checkOut: r.check_out || null,
                                         endDate: r.end_date || null,
-                                        isOvernight: Boolean(r.is_overnight) || r.reservation_type === 'overnight' || totalDays > 1,
+                                        isOvernight: isOvernightOnThisDate,
                                         totalDays,
                                         assignedGuests: assigned,
                                         totalGuests: guests,
@@ -328,8 +348,7 @@ window.AppPage['admin_reports'] = function () {
                             if (dateStr === resCheckIn) {
                                 dayGuestsCheckIn += activeAssignedGuests;
                             }
-                            const isOvernightStay = Boolean(r.is_overnight) || r.reservation_type === 'overnight' || totalDays > 1;
-                            if (isOvernightStay) {
+                            if (isOvernightOnThisDate) {
                                 dayGuestsOvernight += activeAssignedGuests;
                                 if (!seenOvernightResIds.has(String(r.id))) {
                                     seenOvernightResIds.add(String(r.id));
@@ -521,7 +540,7 @@ window.AppPage['admin_reports'] = function () {
                     if (entry.checkIn && r.dateStr === String(entry.checkIn).slice(0, 10)) {
                         rowCheckInRaw.push({ dateStr: r.dateStr, amenityName: a.name, entry });
                     }
-                    if (Boolean(entry.isOvernight) || entry.reservationType === 'overnight' || Number(entry.totalDays) > 1) {
+                    if (Boolean(entry.isOvernight)) {
                         rowOvernightRaw.push({ dateStr: r.dateStr, amenityName: a.name, entry });
                     }
                 });
@@ -594,8 +613,7 @@ window.AppPage['admin_reports'] = function () {
                     if (entry.checkIn && r.dateStr === String(entry.checkIn).slice(0, 10)) {
                         rawCheckIn.push({ dateStr: r.dateStr, amenityName: a.name, entry });
                     }
-                    const isOvernightStay = Boolean(entry.isOvernight) || entry.reservationType === 'overnight' || Number(entry.totalDays) > 1;
-                    if (isOvernightStay) {
+                    if (Boolean(entry.isOvernight)) {
                         rawOvernight.push({ dateStr: r.dateStr, amenityName: a.name, entry });
                     }
                 });
