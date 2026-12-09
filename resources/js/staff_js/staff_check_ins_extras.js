@@ -2976,21 +2976,21 @@ export function initStaffCheckInsExtras(ctx) {
 
         if (bulkWrap) bulkWrap.style.display = 'block';
 
-        // ONLY include amenities with additional per head charges in the capacity tracking feature
-        const amenitiesWithExtraFee = resAmenities.filter(ra => {
-            const am = ra.amenity || ra;
-            return (parseFloat(am.additional_per_head) || 0) > 0;
-        });
-
+        // Include all availed amenities individually (with or without extra-head limits)
         const amenityStats = [];
+        const seenAmenityIds = new Set();
 
-        amenitiesWithExtraFee.forEach(ra => {
+        resAmenities.forEach(ra => {
             const am = ra.amenity || ra;
             const amId = String(ra.amenity_id || am.id || ra.id || '');
+            if (!amId || seenAmenityIds.has(amId)) return;
+            seenAmenityIds.add(amId);
+
             const name = am.amenities_name || ra.amenity_name || 'Amenity';
             const maxCap = (am.maximum_capacity !== null && am.maximum_capacity !== undefined && am.maximum_capacity !== '')
                 ? parseInt(am.maximum_capacity, 10) : null;
-            const perHeadFee = parseFloat(am.additional_per_head) || 0;
+            const perHeadFee = parseFloat(am.additional_per_head || ra.additional_per_head) || 0;
+            const hasPerHeadCharge = perHeadFee > 0;
 
             // Checked-in guests currently assigned to this amenity
             const checkedInCount = (res?.reservation_guests || []).filter(g => {
@@ -3007,74 +3007,57 @@ export function initStaffCheckInsExtras(ctx) {
                 .reduce((sum, c) => sum + (parseInt(c.quantity, 10) || 1), 0);
 
             const totalAssigned = checkedInCount + stagedCount;
-            const isFull = maxCap !== null && totalAssigned >= maxCap;
+            const isFull = hasPerHeadCharge && maxCap !== null && totalAssigned >= maxCap;
 
             amenityStats.push({
                 amId,
                 name,
                 maxCap,
                 perHeadFee,
-                hasPerHeadCharge: true,
+                hasPerHeadCharge,
                 totalAssigned,
                 isFull,
-                freeEntrance: Boolean(ra.free_entrance || am.benefits?.free_entrance),
-                freePool: Boolean(ra.free_pool || am.benefits?.free_pool),
+                freeEntrance: Boolean(ra.free_entrance || am.benefits?.free_entrance || am.free_entrance),
+                freePool: Boolean(ra.free_pool || am.benefits?.free_pool || am.free_pool),
             });
         });
 
-        const nonChargeableAmenities = resAmenities.filter(ra => {
-            const am = ra.amenity || {};
-            return (parseFloat(am.additional_per_head || ra.additional_per_head) || 0) <= 0;
-        });
-
-        // Determine ideal default:
-        // 1. If there are amenities with additional per head charges: default is the first non-full one
-        // 2. If all full or none: default is 'all' (if non-chargeable amenities exist) or '' (no amenity)
-        let idealDefault = nonChargeableAmenities.length > 0 ? 'all' : '';
-        if (amenityStats.length > 0) {
-            const availableWithCharge = amenityStats.find(a => !a.isFull);
-            if (availableWithCharge) {
-                idealDefault = availableWithCharge.amId;
-            } else {
-                idealDefault = nonChargeableAmenities.length > 0 ? 'all' : '';
-            }
-        } else {
-            idealDefault = nonChargeableAmenities.length > 0 ? 'all' : '';
-        }
+        // Default to the first non-full amenity (or first availed amenity if all have reached capacity)
+        const firstAvailableAmenity = amenityStats.find(a => !a.isFull) || amenityStats[0];
+        const idealDefault = firstAvailableAmenity ? firstAvailableAmenity.amId : '';
 
         let optionsHtml = '';
-        if (amenityStats.length > 0) {
-            amenityStats.forEach(item => {
-                let capStr = '';
+        amenityStats.forEach(item => {
+            let capStr = '';
+            if (item.hasPerHeadCharge) {
                 if (item.maxCap !== null) {
                     capStr = item.isFull ? `${item.totalAssigned}/${item.maxCap} - Full` : `${item.totalAssigned}/${item.maxCap}`;
                 } else {
                     capStr = `${item.totalAssigned} assigned`;
                 }
+            } else {
+                capStr = `${item.totalAssigned} assigned`;
+            }
 
-                const feeStr = ` • +₱${item.perHeadFee.toFixed(2)}/extra head`;
-                const benefits = [];
-                if (item.freeEntrance) benefits.push('Free Entrance');
-                if (item.freePool) benefits.push('Free Pool');
-                const benStr = benefits.length > 0 ? ` • ${benefits.join(' + ')}` : '';
+            const feeStr = item.hasPerHeadCharge ? ` • +₱${item.perHeadFee.toFixed(2)}/extra head` : '';
+            const benefits = [];
+            if (item.freeEntrance) benefits.push('Free Entrance');
+            if (item.freePool) benefits.push('Free Pool');
+            const benStr = benefits.length > 0 ? ` • ${benefits.join(' + ')}` : '';
 
-                optionsHtml += `<option value="${item.amId}">${escapeHtml(item.name)} (${capStr}${feeStr}${benStr})</option>`;
-            });
-        }
+            optionsHtml += `<option value="${item.amId}">${escapeHtml(item.name)} (${capStr}${feeStr}${benStr})</option>`;
+        });
 
-        if (nonChargeableAmenities.length > 0) {
-            optionsHtml += '<option value="all">All Availed Amenities (No Extra Head Charge)</option>';
-        }
         optionsHtml += '<option value="">No amenity</option>';
 
         const currentVal = bulkSelect.value;
         bulkSelect.innerHTML = optionsHtml;
 
-        if (preserveSelection && currentVal) {
+        if (preserveSelection && currentVal !== undefined) {
             const currentItem = amenityStats.find(a => a.amId === currentVal);
             if (currentItem && currentItem.isFull) {
                 bulkSelect.value = idealDefault;
-            } else if (currentVal === 'all' || currentItem) {
+            } else if (currentVal === '' || currentItem) {
                 bulkSelect.value = currentVal;
             } else {
                 bulkSelect.value = idealDefault;

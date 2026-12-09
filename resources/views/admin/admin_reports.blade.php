@@ -1166,6 +1166,47 @@
     </div>
 
     {{-- ============================================================ --}}
+    {{-- MODAL: OCCUPANCY CELL GUEST & RESERVATION DETAILS            --}}
+    {{-- ============================================================ --}}
+    <div id="matrixOccupancyDetailModal" class="fixed inset-0 z-[2000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-200" aria-hidden="true">
+        <div class="w-full max-w-2xl rounded-2xl border border-glass-border bg-white dark:bg-[#161b18] shadow-2xl overflow-hidden transform scale-95 transition-all duration-200" id="matrixOccupancyDetailContent" role="dialog" aria-modal="true" aria-labelledby="matrixOccModalTitle">
+            {{-- Header --}}
+            <div class="px-6 py-4 border-b border-glass-border flex items-center justify-between bg-gradient-to-r from-[#1c5c3c]/10 to-transparent">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-[#1c5c3c]/15 text-[#1c5c3c] dark:text-[#6ab88c] flex items-center justify-center shrink-0">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 id="matrixOccModalTitle" class="m-0 text-base font-bold text-hp-text">Amenity Occupancy Details</h3>
+                        <p id="matrixOccModalSubtitle" class="m-0 text-xs text-hp-text-muted mt-0.5"></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <span id="matrixOccModalCountBadge" class="rounded-full bg-[#1c5c3c]/15 text-[#1c5c3c] dark:bg-[#4c9a5f]/25 dark:text-[#6ab88c] px-3 py-1 text-xs font-extrabold">0 guests</span>
+                    <button type="button" id="closeMatrixOccModalBtn" class="p-1.5 rounded-lg text-hp-text-muted hover:text-hp-text hover:bg-glass-hover transition-colors cursor-pointer" aria-label="Close occupancy details">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            {{-- Body --}}
+            <div id="matrixOccModalBody" class="p-6 max-h-[62vh] overflow-y-auto space-y-4"></div>
+
+            {{-- Footer --}}
+            <div class="px-6 py-3.5 border-t border-glass-border bg-glass-hover/30 flex items-center justify-between">
+                <div id="matrixOccModalFooterNote" class="text-xs text-hp-text-muted font-medium"></div>
+                <button type="button" id="doneMatrixOccModalBtn" class="px-5 py-2 rounded-xl bg-hp-green-mid text-xs font-bold text-white shadow-md shadow-hp-green-mid/20 hover:bg-[#15462e] active:scale-95 transition-all cursor-pointer">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- ============================================================ --}}
     {{-- DATE & SESSION FILTER MODAL                                  --}}
     {{-- ============================================================ --}}
     <div

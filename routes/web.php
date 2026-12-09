@@ -4355,14 +4355,34 @@ Route::prefix('admin')->name('admin.')->group(function () {
                     $isOvernight = ($checkInHour < 6 || $checkInHour >= 18);
                 }
 
+                $formatGuestEntry = function ($g) {
+                    $name = trim(implode(' ', array_filter([
+                        $g->customer?->first_name ?? '',
+                        $g->customer?->middle_name ?? '',
+                        $g->customer?->last_name ?? '',
+                    ])));
+
+                    return [
+                        'name' => $name !== '' ? $name : 'Guest',
+                        'is_primary' => (bool) $g->is_primary_guest,
+                        'checked_out_at' => $g->checked_out_at
+                            ? \Illuminate\Support\Carbon::parse($g->checked_out_at)->timezone(config('app.timezone', 'Asia/Manila'))->format('M d, Y · g:i A')
+                            : null,
+                    ];
+                };
+
                 return [
                     'id' => (int) $r->id,
+                    'formatted_id' => $r->formatted_id ?? str_pad((string) $r->id, 3, '0', STR_PAD_LEFT),
                     'customer_name' => (string) $r->booker_name,
                     'status' => (string) $r->status,
                     'payment_status' => (string) ($r->payment_status ?? 'Paid'),
                     'reservation_type' => (string) $r->reservation_type,
                     'is_overnight' => $isOvernight,
                     'check_in' => $effectiveCheckIn,
+                    'check_out' => $r->check_out
+                        ? \Illuminate\Support\Carbon::parse($r->check_out)->timezone(config('app.timezone', 'Asia/Manila'))->format('M d, Y · g:i A')
+                        : null,
                     'end_date' => $effectiveEndDate,
                     'total_days' => $totalDays,
                     'guests' => (int) $r->number_of_guests,
@@ -4371,13 +4391,20 @@ Route::prefix('admin')->name('admin.')->group(function () {
                     'female_count' => (int) $r->reservationGuests->filter(fn ($g) => strtolower($g->customer?->gender ?? '') === 'female' && !($g->customer?->is_foreigner ?? false))->count(),
                     'foreigner_count' => (int) $r->reservationGuests->filter(fn ($g) => (bool) ($g->customer?->is_foreigner ?? false))->count(),
                     'has_assigned_amenities' => $r->reservationGuests->contains(fn ($g) => !empty($g->amenity_id)),
+                    'all_guest_names' => $r->reservationGuests->map($formatGuestEntry)->values()->all(),
                     'amenities' => $r->reservationAmenities->map(fn ($ra) => [
                         'amenity_id' => (string) $ra->amenity_id,
                         'amenity_name' => (string) ($ra->amenity?->amenities_name ?? 'Unknown'),
+                        'amenity_status' => (string) ($ra->status ?? 'Active'),
                         'start_date' => $effectiveCheckIn ?? ($ra->start_date ? \Illuminate\Support\Carbon::parse($ra->start_date)->format('Y-m-d') : ($r->reservation_date ? \Illuminate\Support\Carbon::parse($r->reservation_date)->format('Y-m-d') : null)),
                         'end_date' => $effectiveEndDate ?? ($ra->end_date ? \Illuminate\Support\Carbon::parse($ra->end_date)->format('Y-m-d') : ($r->end_date ? \Illuminate\Support\Carbon::parse($r->end_date)->format('Y-m-d') : null)),
                         'quantity' => (int) ($ra->quantity ?? 1),
                         'assigned_guests' => (int) $r->reservationGuests->filter(fn ($g) => !empty($g->amenity_id) && (string) $g->amenity_id === (string) $ra->amenity_id)->count(),
+                        'guest_names' => $r->reservationGuests
+                            ->filter(fn ($g) => !empty($g->amenity_id) && (string) $g->amenity_id === (string) $ra->amenity_id)
+                            ->map($formatGuestEntry)
+                            ->values()
+                            ->all(),
                     ])->values()->all(),
                 ];
             })->values()->all(),

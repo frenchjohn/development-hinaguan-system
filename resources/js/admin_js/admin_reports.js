@@ -168,6 +168,7 @@ window.AppPage['admin_reports'] = function () {
         let grandTotalCheckIn = 0;
         let grandTotalOvernight = 0;
         let grandTotalRoomsOccupied = 0;
+        const seenOvernightResIds = new Set();
 
         dateList.forEach(dateStr => {
             const dateObj = new Date(dateStr + 'T00:00:00');
@@ -176,9 +177,11 @@ window.AppPage['admin_reports'] = function () {
 
             const amenityGuestsMap = {};
             const amenityDetailsMap = {};
+            const amenityCellEntriesMap = {};
             amenityIdList.forEach(id => {
                 amenityGuestsMap[id] = 0;
                 amenityDetailsMap[id] = [];
+                amenityCellEntriesMap[id] = [];
             });
 
             let dayGuestsCheckIn = 0;
@@ -294,6 +297,28 @@ window.AppPage['admin_reports'] = function () {
                                             `${r.customer_name || 'Guest'}: ${assigned} guest(s)`
                                         );
                                     }
+
+                                    const raObj = r.amenities.find(item => String(item.amenity_id) === aId);
+                                    const assignedList = (raObj?.guest_names && raObj.guest_names.length > 0)
+                                        ? raObj.guest_names
+                                        : (r.all_guest_names && r.all_guest_names.length > 0 ? r.all_guest_names : []);
+
+                                    amenityCellEntriesMap[aId].push({
+                                        reservationId: r.id,
+                                        formattedId: r.formatted_id || String(r.id).padStart(3, '0'),
+                                        bookerName: r.customer_name || 'Guest',
+                                        status: r.status || 'Checked In',
+                                        reservationType: r.reservation_type || 'Online',
+                                        checkIn: r.check_in || null,
+                                        checkOut: r.check_out || null,
+                                        endDate: r.end_date || null,
+                                        isOvernight: Boolean(r.is_overnight) || r.reservation_type === 'overnight' || totalDays > 1,
+                                        totalDays,
+                                        assignedGuests: assigned,
+                                        totalGuests: guests,
+                                        guestNames: assignedList,
+                                        amenityStatus: raObj?.amenity_status || 'Active',
+                                    });
                                 }
                             }
                         });
@@ -306,6 +331,10 @@ window.AppPage['admin_reports'] = function () {
                             const isOvernightStay = Boolean(r.is_overnight) || r.reservation_type === 'overnight' || totalDays > 1;
                             if (isOvernightStay) {
                                 dayGuestsOvernight += activeAssignedGuests;
+                                if (!seenOvernightResIds.has(String(r.id))) {
+                                    seenOvernightResIds.add(String(r.id));
+                                    grandTotalOvernight += activeAssignedGuests;
+                                }
                             }
                         }
                     }
@@ -322,7 +351,6 @@ window.AppPage['admin_reports'] = function () {
             });
 
             grandTotalCheckIn += dayGuestsCheckIn;
-            grandTotalOvernight += dayGuestsOvernight;
             grandTotalRoomsOccupied += dayRoomsOccupied;
 
             rows.push({
@@ -331,6 +359,7 @@ window.AppPage['admin_reports'] = function () {
                 dayName,
                 amenityGuestsMap,
                 amenityDetailsMap,
+                amenityCellEntriesMap,
                 dayGuestsCheckIn,
                 dayGuestsOvernight,
                 dayRoomsOccupied
@@ -417,46 +446,189 @@ window.AppPage['admin_reports'] = function () {
 
         const { rows, columnTotals, grandTotalCheckIn, grandTotalOvernight, grandTotalRoomsOccupied } = computeMatrixData(dateList, selectedAmenityIds);
 
+        const collectUniqueReservationEntries = (entryList) => {
+            const byRes = new Map();
+            entryList.forEach(({ dateStr, amenityName, entry }) => {
+                const key = String(entry.reservationId);
+                const taggedGuests = (Array.isArray(entry.guestNames) ? entry.guestNames : []).map(g => ({
+                    ...g,
+                    amenityName: amenityName || '',
+                }));
+
+                if (!byRes.has(key)) {
+                    const seenGuestKeys = new Set();
+                    const uniqueGuests = [];
+                    taggedGuests.forEach(g => {
+                        const gKey = `${g.name}__${g.amenityName}`;
+                        if (!seenGuestKeys.has(gKey)) {
+                            seenGuestKeys.add(gKey);
+                            uniqueGuests.push(g);
+                        }
+                    });
+
+                    byRes.set(key, {
+                        ...entry,
+                        guestNames: uniqueGuests,
+                        _seenGuestKeys: seenGuestKeys,
+                        _seenAmenityCounted: new Set(amenityName ? [amenityName] : []),
+                        amenityLabels: amenityName ? new Set([amenityName]) : new Set(),
+                        occupiedDates: dateStr ? new Set([dateStr]) : new Set(),
+                    });
+                } else {
+                    const existing = byRes.get(key);
+                    if (amenityName) {
+                        existing.amenityLabels.add(amenityName);
+                        if (!existing._seenAmenityCounted.has(amenityName)) {
+                            existing._seenAmenityCounted.add(amenityName);
+                            existing.assignedGuests = (Number(existing.assignedGuests) || 0) + (Number(entry.assignedGuests) || 0);
+                        }
+                    }
+                    if (dateStr) existing.occupiedDates.add(dateStr);
+                    taggedGuests.forEach(g => {
+                        const gKey = `${g.name}__${g.amenityName}`;
+                        if (!existing._seenGuestKeys.has(gKey)) {
+                            existing._seenGuestKeys.add(gKey);
+                            existing.guestNames.push(g);
+                        }
+                    });
+                }
+            });
+            return Array.from(byRes.values()).map(item => {
+                const { _seenGuestKeys, _seenAmenityCounted, amenityLabels, occupiedDates, ...rest } = item;
+                return {
+                    ...rest,
+                    amenityLabelText: Array.from(amenityLabels).join(', '),
+                    occupiedDatesText: Array.from(occupiedDates).sort().join(', '),
+                };
+            });
+        };
+
+        window.__matrixCellEntriesLookup = {};
+        window.__matrixRowSummaryEntries = {};
+
         // Render Table Body Rows
         matrixTableBody.innerHTML = rows.map(r => {
+            const rowAllRaw = [];
+            const rowCheckInRaw = [];
+            const rowOvernightRaw = [];
+
             const amenityCells = visibleAmenities.map(a => {
-                const count = r.amenityGuestsMap[String(a.id)] || 0;
+                const aId = String(a.id);
+                const count = r.amenityGuestsMap[aId] || 0;
+                const cellEntries = r.amenityCellEntriesMap?.[aId] || [];
+                cellEntries.forEach(entry => {
+                    rowAllRaw.push({ dateStr: r.dateStr, amenityName: a.name, entry });
+                    if (entry.checkIn && r.dateStr === String(entry.checkIn).slice(0, 10)) {
+                        rowCheckInRaw.push({ dateStr: r.dateStr, amenityName: a.name, entry });
+                    }
+                    if (Boolean(entry.isOvernight) || entry.reservationType === 'overnight' || Number(entry.totalDays) > 1) {
+                        rowOvernightRaw.push({ dateStr: r.dateStr, amenityName: a.name, entry });
+                    }
+                });
+
                 if (count > 0) {
-                    const details = (r.amenityDetailsMap && r.amenityDetailsMap[String(a.id)] && r.amenityDetailsMap[String(a.id)].length > 0)
-                        ? r.amenityDetailsMap[String(a.id)].join('\n')
+                    const cellKey = `${r.dateStr}__${aId}`;
+                    window.__matrixCellEntriesLookup[cellKey] = cellEntries;
+                    const details = (r.amenityDetailsMap && r.amenityDetailsMap[aId] && r.amenityDetailsMap[aId].length > 0)
+                        ? r.amenityDetailsMap[aId].join('\n')
                         : `${a.name}: ${count} guest(s)`;
-                    return `<td class="py-2 px-2 text-center border-r border-b border-gray-200/80 dark:border-white/10 font-bold text-hp-text"><span class="inline-flex items-center justify-center min-w-[26px] h-6 px-1.5 rounded-md font-bold bg-[#1c5c3c]/15 text-[#1c5c3c] dark:bg-[#4c9a5f]/25 dark:text-[#6ab88c] text-xs cursor-help transition-transform hover:scale-110" title="${details.replace(/"/g, '&quot;')}">${count}</span></td>`;
+                    return `<td class="py-2 px-2 text-center border-r border-b border-gray-200/80 dark:border-white/10 font-bold text-hp-text"><button type="button" class="matrix-count-pill-btn inline-flex items-center justify-center min-w-[26px] h-6 px-1.5 rounded-md font-bold bg-[#1c5c3c]/15 text-[#1c5c3c] dark:bg-[#4c9a5f]/25 dark:text-[#6ab88c] text-xs cursor-pointer transition-all hover:scale-110 hover:bg-[#1c5c3c] hover:text-white dark:hover:bg-[#4c9a5f] dark:hover:text-white shadow-2xs" data-matrix-date="${r.dateStr}" data-amenity-id="${a.id}" data-amenity-name="${String(a.name).replace(/"/g, '&quot;')}" data-guest-count="${count}" title="${details.replace(/"/g, '&quot;')}">${count}</button></td>`;
                 }
                 return `<td class="py-2 px-2 text-center border-r border-b border-gray-200/80 dark:border-white/10 text-hp-text-muted/30 font-normal text-xs">-</td>`;
             }).join('');
+
+            window.__matrixRowSummaryEntries[r.dateStr] = {
+                checkin: collectUniqueReservationEntries(rowCheckInRaw),
+                overnight: collectUniqueReservationEntries(rowOvernightRaw),
+                rooms: collectUniqueReservationEntries(rowAllRaw),
+            };
+
+            const makeRowSummaryBtn = (kind, label, val, emptyFallback) => {
+                if (val > 0) {
+                    return `<button type="button" class="matrix-row-summary-btn inline-flex items-center justify-center min-w-[26px] h-6 px-1.5 rounded-md font-bold bg-[#1c5c3c]/15 text-[#1c5c3c] dark:bg-[#4c9a5f]/25 dark:text-[#6ab88c] text-xs cursor-pointer transition-all hover:scale-110 hover:bg-[#1c5c3c] hover:text-white dark:hover:bg-[#4c9a5f] dark:hover:text-white shadow-2xs" data-matrix-date="${r.dateStr}" data-summary-kind="${kind}" data-summary-label="${label}" data-summary-count="${val}" title="View details">${val}</button>`;
+                }
+                return emptyFallback;
+            };
 
             return `
                 <tr class="hover:bg-glass-hover/50 transition-colors">
                     <td class="sticky left-0 z-10 w-[65px] min-w-[65px] max-w-[65px] py-2.5 px-3 font-semibold text-hp-text bg-white dark:bg-[#161b18] border-r border-b border-gray-200/80 dark:border-white/10 whitespace-nowrap text-center text-xs box-border">${r.dayNum}</td>
                     <td class="sticky left-[65px] z-10 w-[105px] min-w-[105px] max-w-[105px] py-2.5 px-3 font-medium text-hp-text-muted bg-white dark:bg-[#161b18] border-r border-b border-gray-200/80 dark:border-white/10 whitespace-nowrap text-left text-xs shadow-[3px_0_6px_-2px_rgba(0,0,0,0.12)] dark:shadow-[3px_0_6px_-2px_rgba(0,0,0,0.4)] box-border">${r.dayName}</td>
                     ${amenityCells}
-                    <td class="py-2.5 px-3 font-bold text-hp-text text-center border-r border-b border-gray-200/80 dark:border-white/10 bg-[#1c5c3c]/5 dark:bg-[#1c5c3c]/10 text-xs">${r.dayGuestsCheckIn > 0 ? r.dayGuestsCheckIn : '-'}</td>
-                    <td class="py-2.5 px-3 font-bold text-hp-text text-center border-r border-b border-gray-200/80 dark:border-white/10 bg-[#1c5c3c]/5 dark:bg-[#1c5c3c]/10 text-xs">${r.dayGuestsOvernight > 0 ? r.dayGuestsOvernight : '-'}</td>
-                    <td class="py-2.5 px-3 font-bold text-hp-text text-center border-r border-b border-gray-200/80 dark:border-white/10 bg-[#1c5c3c]/5 dark:bg-[#1c5c3c]/10 text-xs">${r.dayRoomsOccupied > 0 ? r.dayRoomsOccupied : '0'}</td>
+                    <td class="py-2.5 px-3 font-bold text-hp-text text-center border-r border-b border-gray-200/80 dark:border-white/10 bg-[#1c5c3c]/5 dark:bg-[#1c5c3c]/10 text-xs">${makeRowSummaryBtn('checkin', 'Guest Check-Ins', r.dayGuestsCheckIn, '-')}</td>
+                    <td class="py-2.5 px-3 font-bold text-hp-text text-center border-r border-b border-gray-200/80 dark:border-white/10 bg-[#1c5c3c]/5 dark:bg-[#1c5c3c]/10 text-xs">${makeRowSummaryBtn('overnight', 'Guests Stayed Overnight', r.dayGuestsOvernight, '-')}</td>
+                    <td class="py-2.5 px-3 font-bold text-hp-text text-center border-r border-b border-gray-200/80 dark:border-white/10 bg-[#1c5c3c]/5 dark:bg-[#1c5c3c]/10 text-xs">${makeRowSummaryBtn('rooms', 'Rooms Occupied', r.dayRoomsOccupied, '0')}</td>
                 </tr>
             `;
         }).join('');
 
         // Render Table Footer Summary
+        window.__matrixColumnTotalEntries = {};
+        window.__matrixGrandTotalEntries = {
+            checkin: [],
+            overnight: [],
+            rooms: [],
+        };
+
+        visibleAmenities.forEach(a => {
+            const aId = String(a.id);
+            const rawList = [];
+            rows.forEach(r => {
+                const cellEntries = r.amenityCellEntriesMap?.[aId] || [];
+                cellEntries.forEach(entry => {
+                    rawList.push({ dateStr: r.dateStr, amenityName: a.name, entry });
+                });
+            });
+            window.__matrixColumnTotalEntries[aId] = collectUniqueReservationEntries(rawList);
+        });
+
+        const rawAllRooms = [];
+        const rawCheckIn = [];
+        const rawOvernight = [];
+        rows.forEach(r => {
+            visibleAmenities.forEach(a => {
+                const aId = String(a.id);
+                const cellEntries = r.amenityCellEntriesMap?.[aId] || [];
+                cellEntries.forEach(entry => {
+                    rawAllRooms.push({ dateStr: r.dateStr, amenityName: a.name, entry });
+                    if (entry.checkIn && r.dateStr === String(entry.checkIn).slice(0, 10)) {
+                        rawCheckIn.push({ dateStr: r.dateStr, amenityName: a.name, entry });
+                    }
+                    const isOvernightStay = Boolean(entry.isOvernight) || entry.reservationType === 'overnight' || Number(entry.totalDays) > 1;
+                    if (isOvernightStay) {
+                        rawOvernight.push({ dateStr: r.dateStr, amenityName: a.name, entry });
+                    }
+                });
+            });
+        });
+        window.__matrixGrandTotalEntries.rooms = collectUniqueReservationEntries(rawAllRooms);
+        window.__matrixGrandTotalEntries.checkin = collectUniqueReservationEntries(rawCheckIn);
+        window.__matrixGrandTotalEntries.overnight = collectUniqueReservationEntries(rawOvernight);
+
         if (matrixTableFoot) {
             const footerAmenityCells = visibleAmenities.map(a => {
                 const total = columnTotals[String(a.id)] || 0;
+                if (total > 0) {
+                    return `<td class="py-3 px-2 text-center font-bold text-hp-green-mid border-r border-b border-gray-200/80 dark:border-white/10 text-xs"><button type="button" class="matrix-total-pill-btn inline-flex items-center justify-center min-w-[26px] h-6 px-1.5 rounded-md font-bold bg-[#1c5c3c]/15 text-[#1c5c3c] dark:bg-[#4c9a5f]/25 dark:text-[#6ab88c] text-xs cursor-pointer transition-all hover:scale-110 hover:bg-[#1c5c3c] hover:text-white dark:hover:bg-[#4c9a5f] dark:hover:text-white shadow-2xs" data-total-kind="amenity" data-amenity-id="${a.id}" data-amenity-name="${String(a.name).replace(/"/g, '&quot;')}" data-total-count="${total}" title="View all reservations for ${String(a.name).replace(/"/g, '&quot;')}">${total}</button></td>`;
+                }
                 return `<td class="py-3 px-2 text-center font-bold text-hp-green-mid border-r border-b border-gray-200/80 dark:border-white/10 text-xs">${total}</td>`;
             }).join('');
+
+            const makeGrandBtn = (kind, label, val) => {
+                if (val > 0) {
+                    return `<button type="button" class="matrix-total-pill-btn inline-flex items-center justify-center min-w-[26px] h-6 px-2 rounded-md font-bold bg-[#1c5c3c]/15 text-[#1c5c3c] dark:bg-[#4c9a5f]/25 dark:text-[#6ab88c] text-xs cursor-pointer transition-all hover:scale-110 hover:bg-[#1c5c3c] hover:text-white dark:hover:bg-[#4c9a5f] dark:hover:text-white shadow-2xs" data-total-kind="${kind}" data-total-label="${label}" data-total-count="${val}" title="View details">${val}</button>`;
+                }
+                return `${val}`;
+            };
 
             matrixTableFoot.innerHTML = `
                 <tr class="bg-[#eaf3ed] dark:bg-[#1a231d]">
                     <td class="sticky left-0 z-10 w-[65px] min-w-[65px] py-3 px-3 font-bold uppercase tracking-wider text-hp-text bg-[#e2ede4] dark:bg-[#1a231d] border-r border-b border-gray-200/80 dark:border-white/10 text-center text-xs box-border"></td>
                     <td class="sticky left-[65px] z-10 w-[105px] min-w-[105px] py-3 px-3 text-left font-bold uppercase tracking-wider text-hp-text bg-[#e2ede4] dark:bg-[#1a231d] border-r border-b border-gray-200/80 dark:border-white/10 text-xs shadow-[3px_0_6px_-2px_rgba(0,0,0,0.12)] dark:shadow-[3px_0_6px_-2px_rgba(0,0,0,0.4)] box-border">TOTAL</td>
                     ${footerAmenityCells}
-                    <td class="py-3 px-3 text-center font-bold text-hp-green-mid text-xs border-r border-b border-gray-200/80 dark:border-white/10">${grandTotalCheckIn}</td>
-                    <td class="py-3 px-3 text-center font-bold text-hp-green-mid text-xs border-r border-b border-gray-200/80 dark:border-white/10">${grandTotalOvernight}</td>
-                    <td class="py-3 px-3 text-center font-bold text-hp-green-mid text-xs border-r border-b border-gray-200/80 dark:border-white/10">${grandTotalRoomsOccupied}</td>
+                    <td class="py-3 px-3 text-center font-bold text-hp-green-mid text-xs border-r border-b border-gray-200/80 dark:border-white/10">${makeGrandBtn('checkin', 'Total Guest Check-Ins', grandTotalCheckIn)}</td>
+                    <td class="py-3 px-3 text-center font-bold text-hp-green-mid text-xs border-r border-b border-gray-200/80 dark:border-white/10">${makeGrandBtn('overnight', 'Total Overnight Guests', grandTotalOvernight)}</td>
+                    <td class="py-3 px-3 text-center font-bold text-hp-green-mid text-xs border-r border-b border-gray-200/80 dark:border-white/10">${makeGrandBtn('rooms', 'Total Rooms Occupied', grandTotalRoomsOccupied)}</td>
                 </tr>
             `;
         }
@@ -466,6 +638,268 @@ window.AppPage['admin_reports'] = function () {
         requestAnimationFrame(syncMatrixHeaderTops);
         setTimeout(syncMatrixHeaderTops, 60);
     };
+
+    // ==========================================
+    // MATRIX OCCUPANCY CELL DETAIL MODAL
+    // ==========================================
+    const matrixOccModal = document.getElementById('matrixOccupancyDetailModal');
+    const matrixOccContent = document.getElementById('matrixOccupancyDetailContent');
+    const matrixOccTitle = document.getElementById('matrixOccModalTitle');
+    const matrixOccSubtitle = document.getElementById('matrixOccModalSubtitle');
+    const matrixOccCountBadge = document.getElementById('matrixOccModalCountBadge');
+    const matrixOccBody = document.getElementById('matrixOccModalBody');
+    const matrixOccFooterNote = document.getElementById('matrixOccModalFooterNote');
+    const closeMatrixOccBtn = document.getElementById('closeMatrixOccModalBtn');
+    const doneMatrixOccBtn = document.getElementById('doneMatrixOccModalBtn');
+
+    const escapeHtml = (str) => String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const closeMatrixOccModal = () => {
+        if (!matrixOccModal) return;
+        matrixOccModal.classList.remove('opacity-100');
+        matrixOccModal.classList.add('opacity-0', 'pointer-events-none');
+        matrixOccModal.setAttribute('aria-hidden', 'true');
+        if (matrixOccContent) {
+            matrixOccContent.classList.remove('scale-100');
+            matrixOccContent.classList.add('scale-95');
+        }
+    };
+
+    const renderMatrixOccModalEntries = (entries, titleText, subtitleText, badgeText, footerText) => {
+        if (!matrixOccModal || !matrixOccBody) return;
+
+        if (matrixOccTitle) {
+            matrixOccTitle.textContent = titleText || 'Amenity Occupancy Details';
+        }
+        if (matrixOccSubtitle) {
+            matrixOccSubtitle.textContent = subtitleText || '';
+        }
+        if (matrixOccCountBadge) {
+            matrixOccCountBadge.textContent = badgeText || '0 guests';
+        }
+        if (matrixOccFooterNote) {
+            matrixOccFooterNote.textContent = footerText || `${entries.length} ${entries.length === 1 ? 'reservation' : 'reservations'}`;
+        }
+
+        if (entries.length === 0) {
+            matrixOccBody.innerHTML = `
+                <div class="rounded-xl border border-dashed border-glass-border p-8 text-center text-sm text-hp-text-muted">
+                    No reservation details found for this selection.
+                </div>
+            `;
+        } else {
+            matrixOccBody.innerHTML = entries.map((entry) => {
+                const statusLower = String(entry.status || '').toLowerCase();
+                const isCheckedOut = Boolean(entry.checkOut)
+                    || statusLower.includes('checked out')
+                    || statusLower.includes('checked-out')
+                    || statusLower === 'completed';
+
+                const statusBadgeClass = isCheckedOut
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                    : 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30';
+
+                const checkoutBadgeHtml = entry.checkOut
+                    ? `<span class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                            <svg class="h-3.5 w-3.5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Checked out: ${escapeHtml(entry.checkOut)}</span>
+                       </span>`
+                    : `<span class="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                            <svg class="h-3.5 w-3.5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>Not yet checked out</span>
+                       </span>`;
+
+                const guestsList = Array.isArray(entry.guestNames) ? entry.guestNames : [];
+                const expectedCount = Number(entry.assignedGuests) || guestsList.length;
+                const missingGuestCount = Math.max(0, expectedCount - guestsList.length);
+                const guestsHtml = guestsList.length > 0
+                    ? `<div class="mt-3 pt-3 border-t border-glass-border">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-hp-text-muted mb-2">
+                                Guests (${expectedCount})
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                ${guestsList.map(g => {
+                                    const gName = escapeHtml(g.name || 'Guest');
+                                    const primaryTag = g.is_primary
+                                        ? '<span class="ml-1 rounded bg-[#1c5c3c]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#1c5c3c] dark:bg-[#4c9a5f]/25 dark:text-[#6ab88c]">Primary</span>'
+                                        : '';
+                                    const amenityTag = g.amenityName
+                                        ? `<span class="ml-1 rounded bg-gray-100 dark:bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-hp-text-muted">${escapeHtml(g.amenityName)}</span>`
+                                        : '';
+                                    const gCheckout = g.checked_out_at
+                                        ? `<span class="ml-1 text-[10px] text-hp-text-muted">(Out: ${escapeHtml(g.checked_out_at)})</span>`
+                                        : '';
+                                    return `<span class="inline-flex items-center rounded-lg border border-glass-border bg-white dark:bg-[#1e2420] px-2.5 py-1 text-xs font-medium text-hp-text">${gName}${primaryTag}${amenityTag}${gCheckout}</span>`;
+                                }).join('')}
+                                ${missingGuestCount > 0 ? `<span class="inline-flex items-center rounded-lg border border-dashed border-glass-border px-2.5 py-1 text-xs font-medium text-hp-text-muted">+ ${missingGuestCount} additional ${missingGuestCount === 1 ? 'guest' : 'guests'}</span>` : ''}
+                            </div>
+                       </div>`
+                    : `<div class="mt-3 pt-3 border-t border-glass-border text-xs text-hp-text-muted">
+                            Primary Booker: <span class="font-semibold text-hp-text">${escapeHtml(entry.bookerName)}</span> (${expectedCount} ${expectedCount === 1 ? 'guest' : 'guests'})
+                       </div>`;
+
+                const typeLabel = String(entry.reservationType || 'Online').replace(/_/g, ' ');
+                const amenityMeta = entry.amenityLabelText ? ` · Amenity: <span class="font-medium text-hp-text">${escapeHtml(entry.amenityLabelText)}</span>` : '';
+
+                return `
+                    <div class="rounded-2xl border border-glass-border bg-glass-hover/35 dark:bg-white/[0.03] p-4 shadow-2xs">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-sm font-bold text-hp-text">Reservation #${escapeHtml(entry.formattedId)}</span>
+                                    <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${statusBadgeClass}">${escapeHtml(entry.status)}</span>
+                                    <span class="rounded-full border border-glass-border bg-white/70 dark:bg-white/5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-hp-text-muted">${escapeHtml(typeLabel)}</span>
+                                </div>
+                                <div class="text-xs text-hp-text-muted mt-1">
+                                    Booker: <span class="font-semibold text-hp-text">${escapeHtml(entry.bookerName)}</span>
+                                    ${entry.checkIn ? ` · Check-in: <span class="font-medium text-hp-text">${escapeHtml(entry.checkIn)}</span>` : ''}
+                                    ${amenityMeta}
+                                </div>
+                            </div>
+                            <div class="shrink-0">
+                                ${checkoutBadgeHtml}
+                            </div>
+                        </div>
+                        ${guestsHtml}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        matrixOccModal.classList.remove('opacity-0', 'pointer-events-none');
+        matrixOccModal.classList.add('opacity-100');
+        matrixOccModal.setAttribute('aria-hidden', 'false');
+        if (matrixOccContent) {
+            matrixOccContent.classList.remove('scale-95');
+            matrixOccContent.classList.add('scale-100');
+        }
+    };
+
+    const openMatrixOccModal = (dateStr, amenityId, amenityName, guestCount) => {
+        const cellKey = `${dateStr}__${String(amenityId)}`;
+        const entries = (window.__matrixCellEntriesLookup && window.__matrixCellEntriesLookup[cellKey]) || [];
+
+        let formattedDate = dateStr;
+        if (dateStr) {
+            const parsed = new Date(dateStr + 'T00:00:00');
+            if (!isNaN(parsed.getTime())) {
+                formattedDate = parsed.toLocaleDateString('en-US', {
+                    weekday: 'long',
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                });
+            }
+        }
+
+        const total = Number(guestCount) || 0;
+        renderMatrixOccModalEntries(
+            entries,
+            amenityName || 'Amenity Occupancy Details',
+            formattedDate,
+            `${total} ${total === 1 ? 'guest' : 'guests'}`,
+            `${entries.length} ${entries.length === 1 ? 'reservation' : 'reservations'} recorded on this date`
+        );
+    };
+
+    matrixTableBody?.addEventListener('click', (e) => {
+        const pillBtn = e.target.closest('.matrix-count-pill-btn');
+        if (pillBtn) {
+            e.preventDefault();
+            openMatrixOccModal(
+                pillBtn.dataset.matrixDate,
+                pillBtn.dataset.amenityId,
+                pillBtn.dataset.amenityName,
+                pillBtn.dataset.guestCount
+            );
+            return;
+        }
+
+        const rowSummaryBtn = e.target.closest('.matrix-row-summary-btn');
+        if (rowSummaryBtn) {
+            e.preventDefault();
+            const dateStr = rowSummaryBtn.dataset.matrixDate;
+            const kind = rowSummaryBtn.dataset.summaryKind;
+            const label = rowSummaryBtn.dataset.summaryLabel || 'Daily Summary';
+            const count = Number(rowSummaryBtn.dataset.summaryCount) || 0;
+            const entries = (window.__matrixRowSummaryEntries && window.__matrixRowSummaryEntries[dateStr]?.[kind]) || [];
+
+            let formattedDate = dateStr;
+            if (dateStr) {
+                const parsed = new Date(dateStr + 'T00:00:00');
+                if (!isNaN(parsed.getTime())) {
+                    formattedDate = parsed.toLocaleDateString('en-US', {
+                        weekday: 'long',
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                    });
+                }
+            }
+
+            const unitLabel = kind === 'rooms' ? (count === 1 ? 'room' : 'rooms') : (count === 1 ? 'guest' : 'guests');
+            renderMatrixOccModalEntries(
+                entries,
+                label,
+                formattedDate,
+                `${count} ${unitLabel}`,
+                `${entries.length} ${entries.length === 1 ? 'reservation' : 'reservations'} recorded on this date`
+            );
+        }
+    });
+
+    matrixTableFoot?.addEventListener('click', (e) => {
+        const totalBtn = e.target.closest('.matrix-total-pill-btn');
+        if (!totalBtn) return;
+        e.preventDefault();
+
+        const kind = totalBtn.dataset.totalKind;
+        const count = Number(totalBtn.dataset.totalCount) || 0;
+        const periodLabel = matrixSubtitlePeriod?.textContent || `${currentMatrixStartDate} to ${currentMatrixEndDate}`;
+
+        if (kind === 'amenity') {
+            const aId = String(totalBtn.dataset.amenityId || '');
+            const aName = totalBtn.dataset.amenityName || 'Amenity';
+            const entries = (window.__matrixColumnTotalEntries && window.__matrixColumnTotalEntries[aId]) || [];
+            renderMatrixOccModalEntries(
+                entries,
+                `${aName} — Period Total`,
+                periodLabel,
+                `${count} total ${count === 1 ? 'guest-day' : 'guest-days'}`,
+                `${entries.length} ${entries.length === 1 ? 'reservation' : 'reservations'} in selected period`
+            );
+        } else {
+            const label = totalBtn.dataset.totalLabel || 'Period Total';
+            const entries = (window.__matrixGrandTotalEntries && window.__matrixGrandTotalEntries[kind]) || [];
+            const unitLabel = kind === 'rooms' ? (count === 1 ? 'room-day' : 'room-days') : (count === 1 ? 'guest' : 'guests');
+            renderMatrixOccModalEntries(
+                entries,
+                label,
+                periodLabel,
+                `${count} ${unitLabel}`,
+                `${entries.length} ${entries.length === 1 ? 'reservation' : 'reservations'} in selected period`
+            );
+        }
+    });
+
+    closeMatrixOccBtn?.addEventListener('click', closeMatrixOccModal);
+    doneMatrixOccBtn?.addEventListener('click', closeMatrixOccModal);
+    matrixOccModal?.addEventListener('click', (e) => {
+        if (e.target === matrixOccModal) closeMatrixOccModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && matrixOccModal && !matrixOccModal.classList.contains('pointer-events-none')) {
+            closeMatrixOccModal();
+        }
+    });
 
     const syncMatrixHeaderTops = () => {
         if (!matrixSuperHeaderAmenity) return;
