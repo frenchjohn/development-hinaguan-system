@@ -1067,6 +1067,49 @@ window.AppPage['admin_reports'] = function () {
         let grandTotalForeigner = 0;
         let grandTotalAllGuests = 0;
 
+        const grandRaw = { male: [], female: [], foreigner: [], all: [] };
+
+        const buildResGuestsWithAmenity = (r) => {
+            const seen = new Set();
+            const out = [];
+            (r.amenities || []).forEach(ra => {
+                const amName = ra.amenity_name || '';
+                (ra.guest_names || []).forEach((g, idx) => {
+                    const key = g.id ? `id_${g.id}` : `${g.name}__${amName}__${idx}`;
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        out.push({ ...g, amenityName: amName });
+                    }
+                });
+            });
+            // Also include any guests without an assigned amenity (e.g. visitors / companions with no amenity)
+            (r.all_guest_names || []).forEach((g, idx) => {
+                const key = g.id ? `id_${g.id}` : `${g.name}__noam__${idx}`;
+                if (!seen.has(key)) {
+                    seen.add(key);
+                    out.push({ ...g, amenityName: (r.amenities && r.amenities.length > 0) ? 'No amenity' : 'Visit Only' });
+                }
+            });
+            return out;
+        };
+
+        const dedupDemographicsEntries = (rawList) => {
+            const byRes = new Map();
+            rawList.forEach(({ dateStr, entry }) => {
+                const key = String(entry.reservationId);
+                if (!byRes.has(key)) {
+                    byRes.set(key, {
+                        ...entry,
+                        _dates: new Set(dateStr ? [dateStr] : []),
+                    });
+                } else {
+                    const existing = byRes.get(key);
+                    if (dateStr) existing._dates.add(dateStr);
+                }
+            });
+            return Array.from(byRes.values()).map(({ _dates, ...rest }) => rest);
+        };
+
         dateList.forEach(dateStr => {
             const dateObj = new Date(dateStr + 'T00:00:00');
             const dayNum = dateObj.getDate();
@@ -1075,6 +1118,7 @@ window.AppPage['admin_reports'] = function () {
             let dayMale = 0;
             let dayFemale = 0;
             let dayForeigner = 0;
+            const dayEntries = { male: [], female: [], foreigner: [], all: [] };
 
             reservationsList.forEach(r => {
                 const statusNormalized = String(r.status || '').trim().toLowerCase();
@@ -1099,6 +1143,15 @@ window.AppPage['admin_reports'] = function () {
 
                 if (!resCheckIn) return;
 
+                // Morning checkout (< 12:00 PM) on a subsequent day is not counted as a new stay day
+                const isMorningCheckoutDay = Boolean(r.check_out_date)
+                    && String(r.check_out_date).slice(0, 10) === dateStr
+                    && dateStr > resCheckIn
+                    && r.check_out_hour !== null
+                    && r.check_out_hour !== undefined
+                    && Number(r.check_out_hour) < 12;
+                if (isMorningCheckoutDay) return;
+
                 let isOccupiedOnThisDate = false;
                 if (resEnd && resEnd > resCheckIn && totalDays > 1) {
                     if (dateStr >= resCheckIn && dateStr <= resEnd) {
@@ -1117,13 +1170,65 @@ window.AppPage['admin_reports'] = function () {
                 const foreigner = Number(r.foreigner_count) || 0;
                 const totalGuests = Number(r.guests) || 0;
 
+                let resMale = 0;
+                let resFemale = 0;
+                let resForeigner = 0;
                 if (male + female + foreigner > 0) {
-                    dayMale += male;
-                    dayFemale += female;
-                    dayForeigner += foreigner;
+                    resMale = male;
+                    resFemale = female;
+                    resForeigner = foreigner;
                 } else if (totalGuests > 0) {
-                    dayMale += Math.ceil(totalGuests / 2);
-                    dayFemale += Math.floor(totalGuests / 2);
+                    resMale = Math.ceil(totalGuests / 2);
+                    resFemale = Math.floor(totalGuests / 2);
+                }
+
+                dayMale += resMale;
+                dayFemale += resFemale;
+                dayForeigner += resForeigner;
+
+                const resGuests = buildResGuestsWithAmenity(r);
+                const maleGuests = resGuests.filter(g => !g.is_foreigner && String(g.gender || '').toLowerCase() === 'male');
+                const femaleGuests = resGuests.filter(g => !g.is_foreigner && String(g.gender || '').toLowerCase() === 'female');
+                const foreignerGuests = resGuests.filter(g => Boolean(g.is_foreigner));
+                const amenityLabelText = (r.amenities && r.amenities.length > 0)
+                    ? r.amenities.map(a => a.amenity_name).filter(Boolean).join(', ')
+                    : 'Visit Only (No Amenity)';
+
+                const makeDemoEntry = (guestSubset, countVal) => ({
+                    reservationId: r.id,
+                    formattedId: r.formatted_id || String(r.id).padStart(3, '0'),
+                    bookerName: r.customer_name || 'Guest',
+                    status: r.status || 'Checked In',
+                    reservationType: r.reservation_type || 'Online',
+                    checkIn: r.check_in || null,
+                    checkOut: r.check_out || null,
+                    endDate: r.end_date || null,
+                    assignedGuests: countVal,
+                    totalGuests: totalGuests,
+                    guestNames: guestSubset,
+                    amenityLabelText,
+                });
+
+                if (resMale > 0) {
+                    const e = makeDemoEntry(maleGuests, resMale);
+                    dayEntries.male.push(e);
+                    grandRaw.male.push({ dateStr, entry: e });
+                }
+                if (resFemale > 0) {
+                    const e = makeDemoEntry(femaleGuests, resFemale);
+                    dayEntries.female.push(e);
+                    grandRaw.female.push({ dateStr, entry: e });
+                }
+                if (resForeigner > 0) {
+                    const e = makeDemoEntry(foreignerGuests, resForeigner);
+                    dayEntries.foreigner.push(e);
+                    grandRaw.foreigner.push({ dateStr, entry: e });
+                }
+                const resAll = resMale + resFemale + resForeigner;
+                if (resAll > 0) {
+                    const e = makeDemoEntry(resGuests, resAll);
+                    dayEntries.all.push(e);
+                    grandRaw.all.push({ dateStr, entry: e });
                 }
             });
 
@@ -1140,7 +1245,8 @@ window.AppPage['admin_reports'] = function () {
                 dayMale,
                 dayFemale,
                 dayForeigner,
-                dayTotal
+                dayTotal,
+                dayEntries,
             });
         });
 
@@ -1149,7 +1255,13 @@ window.AppPage['admin_reports'] = function () {
             grandTotalMale,
             grandTotalFemale,
             grandTotalForeigner,
-            grandTotalAllGuests
+            grandTotalAllGuests,
+            grandEntries: {
+                male: dedupDemographicsEntries(grandRaw.male),
+                female: dedupDemographicsEntries(grandRaw.female),
+                foreigner: dedupDemographicsEntries(grandRaw.foreigner),
+                all: dedupDemographicsEntries(grandRaw.all),
+            },
         };
     };
 
@@ -1187,32 +1299,103 @@ window.AppPage['admin_reports'] = function () {
             return;
         }
 
-        const { rows, grandTotalMale, grandTotalFemale, grandTotalForeigner, grandTotalAllGuests } = computeGuestsDemographicsData(dateList);
+        const { rows, grandTotalMale, grandTotalFemale, grandTotalForeigner, grandTotalAllGuests, grandEntries } = computeGuestsDemographicsData(dateList);
 
-        matrixGuestsTableBody.innerHTML = rows.map(r => `
-            <tr class="hover:bg-glass-hover/50 transition-colors">
-                <td class="sticky left-0 z-10 w-[80px] min-w-[80px] max-w-[80px] py-2.5 px-3 font-semibold text-hp-text bg-white dark:bg-[#161b18] border-r border-b border-gray-200/80 dark:border-white/10 whitespace-nowrap text-center text-xs box-border">${r.dayNum}</td>
-                <td class="sticky left-[80px] z-10 w-[110px] min-w-[110px] max-w-[110px] py-2.5 px-3 font-medium text-hp-text-muted bg-white dark:bg-[#161b18] border-r border-b border-gray-200/80 dark:border-white/10 whitespace-nowrap text-left text-xs shadow-[3px_0_6px_-2px_rgba(0,0,0,0.12)] dark:shadow-[3px_0_6px_-2px_rgba(0,0,0,0.4)] box-border">${r.dayName}</td>
-                <td class="py-2.5 px-3 font-bold text-hp-text text-center border-r border-b border-gray-200/80 dark:border-white/10 text-xs">${r.dayMale > 0 ? `<span class="text-blue-600 dark:text-blue-400 font-bold">${r.dayMale}</span>` : '-'}</td>
-                <td class="py-2.5 px-3 font-bold text-hp-text text-center border-r border-b border-gray-200/80 dark:border-white/10 text-xs">${r.dayFemale > 0 ? `<span class="text-pink-600 dark:text-pink-400 font-bold">${r.dayFemale}</span>` : '-'}</td>
-                <td class="py-2.5 px-3 font-bold text-hp-text text-center border-r border-b border-gray-200/80 dark:border-white/10 text-xs">${r.dayForeigner > 0 ? `<span class="text-amber-600 dark:text-amber-400 font-bold">${r.dayForeigner}</span>` : '-'}</td>
-                <td class="py-2.5 px-3 font-extrabold text-hp-text text-center border-r border-b border-gray-200/80 dark:border-white/10 bg-[#1c5c3c]/5 dark:bg-[#1c5c3c]/10 text-xs">${r.dayTotal > 0 ? r.dayTotal : '0'}</td>
-            </tr>
-        `).join('');
+        window.__demoRowEntriesLookup = {};
+        window.__demoGrandEntriesLookup = grandEntries;
+
+        const makeDemoBtn = (dateStr, kind, label, val, colorClasses, emptyFallback) => {
+            if (val > 0) {
+                return `<button type="button" class="demo-count-pill-btn inline-flex items-center justify-center min-w-[26px] h-6 px-2 rounded-md font-bold text-xs cursor-pointer transition-all hover:scale-110 shadow-2xs ${colorClasses}" data-demo-date="${dateStr}" data-demo-kind="${kind}" data-demo-label="${label}" data-demo-count="${val}" title="View ${label} details">${val}</button>`;
+            }
+            return emptyFallback;
+        };
+
+        const makeDemoTotalBtn = (kind, label, val, colorClasses) => {
+            if (val > 0) {
+                return `<button type="button" class="demo-total-pill-btn inline-flex items-center justify-center min-w-[26px] h-6 px-2 rounded-md font-bold text-xs cursor-pointer transition-all hover:scale-110 shadow-2xs ${colorClasses}" data-demo-kind="${kind}" data-demo-label="${label}" data-demo-count="${val}" title="View ${label} details">${val}</button>`;
+            }
+            return `${val}`;
+        };
+
+        matrixGuestsTableBody.innerHTML = rows.map(r => {
+            window.__demoRowEntriesLookup[r.dateStr] = r.dayEntries;
+            return `
+                <tr class="hover:bg-glass-hover/50 transition-colors">
+                    <td class="sticky left-0 z-10 w-[80px] min-w-[80px] max-w-[80px] py-2.5 px-3 font-semibold text-hp-text bg-white dark:bg-[#161b18] border-r border-b border-gray-200/80 dark:border-white/10 whitespace-nowrap text-center text-xs box-border">${r.dayNum}</td>
+                    <td class="sticky left-[80px] z-10 w-[110px] min-w-[110px] max-w-[110px] py-2.5 px-3 font-medium text-hp-text-muted bg-white dark:bg-[#161b18] border-r border-b border-gray-200/80 dark:border-white/10 whitespace-nowrap text-left text-xs shadow-[3px_0_6px_-2px_rgba(0,0,0,0.12)] dark:shadow-[3px_0_6px_-2px_rgba(0,0,0,0.4)] box-border">${r.dayName}</td>
+                    <td class="py-2.5 px-3 font-bold text-hp-text text-center border-r border-b border-gray-200/80 dark:border-white/10 text-xs">${makeDemoBtn(r.dateStr, 'male', 'Male Guests', r.dayMale, 'bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 hover:bg-blue-600 hover:text-white', '-')}</td>
+                    <td class="py-2.5 px-3 font-bold text-hp-text text-center border-r border-b border-gray-200/80 dark:border-white/10 text-xs">${makeDemoBtn(r.dateStr, 'female', 'Female Guests', r.dayFemale, 'bg-pink-500/10 text-pink-600 dark:bg-pink-500/20 dark:text-pink-400 hover:bg-pink-600 hover:text-white', '-')}</td>
+                    <td class="py-2.5 px-3 font-bold text-hp-text text-center border-r border-b border-gray-200/80 dark:border-white/10 text-xs">${makeDemoBtn(r.dateStr, 'foreigner', 'Foreigner Guests', r.dayForeigner, 'bg-amber-500/10 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400 hover:bg-amber-600 hover:text-white', '-')}</td>
+                    <td class="py-2.5 px-3 font-extrabold text-hp-text text-center border-r border-b border-gray-200/80 dark:border-white/10 bg-[#1c5c3c]/5 dark:bg-[#1c5c3c]/10 text-xs">${makeDemoBtn(r.dateStr, 'all', 'Total Guests', r.dayTotal, 'bg-[#1c5c3c]/15 text-[#1c5c3c] dark:bg-[#4c9a5f]/25 dark:text-[#6ab88c] hover:bg-[#1c5c3c] hover:text-white dark:hover:bg-[#4c9a5f] dark:hover:text-white', '0')}</td>
+                </tr>
+            `;
+        }).join('');
 
         if (matrixGuestsTableFoot) {
             matrixGuestsTableFoot.innerHTML = `
                 <tr class="bg-[#eaf3ed] dark:bg-[#1a231d]">
                     <td class="sticky left-0 z-10 w-[80px] min-w-[80px] py-3 px-3 font-bold uppercase tracking-wider text-hp-text bg-[#e2ede4] dark:bg-[#1a231d] border-r border-b border-gray-200/80 dark:border-white/10 text-center text-xs box-border"></td>
                     <td class="sticky left-[80px] z-10 w-[110px] min-w-[110px] py-3 px-3 text-left font-bold uppercase tracking-wider text-hp-text bg-[#e2ede4] dark:bg-[#1a231d] border-r border-b border-gray-200/80 dark:border-white/10 text-xs shadow-[3px_0_6px_-2px_rgba(0,0,0,0.12)] dark:shadow-[3px_0_6px_-2px_rgba(0,0,0,0.4)] box-border">TOTAL</td>
-                    <td class="py-3 px-3 text-center font-bold text-blue-700 dark:text-blue-400 text-xs border-r border-b border-gray-200/80 dark:border-white/10">${grandTotalMale}</td>
-                    <td class="py-3 px-3 text-center font-bold text-pink-700 dark:text-pink-400 text-xs border-r border-b border-gray-200/80 dark:border-white/10">${grandTotalFemale}</td>
-                    <td class="py-3 px-3 text-center font-bold text-amber-700 dark:text-amber-400 text-xs border-r border-b border-gray-200/80 dark:border-white/10">${grandTotalForeigner}</td>
-                    <td class="py-3 px-3 text-center font-extrabold text-hp-green-mid text-xs border-r border-b border-gray-200/80 dark:border-white/10">${grandTotalAllGuests}</td>
+                    <td class="py-3 px-3 text-center font-bold text-blue-700 dark:text-blue-400 text-xs border-r border-b border-gray-200/80 dark:border-white/10">${makeDemoTotalBtn('male', 'Total Male Guests', grandTotalMale, 'bg-blue-500/15 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400 hover:bg-blue-600 hover:text-white')}</td>
+                    <td class="py-3 px-3 text-center font-bold text-pink-700 dark:text-pink-400 text-xs border-r border-b border-gray-200/80 dark:border-white/10">${makeDemoTotalBtn('female', 'Total Female Guests', grandTotalFemale, 'bg-pink-500/15 text-pink-700 dark:bg-pink-500/20 dark:text-pink-400 hover:bg-pink-600 hover:text-white')}</td>
+                    <td class="py-3 px-3 text-center font-bold text-amber-700 dark:text-amber-400 text-xs border-r border-b border-gray-200/80 dark:border-white/10">${makeDemoTotalBtn('foreigner', 'Total Foreigner Guests', grandTotalForeigner, 'bg-amber-500/15 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 hover:bg-amber-600 hover:text-white')}</td>
+                    <td class="py-3 px-3 text-center font-extrabold text-hp-green-mid text-xs border-r border-b border-gray-200/80 dark:border-white/10">${makeDemoTotalBtn('all', 'Total Guests (All)', grandTotalAllGuests, 'bg-[#1c5c3c]/15 text-[#1c5c3c] dark:bg-[#4c9a5f]/25 dark:text-[#6ab88c] hover:bg-[#1c5c3c] hover:text-white dark:hover:bg-[#4c9a5f] dark:hover:text-white')}</td>
                 </tr>
             `;
         }
     };
+
+    matrixGuestsTableBody?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.demo-count-pill-btn');
+        if (!btn) return;
+        e.preventDefault();
+        const dateStr = btn.dataset.demoDate;
+        const kind = btn.dataset.demoKind;
+        const label = btn.dataset.demoLabel || 'Guests';
+        const count = Number(btn.dataset.demoCount) || 0;
+        const entries = window.__demoRowEntriesLookup?.[dateStr]?.[kind] || [];
+
+        let formattedDate = dateStr;
+        if (dateStr) {
+            const parsed = new Date(dateStr + 'T00:00:00');
+            if (!isNaN(parsed.getTime())) {
+                formattedDate = parsed.toLocaleDateString('en-US', {
+                    weekday: 'long',
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                });
+            }
+        }
+
+        renderMatrixOccModalEntries(
+            entries,
+            label,
+            formattedDate,
+            `${count} ${count === 1 ? 'guest' : 'guests'}`,
+            `${entries.length} ${entries.length === 1 ? 'reservation' : 'reservations'} recorded on this date`
+        );
+    });
+
+    matrixGuestsTableFoot?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.demo-total-pill-btn');
+        if (!btn) return;
+        e.preventDefault();
+        const kind = btn.dataset.demoKind;
+        const label = btn.dataset.demoLabel || 'Total Guests';
+        const count = Number(btn.dataset.demoCount) || 0;
+        const entries = window.__demoGrandEntriesLookup?.[kind] || [];
+        const periodLabel = matrixSubtitlePeriod?.textContent || `${currentMatrixStartDate} to ${currentMatrixEndDate}`;
+
+        renderMatrixOccModalEntries(
+            entries,
+            label,
+            periodLabel,
+            `${count} ${count === 1 ? 'guest' : 'guests'}`,
+            `${entries.length} ${entries.length === 1 ? 'reservation' : 'reservations'} in selected period`
+        );
+    });
 
     const setSubTabActive = (activeBtn, inactiveBtn) => {
         if (activeBtn) {

@@ -4406,6 +4406,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
                     ];
                 };
 
+                $hasAssignedAmenities = $r->reservationGuests->contains(fn ($g) => !empty($g->amenity_id));
+
                 return [
                     'id' => (int) $r->id,
                     'formatted_id' => $r->formatted_id ?? str_pad((string) $r->id, 3, '0', STR_PAD_LEFT),
@@ -4427,7 +4429,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
                     'male_count' => (int) $r->reservationGuests->filter(fn ($g) => strtolower($g->customer?->gender ?? '') === 'male' && !($g->customer?->is_foreigner ?? false))->count(),
                     'female_count' => (int) $r->reservationGuests->filter(fn ($g) => strtolower($g->customer?->gender ?? '') === 'female' && !($g->customer?->is_foreigner ?? false))->count(),
                     'foreigner_count' => (int) $r->reservationGuests->filter(fn ($g) => (bool) ($g->customer?->is_foreigner ?? false))->count(),
-                    'has_assigned_amenities' => $r->reservationGuests->contains(fn ($g) => !empty($g->amenity_id)),
+                    'has_assigned_amenities' => $hasAssignedAmenities,
                     'all_guest_names' => $r->reservationGuests->map($formatGuestEntry)->values()->all(),
                     'amenities' => $r->reservationAmenities->map(fn ($ra) => [
                         'amenity_id' => (string) $ra->amenity_id,
