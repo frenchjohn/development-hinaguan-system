@@ -343,11 +343,9 @@ window.AppPage['admin_reports'] = function () {
                             }
                         });
 
-                        // Strictly only include in Check-In and Overnight counts for active amenities
+                        // Include all guests occupying active amenities on this date (including multi-day carryovers)
                         if (hasMatchingActiveAmenity) {
-                            if (dateStr === resCheckIn) {
-                                dayGuestsCheckIn += activeAssignedGuests;
-                            }
+                            dayGuestsCheckIn += activeAssignedGuests;
                             if (isOvernightOnThisDate) {
                                 dayGuestsOvernight += activeAssignedGuests;
                                 if (!seenOvernightResIds.has(String(r.id))) {
@@ -538,9 +536,7 @@ window.AppPage['admin_reports'] = function () {
                 const cellEntries = r.amenityCellEntriesMap?.[aId] || [];
                 cellEntries.forEach(entry => {
                     rowAllRaw.push({ dateStr: r.dateStr, amenityName: a.name, entry });
-                    if (entry.checkIn && r.dateStr === String(entry.checkIn).slice(0, 10)) {
-                        rowCheckInRaw.push({ dateStr: r.dateStr, amenityName: a.name, entry });
-                    }
+                    rowCheckInRaw.push({ dateStr: r.dateStr, amenityName: a.name, entry });
                     if (Boolean(entry.isOvernight)) {
                         rowOvernightRaw.push({ dateStr: r.dateStr, amenityName: a.name, entry });
                     }
@@ -611,9 +607,7 @@ window.AppPage['admin_reports'] = function () {
                 const cellEntries = r.amenityCellEntriesMap?.[aId] || [];
                 cellEntries.forEach(entry => {
                     rawAllRooms.push({ dateStr: r.dateStr, amenityName: a.name, entry });
-                    if (entry.checkIn && r.dateStr === String(entry.checkIn).slice(0, 10)) {
-                        rawCheckIn.push({ dateStr: r.dateStr, amenityName: a.name, entry });
-                    }
+                    rawCheckIn.push({ dateStr: r.dateStr, amenityName: a.name, entry });
                     if (Boolean(entry.isOvernight)) {
                         rawOvernight.push({ dateStr: r.dateStr, amenityName: a.name, entry });
                     }

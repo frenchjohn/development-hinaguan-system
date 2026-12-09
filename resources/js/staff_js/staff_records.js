@@ -727,6 +727,43 @@ window.AppPage['staff_records'] = function () {
         const checkInDisplay = formatStayDate(reservation.check_in || reservation.reservation_date);
         const checkOutDisplay = formatStayDate(reservation.check_out || reservation.end_date);
 
+        const formatScheduledStayRange = () => {
+            const rawStart = reservation.reservation_date || reservation.check_in;
+            if (!rawStart) return 'N/A';
+
+            const parseLocalDay = (val) => {
+                const datePart = String(val).trim().split('T')[0].split(' ')[0];
+                const [y, m, d] = datePart.split('-').map(Number);
+                if (!y || !m || !d) return null;
+                return new Date(y, m - 1, d);
+            };
+
+            const sDate = parseLocalDay(rawStart);
+            const eDateBase = parseLocalDay(reservation.end_date || rawStart) || sDate;
+            if (!sDate || !eDateBase) return 'N/A';
+
+            const sSlot = String(reservation.start_slot || 'Daytime').toLowerCase();
+            const eSlot = String(reservation.end_slot || reservation.start_slot || 'Daytime').toLowerCase();
+            const startIsNight = sSlot.includes('night');
+            const endIsNight = eSlot.includes('night');
+
+            const startTimeLabel = startIsNight ? '6:00 PM' : '8:00 AM';
+            const endDateObj = new Date(eDateBase.getTime());
+            if (endIsNight) {
+                endDateObj.setDate(endDateObj.getDate() + 1);
+            }
+            const endTimeLabel = endIsNight ? '8:00 AM' : '5:00 PM';
+
+            const fmtShort = (dt) => dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            const startYear = sDate.getFullYear();
+            const endYear = endDateObj.getFullYear();
+            const yearSuffix = startYear === endYear ? `, ${startYear}` : '';
+
+            return `${fmtShort(sDate)} ${startTimeLabel} – ${fmtShort(endDateObj)} ${endTimeLabel}${yearSuffix}`;
+        };
+
+        const scheduledStayRange = formatScheduledStayRange();
+
         const leadGuests = allGuests.filter(g => g.is_primary_guest);
         const companionGuestsList = allGuests.filter(g => !g.is_primary_guest);
 
@@ -834,9 +871,15 @@ window.AppPage['staff_records'] = function () {
 
             <!-- Stay Schedule & Booker Information -->
             <div class="rounded-xl border border-[#e5e9e6] dark:border-[#282c29] bg-white dark:bg-[#181b19] p-4 space-y-3">
-                <div class="flex items-center justify-between pb-2 border-b border-[#f0f4f1] dark:border-[#242825]">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#f0f4f1] dark:border-[#242825]">
                     <span class="text-[0.68rem] font-bold uppercase tracking-wider text-[#5a6b5c] dark:text-[#a8b8a8]">Stay & Main Guest Details</span>
-                    <span class="text-[0.68rem] text-[#718774] dark:text-[#889b8a]">${reservation.total_days || 1} Day Stay</span>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="inline-flex items-center gap-1 rounded-md bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/40 px-2 py-0.5 text-[0.68rem] font-semibold text-emerald-800 dark:text-emerald-300">
+                            <svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            <span>${escapeHtml(scheduledStayRange)}</span>
+                        </span>
+                        <span class="text-[0.68rem] font-semibold text-[#718774] dark:text-[#889b8a]">${reservation.total_days || 1} Day Stay</span>
+                    </div>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div>
