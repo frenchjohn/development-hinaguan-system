@@ -1207,6 +1207,38 @@
     </div>
 
     {{-- ============================================================ --}}
+    {{-- MODAL: REMAINING / ADDITIONAL GUESTS DETAILS                 --}}
+    {{-- ============================================================ --}}
+    <div id="matrixRemainingGuestsModal" class="fixed inset-0 z-[2100] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-200" aria-hidden="true">
+        <div class="w-full max-w-lg rounded-2xl border border-glass-border bg-white dark:bg-[#161b18] shadow-2xl overflow-hidden transform scale-95 transition-all duration-200" id="matrixRemainingGuestsContent" role="dialog" aria-modal="true" aria-labelledby="matrixRemGuestsTitle">
+            <div class="px-5 py-4 border-b border-glass-border flex items-center justify-between bg-gradient-to-r from-[#1c5c3c]/10 to-transparent">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-[#1c5c3c]/15 text-[#1c5c3c] dark:text-[#6ab88c] flex items-center justify-center shrink-0">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 id="matrixRemGuestsTitle" class="m-0 text-sm font-bold text-hp-text">Additional Guests</h3>
+                        <p id="matrixRemGuestsSubtitle" class="m-0 text-xs text-hp-text-muted mt-0.5"></p>
+                    </div>
+                </div>
+                <button type="button" id="closeMatrixRemGuestsBtn" class="p-1.5 rounded-lg text-hp-text-muted hover:text-hp-text hover:bg-glass-hover transition-colors cursor-pointer" aria-label="Close remaining guests">
+                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div id="matrixRemGuestsBody" class="p-5 max-h-[58vh] overflow-y-auto space-y-2.5"></div>
+            <div class="px-5 py-3 border-t border-glass-border bg-glass-hover/30 flex items-center justify-end">
+                <button type="button" id="doneMatrixRemGuestsBtn" class="px-4 py-2 rounded-xl bg-hp-green-mid text-xs font-bold text-white shadow-md shadow-hp-green-mid/20 hover:bg-[#15462e] active:scale-95 transition-all cursor-pointer">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- ============================================================ --}}
     {{-- DATE & SESSION FILTER MODAL                                  --}}
     {{-- ============================================================ --}}
     <div

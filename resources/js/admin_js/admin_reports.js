@@ -469,16 +469,17 @@ window.AppPage['admin_reports'] = function () {
             const byRes = new Map();
             entryList.forEach(({ dateStr, amenityName, entry }) => {
                 const key = String(entry.reservationId);
-                const taggedGuests = (Array.isArray(entry.guestNames) ? entry.guestNames : []).map(g => ({
+                const taggedGuests = (Array.isArray(entry.guestNames) ? entry.guestNames : []).map((g, idx) => ({
                     ...g,
                     amenityName: amenityName || '',
+                    _dedupKey: g.id ? `id_${g.id}` : `${g.name}__${amenityName || ''}__${idx}`,
                 }));
 
                 if (!byRes.has(key)) {
                     const seenGuestKeys = new Set();
                     const uniqueGuests = [];
                     taggedGuests.forEach(g => {
-                        const gKey = `${g.name}__${g.amenityName}`;
+                        const gKey = g._dedupKey;
                         if (!seenGuestKeys.has(gKey)) {
                             seenGuestKeys.add(gKey);
                             uniqueGuests.push(g);
@@ -504,7 +505,7 @@ window.AppPage['admin_reports'] = function () {
                     }
                     if (dateStr) existing.occupiedDates.add(dateStr);
                     taggedGuests.forEach(g => {
-                        const gKey = `${g.name}__${g.amenityName}`;
+                        const gKey = g._dedupKey;
                         if (!existing._seenGuestKeys.has(gKey)) {
                             existing._seenGuestKeys.add(gKey);
                             existing.guestNames.push(g);
@@ -703,6 +704,8 @@ window.AppPage['admin_reports'] = function () {
             matrixOccFooterNote.textContent = footerText || `${entries.length} ${entries.length === 1 ? 'reservation' : 'reservations'}`;
         }
 
+        window.__matrixRemainingGuestsLookup = {};
+
         if (entries.length === 0) {
             matrixOccBody.innerHTML = `
                 <div class="rounded-xl border border-dashed border-glass-border p-8 text-center text-sm text-hp-text-muted">
@@ -710,7 +713,7 @@ window.AppPage['admin_reports'] = function () {
                 </div>
             `;
         } else {
-            matrixOccBody.innerHTML = entries.map((entry) => {
+            matrixOccBody.innerHTML = entries.map((entry, entryIdx) => {
                 const statusLower = String(entry.status || '').toLowerCase();
                 const isCheckedOut = Boolean(entry.checkOut)
                     || statusLower.includes('checked out')
@@ -738,13 +741,28 @@ window.AppPage['admin_reports'] = function () {
                 const guestsList = Array.isArray(entry.guestNames) ? entry.guestNames : [];
                 const expectedCount = Number(entry.assignedGuests) || guestsList.length;
                 const missingGuestCount = Math.max(0, expectedCount - guestsList.length);
+                const inlineLimit = 3;
+                const visibleGuests = guestsList.slice(0, inlineLimit);
+                const hiddenGuests = guestsList.slice(inlineLimit);
+                const remainingTotal = hiddenGuests.length + missingGuestCount;
+                const remKey = `rem_${entry.reservationId}_${entryIdx}`;
+
+                if (remainingTotal > 0) {
+                    window.__matrixRemainingGuestsLookup[remKey] = {
+                        formattedId: entry.formattedId,
+                        bookerName: entry.bookerName,
+                        remainingGuests: hiddenGuests,
+                        missingCount: missingGuestCount,
+                    };
+                }
+
                 const guestsHtml = guestsList.length > 0
                     ? `<div class="mt-3 pt-3 border-t border-glass-border">
                             <div class="text-[11px] font-bold uppercase tracking-wider text-hp-text-muted mb-2">
                                 Guests (${expectedCount})
                             </div>
                             <div class="flex flex-wrap gap-1.5">
-                                ${guestsList.map(g => {
+                                ${visibleGuests.map(g => {
                                     const gName = escapeHtml(g.name || 'Guest');
                                     const primaryTag = g.is_primary
                                         ? '<span class="ml-1 rounded bg-[#1c5c3c]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#1c5c3c] dark:bg-[#4c9a5f]/25 dark:text-[#6ab88c]">Primary</span>'
@@ -757,7 +775,7 @@ window.AppPage['admin_reports'] = function () {
                                         : '';
                                     return `<span class="inline-flex items-center rounded-lg border border-glass-border bg-white dark:bg-[#1e2420] px-2.5 py-1 text-xs font-medium text-hp-text">${gName}${primaryTag}${amenityTag}${gCheckout}</span>`;
                                 }).join('')}
-                                ${missingGuestCount > 0 ? `<span class="inline-flex items-center rounded-lg border border-dashed border-glass-border px-2.5 py-1 text-xs font-medium text-hp-text-muted">+ ${missingGuestCount} additional ${missingGuestCount === 1 ? 'guest' : 'guests'}</span>` : ''}
+                                ${remainingTotal > 0 ? `<button type="button" class="matrix-additional-guests-btn inline-flex items-center gap-1 rounded-lg border border-[#1c5c3c]/35 bg-[#1c5c3c]/10 px-2.5 py-1 text-xs font-bold text-[#1c5c3c] dark:border-[#4c9a5f]/40 dark:bg-[#4c9a5f]/20 dark:text-[#6ab88c] cursor-pointer transition-all hover:bg-[#1c5c3c] hover:text-white dark:hover:bg-[#4c9a5f] dark:hover:text-white" data-rem-key="${remKey}">+ ${remainingTotal} additional ${remainingTotal === 1 ? 'guest' : 'guests'}</button>` : ''}
                             </div>
                        </div>`
                     : `<div class="mt-3 pt-3 border-t border-glass-border text-xs text-hp-text-muted">
@@ -913,9 +931,111 @@ window.AppPage['admin_reports'] = function () {
     matrixOccModal?.addEventListener('click', (e) => {
         if (e.target === matrixOccModal) closeMatrixOccModal();
     });
+
+    // Remaining / Additional Guests Sub-Modal
+    const remGuestsModal = document.getElementById('matrixRemainingGuestsModal');
+    const remGuestsContent = document.getElementById('matrixRemainingGuestsContent');
+    const remGuestsTitle = document.getElementById('matrixRemGuestsTitle');
+    const remGuestsSubtitle = document.getElementById('matrixRemGuestsSubtitle');
+    const remGuestsBody = document.getElementById('matrixRemGuestsBody');
+    const closeRemGuestsBtn = document.getElementById('closeMatrixRemGuestsBtn');
+    const doneRemGuestsBtn = document.getElementById('doneMatrixRemGuestsBtn');
+
+    const closeRemGuestsModal = () => {
+        if (!remGuestsModal) return;
+        remGuestsModal.classList.remove('opacity-100');
+        remGuestsModal.classList.add('opacity-0', 'pointer-events-none');
+        remGuestsModal.setAttribute('aria-hidden', 'true');
+        if (remGuestsContent) {
+            remGuestsContent.classList.remove('scale-100');
+            remGuestsContent.classList.add('scale-95');
+        }
+    };
+
+    const openRemGuestsModal = (remKey) => {
+        const data = window.__matrixRemainingGuestsLookup?.[remKey];
+        if (!data || !remGuestsModal || !remGuestsBody) return;
+
+        if (remGuestsTitle) {
+            remGuestsTitle.textContent = `Remaining Guests — Reservation #${data.formattedId}`;
+        }
+        if (remGuestsSubtitle) {
+            remGuestsSubtitle.textContent = `Booker: ${data.bookerName || 'Guest'}`;
+        }
+
+        const itemsHtml = (data.remainingGuests || []).map((g, idx) => {
+            const gName = escapeHtml(g.name || 'Guest');
+            const primaryTag = g.is_primary
+                ? '<span class="rounded bg-[#1c5c3c]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#1c5c3c] dark:bg-[#4c9a5f]/25 dark:text-[#6ab88c]">Primary</span>'
+                : '';
+            const amenityTag = g.amenityName
+                ? `<span class="rounded bg-gray-100 dark:bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-hp-text-muted">${escapeHtml(g.amenityName)}</span>`
+                : '';
+            const metaParts = [];
+            if (g.gender) metaParts.push(escapeHtml(g.gender));
+            if (g.age !== null && g.age !== undefined && g.age !== '') metaParts.push(`Age ${escapeHtml(g.age)}`);
+            if (g.is_foreigner) metaParts.push('Foreigner');
+            const metaHtml = metaParts.length > 0
+                ? `<div class="text-[11px] text-hp-text-muted mt-0.5">${metaParts.join(' · ')}</div>`
+                : '';
+            const checkoutBadge = g.checked_out_at
+                ? `<span class="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">Out: ${escapeHtml(g.checked_out_at)}</span>`
+                : `<span class="rounded-md border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">Not yet checked out</span>`;
+
+            return `
+                <div class="flex items-center justify-between gap-3 rounded-xl border border-glass-border bg-glass-hover/30 dark:bg-white/[0.03] px-3.5 py-2.5">
+                    <div>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-xs font-bold text-hp-text">${idx + 4}. ${gName}</span>
+                            ${primaryTag}
+                            ${amenityTag}
+                        </div>
+                        ${metaHtml}
+                    </div>
+                    <div class="shrink-0">${checkoutBadge}</div>
+                </div>
+            `;
+        }).join('');
+
+        const missingHtml = data.missingCount > 0
+            ? `<div class="rounded-xl border border-dashed border-glass-border p-3 text-xs text-hp-text-muted text-center">
+                    ${data.missingCount} additional ${data.missingCount === 1 ? 'guest' : 'guests'} included in the reservation count without individual guest profiles.
+               </div>`
+            : '';
+
+        remGuestsBody.innerHTML = itemsHtml + missingHtml;
+
+        remGuestsModal.classList.remove('opacity-0', 'pointer-events-none');
+        remGuestsModal.classList.add('opacity-100');
+        remGuestsModal.setAttribute('aria-hidden', 'false');
+        if (remGuestsContent) {
+            remGuestsContent.classList.remove('scale-95');
+            remGuestsContent.classList.add('scale-100');
+        }
+    };
+
+    matrixOccBody?.addEventListener('click', (e) => {
+        const remBtn = e.target.closest('.matrix-additional-guests-btn');
+        if (!remBtn) return;
+        e.preventDefault();
+        openRemGuestsModal(remBtn.dataset.remKey);
+    });
+
+    closeRemGuestsBtn?.addEventListener('click', closeRemGuestsModal);
+    doneRemGuestsBtn?.addEventListener('click', closeRemGuestsModal);
+    remGuestsModal?.addEventListener('click', (e) => {
+        if (e.target === remGuestsModal) closeRemGuestsModal();
+    });
+
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && matrixOccModal && !matrixOccModal.classList.contains('pointer-events-none')) {
-            closeMatrixOccModal();
+        if (e.key === 'Escape') {
+            if (remGuestsModal && !remGuestsModal.classList.contains('pointer-events-none')) {
+                closeRemGuestsModal();
+                return;
+            }
+            if (matrixOccModal && !matrixOccModal.classList.contains('pointer-events-none')) {
+                closeMatrixOccModal();
+            }
         }
     });
 

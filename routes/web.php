@@ -4394,8 +4394,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
                     ])));
 
                     return [
+                        'id' => (int) $g->id,
                         'name' => $name !== '' ? $name : 'Guest',
                         'is_primary' => (bool) $g->is_primary_guest,
+                        'gender' => $g->customer?->gender,
+                        'age' => $g->customer?->age,
+                        'is_foreigner' => (bool) ($g->customer?->is_foreigner ?? false),
                         'checked_out_at' => $g->checked_out_at
                             ? \Illuminate\Support\Carbon::parse($g->checked_out_at)->timezone($tz)->format('M d, Y · g:i A')
                             : null,
