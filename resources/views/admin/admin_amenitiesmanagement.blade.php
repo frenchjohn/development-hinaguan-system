@@ -468,13 +468,50 @@
                 </div>
 
                 <div class="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-[var(--border)] bg-[var(--surface-2)] px-6 py-3.5">
-                    <button type="button" class="btn btn--ghost" data-close-amenity-modal>Cancel</button>
-                    <button type="button" class="btn btn--ghost" id="amenityEditButton" style="display:none;">Edit</button>
-                    <button type="submit" class="btn btn--primary" id="amenitySubmitButton">Create Amenity</button>
-                    <button type="button" class="btn btn--danger" id="amenityDeleteButton" style="display:none;" data-delete-amenity>Delete</button>
+                    <button type="button" class="btn btn--ghost !m-0 h-10 inline-flex items-center justify-center" data-close-amenity-modal>Cancel</button>
+                    <button type="button" class="btn btn--ghost !m-0 h-10 inline-flex items-center justify-center" id="amenityEditButton" style="display:none;">Edit</button>
+                    <button type="submit" class="btn btn--primary !m-0 h-10 inline-flex items-center justify-center" id="amenitySubmitButton">Create Amenity</button>
+                    <button type="button" class="btn btn--danger !m-0 h-10 inline-flex items-center justify-center" id="amenityDeleteButton" style="display:none;" data-delete-amenity>Delete</button>
                 </div>
             </form>
         </div>
+    </div>
+
+    {{-- Delete Amenity Confirmation Modal --}}
+    <div id="amenityDeleteConfirmModal" class="fixed inset-0 z-[2000] hidden items-center justify-center p-4 bg-black/60 backdrop-blur-xs" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="amenityDeleteConfirmTitle">
+        <div class="relative w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl">
+            <button type="button" id="closeAmenityDeleteBtn" class="absolute right-4 top-4 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-xl text-[var(--ink-muted)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)] transition-colors" aria-label="Close delete confirmation">&times;</button>
+            <div class="mb-4 flex items-center gap-3">
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" class="h-5 w-5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </div>
+                <div>
+                    <h3 id="amenityDeleteConfirmTitle" class="m-0 text-base font-bold text-[var(--ink)]">Delete Amenity?</h3>
+                    <p class="m-0 text-xs text-[var(--ink-muted)] mt-0.5">This action cannot be undone</p>
+                </div>
+            </div>
+            <div id="amenityDeleteConfirmNameWrap" class="mb-3 hidden rounded-xl border border-red-200 bg-red-50/70 px-3.5 py-2.5 dark:border-red-900/50 dark:bg-red-950/30">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-red-600 dark:text-red-400">Amenity</div>
+                <div id="amenityDeleteConfirmName" class="text-sm font-bold text-[var(--ink)] mt-0.5"></div>
+            </div>
+            <p class="mb-5 text-xs leading-relaxed text-[var(--ink-muted)]">
+                Are you sure you want to permanently delete this amenity and its images?
+            </p>
+            <div class="flex items-center justify-end gap-2.5 border-t border-[var(--border)] pt-3.5">
+                <button type="button" id="cancelAmenityDeleteBtn" class="btn btn--ghost !m-0 h-9 px-4 text-xs font-semibold">Cancel</button>
+                <button type="button" id="confirmAmenityDeleteBtn" class="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-0 bg-red-600 px-4 text-xs font-bold text-white shadow-sm transition-colors hover:bg-red-700">
+                    <span>Yes, Delete</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    {{-- Toast Notification --}}
+    <div id="amenityToast" class="fixed bottom-6 right-6 z-[2100] hidden items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-[#0d2c1d] px-4 py-3 text-xs font-bold text-white shadow-xl transition-all duration-200" role="status" aria-live="polite">
+        <span id="amenityToastIcon" class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">✓</span>
+        <span id="amenityToastMessage"></span>
     </div>
 
     {{-- Admin AI Intelligence Chatbot --}}

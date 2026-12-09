@@ -3680,7 +3680,16 @@ Route::prefix('admin')->name('admin.')->group(function () {
             }
         }
 
+        $amenityName = $amenity->amenities_name;
         $amenity->delete();
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Amenity \"{$amenityName}\" deleted successfully.",
+            ]);
+        }
+
         return redirect()->route('admin.amenities')->with('success', 'Amenity deleted successfully.');
     })->name('amenities.destroy');
 

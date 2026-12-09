@@ -254,8 +254,15 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         const readAboveLastSeen = Array.from(readIds).filter(id => id > lastSeen).length;
-        const effectiveCount = typeof unreadCount === 'number'
-            ? (unreadCount === 0 ? 0 : Math.max(0, unreadCount - readAboveLastSeen))
+        const panel = notifDropdown();
+        const attrUnread = panel ? panel.getAttribute('data-server-unread') : null;
+        const parsedServerUnread = (attrUnread !== null && attrUnread !== '') ? parseInt(attrUnread, 10) : NaN;
+        const baseUnread = typeof unreadCount === 'number'
+            ? unreadCount
+            : (!isNaN(parsedServerUnread) ? parsedServerUnread : null);
+
+        const effectiveCount = baseUnread !== null
+            ? (baseUnread === 0 ? 0 : Math.max(0, baseUnread - readAboveLastSeen))
             : calculatedUnread;
 
         if (badge) {
@@ -296,6 +303,8 @@ document.addEventListener('DOMContentLoaded', () => {
             setLastSeenId(targetId);
         }
         try { localStorage.removeItem(getReadIdsStorageKey()); } catch {}
+        const panel = notifDropdown();
+        if (panel) panel.setAttribute('data-server-unread', '0');
         document.querySelectorAll('.notif-new-badge').forEach(b => b.classList.add('hidden'));
         updateUnreadStateUI(0);
     };
@@ -397,8 +406,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const newBadge = itemEl.querySelector('.notif-new-badge');
                 if (newBadge) newBadge.classList.add('hidden');
             }
-            const unread = countCurrentUnreadFromDOM();
-            updateUnreadStateUI(unread);
+            updateUnreadStateUI();
         }
 
         const meta = getActivityIconAndColor(act.type || '');
@@ -751,10 +759,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (typeof data.unread_count === 'number') {
+                const panel = notifDropdown();
+                if (panel) panel.setAttribute('data-server-unread', String(data.unread_count));
                 updateUnreadStateUI(data.unread_count);
             } else {
-                const unread = countCurrentUnreadFromDOM();
-                updateUnreadStateUI(unread);
+                updateUnreadStateUI();
             }
         } catch (err) {
             console.debug('Activity heartbeat check error', err);
@@ -776,8 +785,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Globally exposed sync function for SPA page transitions
     window.syncNotificationUI = () => {
         knownLatestId = getHighestRenderedId();
-        const unread = countCurrentUnreadFromDOM();
-        updateUnreadStateUI(unread);
+        updateUnreadStateUI();
     };
 
     // Initial setup on page load for the active account
@@ -809,8 +817,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('storage', (e) => {
         const { storageKey } = getUserMeta();
         if (e.key === storageKey) {
-            const unread = countCurrentUnreadFromDOM();
-            updateUnreadStateUI(unread);
+            updateUnreadStateUI();
         }
     });
 

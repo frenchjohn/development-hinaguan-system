@@ -517,17 +517,157 @@ window.AppPage['admin_amenitiesmanagement'] = function () {
         });
     });
 
-    // Row-level action buttons
-    const deleteAmenityById = (amenityId) => {
-        if (!amenityId) return;
-        if (confirm('Are you sure you want to delete this amenity?')) {
-            const deleteForm = document.createElement('form');
-            deleteForm.method = 'POST';
-            deleteForm.action = `${form.dataset.updateBaseUrl}/${amenityId}`;
-            deleteForm.innerHTML = '<input type="hidden" name="_token" value="' + document.querySelector('[name="_token"]').value + '"><input type="hidden" name="_method" value="DELETE">';
-            document.body.appendChild(deleteForm);
-            deleteForm.submit();
+    // Toast helper
+    const showAmenityToast = (message, type = 'success') => {
+        const toast = document.getElementById('amenityToast');
+        const msgEl = document.getElementById('amenityToastMessage');
+        const iconEl = document.getElementById('amenityToastIcon');
+        if (!toast || !msgEl) return;
+
+        msgEl.textContent = message;
+        if (type === 'error') {
+            toast.classList.remove('border-emerald-500/30', 'bg-[#0d2c1d]');
+            toast.classList.add('border-red-500/40', 'bg-red-900');
+            if (iconEl) {
+                iconEl.classList.remove('bg-emerald-500');
+                iconEl.classList.add('bg-red-500');
+                iconEl.textContent = '!';
+            }
+        } else {
+            toast.classList.remove('border-red-500/40', 'bg-red-900');
+            toast.classList.add('border-emerald-500/30', 'bg-[#0d2c1d]');
+            if (iconEl) {
+                iconEl.classList.remove('bg-red-500');
+                iconEl.classList.add('bg-emerald-500');
+                iconEl.textContent = '✓';
+            }
         }
+
+        toast.classList.remove('hidden');
+        toast.classList.add('flex');
+        clearTimeout(window.__amenityToastTimer);
+        window.__amenityToastTimer = setTimeout(() => {
+            toast.classList.add('hidden');
+            toast.classList.remove('flex');
+        }, 3500);
+    };
+
+    // Custom Delete Confirmation Modal (uninterruptible while deleting)
+    const deleteConfirmModal = document.getElementById('amenityDeleteConfirmModal');
+    const deleteConfirmNameWrap = document.getElementById('amenityDeleteConfirmNameWrap');
+    const deleteConfirmName = document.getElementById('amenityDeleteConfirmName');
+    const closeAmenityDeleteBtn = document.getElementById('closeAmenityDeleteBtn');
+    const cancelAmenityDeleteBtn = document.getElementById('cancelAmenityDeleteBtn');
+    const confirmAmenityDeleteBtn = document.getElementById('confirmAmenityDeleteBtn');
+    let pendingDeleteId = null;
+    let isDeleting = false;
+
+    const setDeleteLoadingState = (loading) => {
+        isDeleting = loading;
+        if (confirmAmenityDeleteBtn) {
+            confirmAmenityDeleteBtn.disabled = loading;
+            confirmAmenityDeleteBtn.classList.toggle('opacity-70', loading);
+            confirmAmenityDeleteBtn.classList.toggle('cursor-not-allowed', loading);
+            confirmAmenityDeleteBtn.innerHTML = loading
+                ? '<svg class="h-3.5 w-3.5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg><span>Deleting...</span>'
+                : '<span>Yes, Delete</span>';
+        }
+        [cancelAmenityDeleteBtn, closeAmenityDeleteBtn].forEach(btn => {
+            if (!btn) return;
+            btn.disabled = loading;
+            btn.classList.toggle('opacity-50', loading);
+            btn.classList.toggle('cursor-not-allowed', loading);
+        });
+    };
+
+    const closeDeleteConfirmModal = () => {
+        if (isDeleting || !deleteConfirmModal) return;
+        deleteConfirmModal.classList.add('hidden');
+        deleteConfirmModal.classList.remove('flex');
+        deleteConfirmModal.setAttribute('aria-hidden', 'true');
+        pendingDeleteId = null;
+    };
+
+    const openDeleteConfirmModal = (amenityId, amenityName = '') => {
+        if (!amenityId || isDeleting) return;
+        if (!deleteConfirmModal) return;
+        pendingDeleteId = String(amenityId);
+        if (deleteConfirmNameWrap && deleteConfirmName) {
+            if (amenityName) {
+                deleteConfirmName.textContent = amenityName;
+                deleteConfirmNameWrap.classList.remove('hidden');
+            } else {
+                deleteConfirmNameWrap.classList.add('hidden');
+            }
+        }
+        deleteConfirmModal.classList.remove('hidden');
+        deleteConfirmModal.classList.add('flex');
+        deleteConfirmModal.setAttribute('aria-hidden', 'false');
+    };
+
+    closeAmenityDeleteBtn?.addEventListener('click', closeDeleteConfirmModal);
+    cancelAmenityDeleteBtn?.addEventListener('click', closeDeleteConfirmModal);
+    deleteConfirmModal?.addEventListener('click', (e) => {
+        if (e.target === deleteConfirmModal) closeDeleteConfirmModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && deleteConfirmModal && !deleteConfirmModal.classList.contains('hidden')) {
+            closeDeleteConfirmModal();
+        }
+    });
+
+    confirmAmenityDeleteBtn?.addEventListener('click', async () => {
+        if (!pendingDeleteId || isDeleting) return;
+        const targetId = pendingDeleteId;
+        const csrfToken = document.querySelector('input[name="_token"]')?.value
+            || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
+            || '';
+
+        setDeleteLoadingState(true);
+
+        try {
+            const response = await fetch(`${form.dataset.updateBaseUrl}/${targetId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok || payload.success === false) {
+                throw new Error(payload.message || 'Unable to delete amenity.');
+            }
+
+            // Remove deleted row from local array and DOM
+            const rowIdx = amenityRows.findIndex(r => String(r.dataset.amenityId) === String(targetId));
+            if (rowIdx !== -1) {
+                amenityRows[rowIdx].remove();
+                amenityRows.splice(rowIdx, 1);
+            } else {
+                document.querySelector(`.amenity-row[data-amenity-id="${targetId}"]`)?.remove();
+            }
+
+            filterAndSortRows();
+            setDeleteLoadingState(false);
+            closeDeleteConfirmModal();
+            if (modal?.classList.contains('is-open')) {
+                closeModal();
+            }
+            showAmenityToast(payload.message || 'Amenity deleted successfully.', 'success');
+        } catch (err) {
+            setDeleteLoadingState(false);
+            closeDeleteConfirmModal();
+            showAmenityToast(err.message || 'Failed to delete amenity.', 'error');
+        }
+    });
+
+    const deleteAmenityById = (amenityId, amenityName = '') => {
+        if (!amenityId) return;
+        const matchedRow = amenityRows.find(r => String(r.dataset.amenityId) === String(amenityId));
+        const resolvedName = amenityName || matchedRow?.dataset.amenitiesName || fields.amenities_name?.value || '';
+        openDeleteConfirmModal(amenityId, resolvedName);
     };
 
     amenityRows.forEach(row => {
@@ -538,7 +678,7 @@ window.AppPage['admin_amenitiesmanagement'] = function () {
                     populateFormForEdit(row);
                     openModal();
                 } else if (btn.dataset.action === 'delete') {
-                    deleteAmenityById(row.dataset.amenityId);
+                    deleteAmenityById(row.dataset.amenityId, row.dataset.amenitiesName || '');
                 }
             });
         });
@@ -638,15 +778,17 @@ window.AppPage['admin_amenitiesmanagement'] = function () {
     // Handle numeric-only price inputs
     ['daytime_price', 'nighttime_price', 'daytime_aircon_price', 'nighttime_aircon_price', 'additional_per_head', 'minimum_capacity', 'maximum_capacity'].forEach(id => {
         const input = document.getElementById(id);
-        input.addEventListener('input', () => {
+        input?.addEventListener('input', () => {
             input.value = input.value.replace(/[^\d\.]/g, '');
         });
     });
 
-    // Handle delete button (reuses the row-level delete flow)
-    deleteButton.addEventListener('click', (e) => {
+    // Handle delete button inside Amenity Details modal
+    deleteButton?.addEventListener('click', (e) => {
         e.preventDefault();
-        deleteAmenityById(deleteButton.dataset.deleteAmenity);
+        e.stopPropagation();
+        const targetId = deleteButton.dataset.deleteAmenity || amenityIdInput?.value;
+        deleteAmenityById(targetId, fields.amenities_name?.value || '');
     });
 };
 
