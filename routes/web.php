@@ -10454,11 +10454,13 @@ Route::prefix('staff')->name('staff.')->group(function () use ($isAmenitySlotTak
 
         $amenityCheckout = $amenityContinuousCheckoutAt($endDate, $endSlot);
         $amenityStart = $amenityStartsAt($startDate, $startSlot);
+        $newAmenity->load('amenity');
 
         return response()->json([
             'success' => true,
             'message' => "Added {$amenity->amenities_name} to reservation #{$reservation->id} successfully.",
             'amenity' => $newAmenity,
+            'amenity_name' => $amenity->amenities_name,
             'added_cost' => $totalAmenityCost,
             'new_total' => $reservation->total_amount,
             'starts_at' => $amenityStart?->toIso8601String(),

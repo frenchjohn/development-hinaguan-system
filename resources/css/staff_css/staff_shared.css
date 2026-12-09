@@ -6105,9 +6105,9 @@ tr.row-checkout-near:hover td {
 .resv-amenity-checkout-btn {
     padding: 0.5rem 0.95rem;
     border-radius: 0.55rem;
-    border: 1px solid var(--glass-border);
-    background: rgba(23, 138, 82, 0.1);
-    color: #178a52;
+    border: 1px solid rgba(220, 38, 38, 0.35);
+    background: #dc2626;
+    color: #ffffff;
     font-weight: 700;
     font-size: 0.78rem;
     cursor: pointer;
@@ -6115,8 +6115,9 @@ tr.row-checkout-near:hover td {
 }
 
 .resv-amenity-checkout-btn:hover:not(:disabled) {
-    background: #178a52;
-    color: #fff;
+    background: #b91c1c;
+    border-color: #b91c1c;
+    color: #ffffff;
     box-shadow: var(--glass-shadow);
     transform: translateY(-1px);
 }

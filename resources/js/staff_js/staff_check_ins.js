@@ -1166,10 +1166,14 @@ window.AppPage['staff_check_ins'] = function () {
                 const aSched = aHasRange
                     ? ` (${aStart} [${aStartSlot}] to ${aEnd} [${aEndSlot}])`
                     : (aStartSlot ? ` (${aStartSlot})` : '');
+                const amenityDisplayName = a.amenity?.amenities_name
+                    || a.amenity_name
+                    || (window.ALL_AMENITIES?.find(item => String(item.id) === String(a.amenity_id))?.amenities_name)
+                    || 'Unknown amenity';
                 return `
                                     <div class="resv-amenity-item ${isCompleted ? 'resv-amenity-item--completed' : ''}">
                                         <div class="resv-amenity-item__info">
-                                            <div class="resv-amenity-item__name">${a.amenity ? a.amenity.amenities_name : (a.amenity_name || a.amenity_id || 'Unknown amenity')}</div>
+                                            <div class="resv-amenity-item__name">${amenityDisplayName}</div>
                                             <div class="resv-amenity-item__meta">${a.pricing_type || 'N/A'}${aSched} · ₱${parseFloat(a.price || a.price_at_booking || 0).toFixed(2)} x ${a.quantity || 1}</div>
                                             ${!isCompleted && (a.checkout_at || a.starts_at) ? `<div class="resv-amenity-countdown" data-starts-at="${a.starts_at || ''}" data-checkout-at="${a.checkout_at || ''}" data-checkout-state=""></div>` : ''}
                                         </div>
@@ -1179,7 +1183,7 @@ window.AppPage['staff_check_ins'] = function () {
                         : (
                             (isCheckedIn ? `<button type="button" class="resv-amenity-extend-btn rounded-lg border border-hp-green/40 bg-hp-green/10 px-2.5 py-1 text-xs font-bold text-hp-green hover:bg-hp-green hover:text-white transition-colors cursor-pointer" data-reservation-id="${reservation.id}" data-reservation-amenity-id="${a.id}">Extend</button>` : '') +
                             (isCheckedIn
-                                ? `<button type="button" class="resv-amenity-checkout-btn" data-reservation-amenity-id="${a.id || ''}" data-reservation-id="${reservation.id}">Check Out</button>`
+                                ? `<button type="button" class="resv-amenity-checkout-btn" data-reservation-amenity-id="${a.id || ''}" data-reservation-id="${reservation.id}" data-amenity-name="${String(amenityDisplayName).replace(/"/g, '&quot;')}">Check Out</button>`
                                 : '<span class="resv-amenity-status resv-amenity-status--active">Active</span>')
                         )
                     }
@@ -1829,17 +1833,37 @@ window.AppPage['staff_check_ins'] = function () {
         );
     });
 
-    // Per-amenity check out handler
-    const handleAmenityCheckout = async (btn) => {
-        if (!btn) return;
-        const reservationAmenityId = btn.dataset.reservationAmenityId;
-        const reservationId = btn.dataset.reservationId;
-        if (!reservationAmenityId || !reservationId) return;
+    // Per-amenity check out modal & handler
+    const amenityCheckOutConfirmModal = document.getElementById('amenityCheckOutConfirmModal');
+    const confirmAmenityCheckOutBtn = document.getElementById('confirmAmenityCheckOutBtn');
+    const amenityCheckOutConfirmBadge = document.getElementById('amenityCheckOutConfirmBadge');
+    const amenityCheckOutConfirmName = document.getElementById('amenityCheckOutConfirmName');
+    let pendingAmenityCheckoutCtx = null;
 
-        if (!confirm('Check out this amenity? The reservation stays active until all amenities are checked out.')) return;
+    const closeAmenityCheckOutConfirmModal = () => {
+        if (!amenityCheckOutConfirmModal) return;
+        amenityCheckOutConfirmModal.classList.remove('is-open');
+        amenityCheckOutConfirmModal.setAttribute('aria-hidden', 'true');
+        pendingAmenityCheckoutCtx = null;
+        if (confirmAmenityCheckOutBtn) {
+            confirmAmenityCheckOutBtn.disabled = false;
+            confirmAmenityCheckOutBtn.innerHTML = '<i class="bi bi-box-arrow-right"></i><span>Yes, Check Out</span>';
+        }
+    };
 
-        btn.disabled = true;
-        btn.textContent = 'Checking out...';
+    amenityCheckOutConfirmModal?.querySelectorAll('[data-close-amenity-checkout-confirm="true"]').forEach((el) => {
+        el.addEventListener('click', closeAmenityCheckOutConfirmModal);
+    });
+
+    const executeAmenityCheckout = async ({ btn, reservationId, reservationAmenityId }) => {
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Checking out...';
+        }
+        if (confirmAmenityCheckOutBtn) {
+            confirmAmenityCheckOutBtn.disabled = true;
+            confirmAmenityCheckOutBtn.textContent = 'Checking out...';
+        }
 
         try {
             const response = await fetch(`/staff/reservations/${reservationId}/amenities/${reservationAmenityId}/check-out`, {
@@ -1871,14 +1895,50 @@ window.AppPage['staff_check_ins'] = function () {
                 tableRow.setAttribute('data-amenity-checkout-times', activeAmenityCheckoutTimes.join(','));
             }
 
+            closeAmenityCheckOutConfirmModal();
             openReservationModal(reservationId);
             refreshCheckoutCountdowns();
             showToast('Amenity checked out successfully.');
         } catch (error) {
-            window.alert(error.message || 'Unable to check out this amenity.');
-            btn.disabled = false;
-            btn.textContent = 'Check Out';
+            closeAmenityCheckOutConfirmModal();
+            showToast(error.message || 'Unable to check out this amenity.', 'error');
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = 'Check Out';
+            }
         }
+    };
+
+    confirmAmenityCheckOutBtn?.addEventListener('click', () => {
+        if (!pendingAmenityCheckoutCtx) return;
+        executeAmenityCheckout(pendingAmenityCheckoutCtx);
+    });
+
+    const handleAmenityCheckout = async (btn) => {
+        if (!btn) return;
+        const reservationAmenityId = btn.dataset.reservationAmenityId;
+        const reservationId = btn.dataset.reservationId;
+        if (!reservationAmenityId || !reservationId) return;
+
+        const amenityName = btn.dataset.amenityName || '';
+        if (!amenityCheckOutConfirmModal) {
+            executeAmenityCheckout({ btn, reservationId, reservationAmenityId });
+            return;
+        }
+
+        pendingAmenityCheckoutCtx = { btn, reservationId, reservationAmenityId };
+        if (amenityCheckOutConfirmBadge && amenityCheckOutConfirmName) {
+            if (amenityName) {
+                amenityCheckOutConfirmName.textContent = amenityName;
+                amenityCheckOutConfirmBadge.classList.remove('hidden');
+            } else {
+                amenityCheckOutConfirmBadge.classList.add('hidden');
+            }
+        }
+
+        amenityCheckOutConfirmModal.style.pointerEvents = 'auto';
+        amenityCheckOutConfirmModal.classList.add('is-open');
+        amenityCheckOutConfirmModal.setAttribute('aria-hidden', 'false');
     };
 
     // ── Continuous timeline slot builder (JS) ──────────────────────────────
@@ -3603,8 +3663,15 @@ window.AppPage['staff_check_ins'] = function () {
                 const res = reservationData[resId];
                 if (res) {
                     if (!res.reservation_amenities) res.reservation_amenities = [];
+                    const matchedAmenity = window.ALL_AMENITIES?.find(
+                        item => String(item.id) === String(data.amenity?.amenity_id || currentPendingExtension.amenityId)
+                    );
+                    const resolvedAmenityObj = data.amenity?.amenity || matchedAmenity || null;
+                    const resolvedAmenityName = resolvedAmenityObj?.amenities_name || data.amenity_name || data.amenity?.amenity_name;
                     const amenityRecord = {
                         ...data.amenity,
+                        amenity: resolvedAmenityObj,
+                        amenity_name: resolvedAmenityName,
                         starts_at: data.starts_at || data.amenity?.starts_at,
                         checkout_at: data.checkout_at || data.amenity?.checkout_at,
                     };

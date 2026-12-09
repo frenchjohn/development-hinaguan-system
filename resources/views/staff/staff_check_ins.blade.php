@@ -2609,6 +2609,37 @@
 					</div>
 				</div>
 
+				{{-- Specific Amenity Check Out Confirmation Modal --}}
+				<div class="guest-modal" id="amenityCheckOutConfirmModal" aria-hidden="true" style="z-index: 1450;">
+					<div class="guest-modal__backdrop absolute inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-[2px]" data-close-amenity-checkout-confirm="true"></div>
+					<div class="guest-modal__content guest-modal__content--compact relative z-[1] w-full max-w-[430px] rounded-2xl bg-white p-6 shadow-2xl dark:bg-[#181818] border border-neutral-200 dark:border-neutral-800" role="dialog" aria-modal="true" aria-labelledby="amenityCheckOutConfirmTitle">
+						<button type="button" class="guest-modal__close absolute right-4 top-4 cursor-pointer border-0 bg-transparent text-2xl text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white" data-close-amenity-checkout-confirm="true" aria-label="Close confirmation">&times;</button>
+						<div class="mb-4 flex items-center gap-3">
+							<div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400">
+								<i class="bi bi-door-open text-xl"></i>
+							</div>
+							<div>
+								<h3 id="amenityCheckOutConfirmTitle" class="guest-modal__title m-0 text-base font-bold text-neutral-900 dark:text-white">Check Out Amenity?</h3>
+								<p id="amenityCheckOutConfirmSubtitle" class="m-0 text-xs text-neutral-500 dark:text-neutral-400">Individual Amenity Checkout</p>
+							</div>
+						</div>
+						<div id="amenityCheckOutConfirmBadge" class="mb-3 hidden rounded-xl border border-red-200 bg-red-50/80 px-3.5 py-2.5 dark:border-red-900/50 dark:bg-red-950/30">
+							<div class="text-[11px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">Amenity</div>
+							<div id="amenityCheckOutConfirmName" class="text-sm font-bold text-neutral-900 dark:text-white mt-0.5"></div>
+						</div>
+						<p id="amenityCheckOutConfirmMessage" class="mb-4 text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed">
+							Are you sure you want to check out this amenity? The reservation will remain active until all amenities are checked out.
+						</p>
+						<div class="guest-form__actions flex flex-wrap justify-end gap-2.5 pt-3 border-t border-neutral-200 dark:border-neutral-800">
+							<button type="button" class="cursor-pointer rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent px-4 py-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300 transition-all duration-150 hover:bg-neutral-100 dark:hover:bg-neutral-800" data-close-amenity-checkout-confirm="true">Cancel</button>
+							<button type="button" class="cursor-pointer rounded-xl border-0 bg-red-600 px-5 py-2 text-xs font-bold text-white transition-colors duration-150 hover:bg-red-700 shadow-sm inline-flex items-center gap-1.5" id="confirmAmenityCheckOutBtn">
+								<i class="bi bi-box-arrow-right"></i>
+								<span>Yes, Check Out</span>
+							</button>
+						</div>
+					</div>
+				</div>
+
 				{{-- QR Check Out Confirmation Modal (Table Style for QR Scanner) --}}
 				<div class="guest-modal" id="qrCheckOutConfirmModal" aria-hidden="true" style="z-index: 1400;">
 					<div class="guest-modal__backdrop absolute inset-0 bg-black/60 dark:bg-black/80" data-close-qr-check-out-confirm="true"></div>
